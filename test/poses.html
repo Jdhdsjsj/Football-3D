@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script src="../src/sim.js"></script><script src="../src/teams.js"></script><script src="../src/cheers.js"></script><script src="../src/render.js"></script>
+<script>
+// Every pose on one sheet: 22 players in four rows, seen from closer than the match camera.
+var T = function (id) { return Teams.TEAMS.find(function (t) { return t.id === id; }); };
+var m = new Sim.Match({ home: T('fen'), away: T('rma'), halfSeconds: 180, seed: 5 });
+var R = new Renderer(document.getElementById('c')); R.setMatch(m, ['', '']);
+var act = function (a, t) { return function (p) { p.act = a; p.actT = t; }; }, skill = function (type, k, side) { return function (p) { p.skill = { type: type, t: k * Sim.SKILLS[type].dur, dur: Sim.SKILLS[type].dur, side: side || 1, face: p.face, to: p.face, sp: 5 }; p.vx = 4; p.anim = 1; if (type === 'spin') p.face = 6.283 * k; } };
+var SHEETS = {
+  acts: [act('knees', .15), act('knees', .7), act('pump', .1), act('pump', .28), act('pump', .5), act('plane', .3), act('plane', .9), act('cheer', .2), act('cheer', .4), act('sad', 1), act('sad', 1),
+    act('flip', .08), act('flip', .2), act('flip', .32), act('flip', .44), act('flip', .56), act('flip', .68), act('flip', .82), act('knees', .3), act('pump', .3), act('plane', .5), act('cheer', .5)],
+  skills: [skill('step', .12), skill('step', .3), skill('step', .6), skill('step', .85), skill('side', .3), skill('side', .6), skill('back', .2), skill('back', .6), skill('fake', .3), skill('fake', .6), skill('flick', .12),
+    skill('spin', .12), skill('spin', .3), skill('spin', .5), skill('spin', .7), skill('spin', .9), function (p) { p.kickT = .28; }, function (p) { p.kickT = .2; }, function (p) { p.kickT = .1; }, function (p) { p.charging = true; p.charge = .1; }, function (p) { p.charging = true; p.charge = .7; }, function (p) { p.vx = 6; p.anim = 1.2; }]
+};
+window.sheet = function (name, face) {
+  R._camera = function () { var c = R.cam; c.f = R.W * 2.9; c.x = 0; c.y = -62; c.hz = R.H * 0.62 - c.z * c.f / 60; };
+  m.players.forEach(function (p, i) { p.state = 'run'; p.act = null; p.skill = null; p.kickT = 0; p.charging = false; p.vx = p.vy = 0; p.face = face; var row = Math.floor(i / 6), col = i % 6; p.x = -8.2 + col * 3.3; p.y = 9 - row * 5.4; SHEETS[name][i](p); });
+  m.ball.x = 60; m.ball.y = 0; m.state = 'play'; R.t = 1; for (var k = 0; k < 12; k++) R.draw(m, .1, { hud: false, names: 'all' }); return name;
+};
+</script></body></html>

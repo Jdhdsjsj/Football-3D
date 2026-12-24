@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Floodlight Cup">
+<title>Floodlight Cup</title>
+<meta name="claude:search" content="Floodlight Cup is an original 11v11 arcade football (soccer) game played in the browser with a 3D-style TV broadcast camera. Pick a club such as Real Madrid, Fenerbahçe or Galatasaray, a national team or an invented club, then play a quick match or an eight-team knockout cup with penalty shootouts, using a DualSense or other gamepad, the keyboard or touch. Finesse shots and power shots, skill moves, goal celebrations you control, assisted passing and shooting, and names above every player's head. Every team's fans sing a cheer of their own, and you can type a new one. Unofficial: plain kits and no badges, with each team's real line-up as of December 2026, which you can change.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+/* A cup tie at night. Navy stadium dark, one LED-amber accent, stadium-signage condensed type.
+   Layout: the pitch fills the frame; TV graphics sit on its edges; menus are slabs over a live match. Single theme by choice. */
+:root{
+  --night:#070b18; --slab:#0d1429; --slab-2:#172244; --line:rgba(190,205,255,.18); --light:#f1f4ff; --muted:#97a4c9; --amber:#ffbe3b; --red:#ff5a4d;
+  --display:"Big Shoulders Display","Barlow Condensed","Arial Narrow",Impact,sans-serif; --body:"Barlow","Segoe UI",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--night);color:var(--light);font:500 16px/1.45 var(--body);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#pitch{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.screen{position:absolute;inset:0;display:flex;overflow:auto;padding:clamp(16px,3.2vw,44px);z-index:5}
+.scrim{background:rgba(7,11,24,.88)}
+.btn{position:relative;border:1px solid var(--line);background:var(--slab-2);padding:.55em 1.15em .5em;cursor:pointer;
+  font:800 clamp(18px,2.1vw,25px)/1 var(--display);letter-spacing:.05em;text-transform:uppercase;transform:skewX(-9deg);transition:background .12s,transform .12s}
+.btn>span{display:inline-block;transform:skewX(9deg)}
+.btn:hover{background:#22305c}
+.btn:active{transform:skewX(-9deg) translateY(1px)}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:#17120a}
+.btn.primary:hover{background:#ffd070}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-height:.92;text-wrap:balance;letter-spacing:.01em}
+.label{font:700 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+</style>
+<canvas id="pitch" aria-label="Football pitch"></canvas>
+
+<!-- ============ Title ============ -->
+<style>
+#scr-title{align-items:flex-end;background:linear-gradient(75deg,rgba(7,11,24,.95) 0%,rgba(7,11,24,.72) 38%,rgba(7,11,24,0) 72%)}
+#scr-title .wrap{display:flex;flex-direction:column;gap:clamp(12px,2vw,22px);max-width:min(640px,100%)}
+#scr-title h1{font-size:clamp(44px,min(12vw,21vh),168px);font-weight:900;letter-spacing:-.005em}
+@media (max-height:470px){#demo-tag{display:none}}
+#scr-title h1 b{color:var(--amber);font-weight:900}
+#scr-title p{margin:0;max-width:44ch;color:#d3daf2;font-size:clamp(15px,1.5vw,18px)}
+#demo-tag{position:absolute;right:clamp(16px,3.2vw,44px);top:clamp(16px,3.2vw,44px);text-align:right;background:rgba(7,11,24,.78);padding:9px 13px 7px}
+#scr-title .fine{font-size:14px;color:var(--muted)}
+#demo-tag b{display:block;font:800 clamp(16px,1.8vw,22px)/1.1 var(--display);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+</style>
+<section class="screen" id="scr-title">
+  <div id="demo-tag"><span class="label">On the pitch now</span><b id="demo-teams"></b></div>
+  <div class="wrap">
+    <span class="label">Original 11 v 11 arcade football</span>
+    <h1>Floodlight <b>Cup</b></h1>
+    <p>Real clubs, national teams and a crowd that sings for each of them. Win three ties under the lights and the cup is yours.</p>
+    <div class="row">
+      <button class="btn primary" id="b-cup"><span>Play the cup</span></button>
+      <button class="btn" id="b-continue" hidden><span>Continue cup</span></button>
+      <button class="btn" id="b-quick"><span>Quick match</span></button>
+      <button class="btn" id="b-help"><span>Controls</span></button>
+    </div>
+    <p class="fine" id="pad-line">Got a DualSense? Connect it by USB or Bluetooth, then press any button.</p>
+  </div>
+</section>
+
+<!-- ============ Team select ============ -->
+<style>
+#scr-teams{flex-direction:column;gap:clamp(10px,1.6vw,18px);overflow:hidden}
+#scr-teams header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+#scr-teams h2{font-size:clamp(36px,6vw,72px);font-weight:900}
+.pick{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(12px,2vw,24px);min-height:0;flex:1;overflow:auto;align-items:start;padding:2px}
+@media (max-width:760px){.pick{grid-template-columns:minmax(0,1fr)}}
+.clubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;align-content:start}
+.club{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;text-align:left;padding:7px 12px;background:var(--slab);border:1px solid var(--line);cursor:pointer;min-height:64px}
+.club:hover{background:var(--slab-2)}
+.club[aria-pressed="true"]{border-color:var(--amber);box-shadow:inset 4px 0 0 var(--amber);background:var(--slab-2)}
+.club b{display:block;font:800 clamp(14px,1.75vw,18px)/1.04 var(--display);text-transform:uppercase;letter-spacing:.03em;overflow-wrap:break-word}
+.club small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.club b.long{font-size:clamp(12px,1.45vw,15px)}
+.crest{width:44px;height:50px;display:block}
+.panel{background:var(--slab);border:1px solid var(--line);padding:clamp(10px,1.3vw,16px) clamp(12px,1.6vw,20px);display:flex;flex-direction:column;gap:9px;min-width:0}
+.panel h3{font-size:clamp(28px,3.6vw,44px);font-weight:900}
+.tabs{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.fine{margin:0;color:var(--muted);font-size:13px}
+.head{display:flex;gap:14px;align-items:center}
+.head canvas{width:72px;height:80px;flex:none}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto minmax(0,1fr) auto;gap:3px 10px;align-items:center;font-variant-numeric:tabular-nums}
+.bars b:nth-child(6n+3){margin-right:10px}
+.cheer{display:grid;grid-template-columns:minmax(84px,auto) minmax(0,1fr);gap:3px 12px;align-items:center;border-block:1px solid var(--line);padding:8px 0}
+.cheer div{display:flex;flex-wrap:wrap;gap:5px}
+.cheer input{flex:1 1 170px;min-width:0;background:var(--night);border:1px solid var(--line);color:var(--light);padding:6px 9px;font:600 15px/1.2 var(--body)}
+.cheer input:focus{border-color:var(--amber);outline:none}
+.cheer .fine{grid-column:2}
+@media (max-width:1000px){.cheer{grid-template-columns:minmax(0,1fr)}.cheer .fine{grid-column:1}}
+.bar{height:8px;background:#1d2850}.bar i{display:block;height:100%;background:var(--amber)}
+.opt{display:grid;grid-template-columns:minmax(84px,auto) minmax(0,1fr);gap:6px 12px;align-items:center}
+.opt.two{grid-template-columns:minmax(84px,auto) minmax(0,1fr) auto auto}
+.opt.two .all{grid-column:2/-1}
+@media (max-width:1000px){.opt.two{grid-template-columns:minmax(84px,auto) minmax(0,1fr)}}
+.head .chip{margin-left:auto;align-self:flex-start;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border:1px solid var(--line);background:transparent;padding:5px 9px;cursor:pointer;font:600 14px/1 var(--body)}
+.chip:hover{background:var(--slab-2)}
+.chip[aria-pressed="true"]{background:var(--light);color:#0a1024;border-color:var(--light)}
+body.pad .cur{outline:3px solid #fff;outline-offset:3px}
+</style>
+<section class="screen scrim" id="scr-teams" hidden>
+  <header>
+    <div><span class="label" id="teams-mode">The cup</span><h2>Pick your team</h2></div>
+    <div class="row"><button class="btn" id="b-back"><span>Back</span></button><button class="btn primary" id="b-start"><span>Kick off</span></button></div>
+  </header>
+  <div class="tabs"><div class="chips" id="o-pool"></div><span class="fine" id="pool-note"></span></div>
+  <div class="pick">
+    <div class="clubs" id="clubs"></div>
+    <div class="panel">
+      <div class="head"><canvas id="kit" width="172" height="192"></canvas><div><span class="label" id="p-form">4-3-3</span><h3 id="p-name">Club</h3></div><button class="chip" type="button" id="b-squad">Player names</button></div>
+      <div class="bars" id="p-bars"></div>
+      <div class="cheer">
+        <label class="label" for="cheer-in">Fans sing</label>
+        <div><input id="cheer-in" type="text" maxlength="48" autocomplete="off" spellcheck="false"><button class="chip" type="button" id="cheer-play">Hear it</button><button class="chip" type="button" id="cheer-reset" hidden>Undo</button></div>
+        <span class="fine">Type your own, spelled the way it sounds.</span>
+      </div>
+      <div class="opt two">
+        <span class="label" id="l-opp">Opponent</span><div class="chips all" id="o-opp"></div>
+        <span class="label">Shape</span><div class="chips all" id="o-form"></div>
+        <span class="label">Level</span><div class="chips" id="o-diff"></div><span class="label">Assist</span><div class="chips" id="o-assist"></div>
+        <span class="label">Each half</span><div class="chips" id="o-half"></div><span class="label">Offside</span><div class="chips" id="o-off"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Cup bracket ============ -->
+<style>
+#scr-cup{flex-direction:column;gap:clamp(12px,2vw,22px)}
+#scr-cup header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+#scr-cup h2{font-size:clamp(36px,6vw,72px);font-weight:900}
+.bracket{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,26px);align-items:center}
+@media (max-width:640px){.bracket{grid-template-columns:minmax(0,1fr)}}
+.round{display:flex;flex-direction:column;gap:10px;justify-content:space-around;min-width:0}
+.tie{background:var(--slab);border:1px solid var(--line)}
+.tie.mine{border-color:var(--amber)}
+.side{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;font:800 18px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.side+.side{border-top:1px solid var(--line)}
+.side .crest{width:26px;height:30px}
+.side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--amber)}
+.side.lost{color:var(--muted)}.side.lost em{color:var(--muted)}
+.side.tbd{color:var(--muted);font-weight:700}
+#cup-note{margin:0;color:#d3daf2;max-width:60ch}
+</style>
+<section class="screen scrim" id="scr-cup" hidden>
+  <header>
+    <div><span class="label" id="cup-stage">Quarter-finals</span><h2 id="cup-title">The draw</h2></div>
+    <div class="row"><button class="btn" id="b-cup-quit"><span>Menu</span></button><button class="btn primary" id="b-cup-play"><span>Play</span></button></div>
+  </header>
+  <p id="cup-note"></p>
+  <div class="bracket" id="bracket"></div>
+</section>
+
+<!-- ============ In-match graphics ============ -->
+<style>
+#hud{position:absolute;inset:0;pointer-events:none;z-index:3}
+#score{position:absolute;left:clamp(10px,2vw,26px);top:clamp(10px,2vw,22px);display:flex;align-items:stretch;font:800 clamp(18px,2.2vw,26px)/1 var(--display);letter-spacing:.04em;text-transform:uppercase;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#score>div{display:flex;align-items:center;padding:8px 11px;background:rgba(9,14,32,.92)}
+#score .kitbar{width:7px;padding:0}
+#score .num{background:var(--amber);color:#17120a;min-width:1.5em;justify-content:center;font-weight:900;font-variant-numeric:tabular-nums}
+#score .clock{background:rgba(23,34,68,.95);font-variant-numeric:tabular-nums;min-width:3.6em;justify-content:center}
+#score .half{background:rgba(9,14,32,.92);color:var(--muted);font-size:.72em}
+#pens{position:absolute;left:clamp(10px,2vw,26px);top:calc(clamp(10px,2vw,22px) + 54px);background:rgba(9,14,32,.92);padding:8px 11px;display:grid;grid-template-columns:auto auto;gap:6px 12px;font:800 16px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;align-items:center}
+#pens .dots{display:flex;gap:5px}
+#pens i{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted);display:block}
+#pens i.y{background:#49d0a0;border-color:#49d0a0}#pens i.n{background:var(--red);border-color:var(--red)}
+#corner{position:absolute;right:clamp(10px,2vw,26px);bottom:clamp(10px,2vw,22px);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#sung{display:flex;max-width:min(420px,60vw);background:rgba(9,14,32,.88);opacity:0;transition:opacity .25s;font:600 15px/1.25 var(--body)}
+#sung.on{opacity:1}
+#sung i{flex:none;width:7px;background:var(--amber)}#sung span{padding:6px 11px}
+#tools{position:absolute;right:clamp(10px,2vw,26px);top:clamp(10px,2vw,22px);display:flex;gap:8px;pointer-events:auto}
+.tool{width:40px;height:40px;border:1px solid var(--line);background:rgba(9,14,32,.85);cursor:pointer;display:grid;place-items:center;font:800 15px/1 var(--display);letter-spacing:.04em}
+.tool:hover{background:var(--slab-2)}
+.tool.wide{width:auto;padding:0 11px}
+#banner{position:absolute;left:50%;top:clamp(64px,13vh,120px);transform:translate(-50%,-12px);opacity:0;transition:opacity .18s,transform .18s;background:rgba(9,14,32,.92);border-left:5px solid var(--amber);padding:9px 16px;font:800 clamp(18px,2.4vw,28px)/1.05 var(--display);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;text-align:left}
+#banner.on{opacity:1;transform:translate(-50%,0)}
+#banner small{display:block;font:600 13px/1.3 var(--body);letter-spacing:.02em;text-transform:none;color:#d3daf2;margin-top:3px}
+#lower{position:absolute;left:clamp(10px,2vw,26px);bottom:clamp(84px,15vh,128px);display:flex;align-items:stretch;transform:translateX(-110%);transition:transform .32s cubic-bezier(.2,.8,.2,1);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#lower.on{transform:none}
+#lower .tag{background:var(--amber);color:#17120a;font:900 clamp(34px,5.4vw,64px)/.9 var(--display);padding:10px 16px 6px;text-transform:uppercase;letter-spacing:.01em}
+#lower .who{background:rgba(9,14,32,.95);padding:10px 18px 8px;display:flex;flex-direction:column;justify-content:center}
+#lower b{font:800 clamp(20px,2.8vw,32px)/1 var(--display);letter-spacing:.03em}
+#lower span{color:#d3daf2;font-size:14px}
+#me{position:absolute;left:clamp(10px,2vw,26px);bottom:clamp(10px,2vw,22px);background:rgba(9,14,32,.88);padding:7px 11px 8px;min-width:150px}
+#me b{font:800 21px/1 var(--display);letter-spacing:.04em;display:block}
+#me .st{height:4px;background:#1d2850;margin-top:6px}#me .st i{display:block;height:100%;background:#49d0a0;width:100%}
+#hint{background:rgba(9,14,32,.82);padding:8px 11px;font-size:13px;color:#d3daf2;display:flex;gap:6px 12px;flex-wrap:wrap;justify-content:flex-end;max-width:min(34vw,420px)}
+#hint kbd{font:700 12px/1 var(--body);background:var(--light);color:#0a1024;padding:2px 5px;margin-right:5px}
+.pg{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:5px;fill:none;stroke:var(--light);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;background:#26335f;border-radius:50%}
+.pt{display:inline-block;font:700 12px/1 var(--body);background:#26335f;color:var(--light);padding:4px 6px;margin-right:5px;border-radius:4px;white-space:nowrap}
+@media (max-width:620px){#hint{display:none}#me{min-width:0}}
+body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(clamp(10px,2vw,22px) + 52px);align-items:flex-start}
+@media (orientation:portrait){body.touch #corner{top:158px}}
+@media (max-width:760px){.tool.wide{padding:0 7px;font-size:13px}}
+@media (max-width:520px){#score{font-size:16px}#score>div{padding:7px 7px}#score .half,#t-full{display:none}.tool{width:36px;height:36px}}
+@media (orientation:portrait){#me{bottom:auto;top:calc(clamp(10px,2vw,22px) + 52px)}#pens{top:calc(clamp(10px,2vw,22px) + 112px)}#sung{max-width:92vw}#banner{top:205px;white-space:normal;max-width:92vw}#lower{bottom:auto;top:200px}}
+</style>
+<div id="hud" hidden>
+  <div id="score">
+    <div class="kitbar" id="s-k0"></div><div id="s-n0">HOM</div><div class="num" id="s-g0">0</div>
+    <div class="num" id="s-g1">0</div><div id="s-n1">AWY</div><div class="kitbar" id="s-k1"></div>
+    <div class="clock" id="s-clock">00:00</div><div class="half" id="s-half">1st</div>
+  </div>
+  <div id="pens" hidden><span id="pn0">HOM</span><div class="dots" id="pd0"></div><span id="pn1">AWY</span><div class="dots" id="pd1"></div></div>
+  <div id="tools">
+    <button class="tool wide" id="t-cheer" title="Get your fans singing (T, or the touchpad)">CHEER</button>
+    <button class="tool" id="t-sound" aria-label="Sound on or off" title="Sound (M)">SND</button>
+    <button class="tool" id="t-full" aria-label="Full screen" title="Full screen">FS</button>
+    <button class="tool" id="t-pause" aria-label="Pause" title="Pause (Esc)">II</button>
+  </div>
+  <div id="banner" role="status"></div>
+  <div id="lower"><div class="tag" id="lw-tag">Goal</div><div class="who"><b id="lw-name"></b><span id="lw-sub"></span></div></div>
+  <div id="me"><span class="label" id="me-pos">Midfield</span><b id="me-name"></b><div class="st"><i id="me-st"></i></div></div>
+  <div id="corner"><div id="sung"><i></i><span></span></div><div id="hint"></div></div>
+  <div id="replay" hidden><i></i><b>Replay</b><span id="replay-skip">Any key skips</span><u id="replay-bar"></u></div>
+</div>
+
+<!-- ============ Touch controls ============ -->
+<style>
+#touch{position:absolute;inset:0;z-index:4;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}
+#stick{position:absolute;left:0;bottom:0;width:46%;height:62%;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(9,14,32,.35);display:none}
+#knob i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.75)}
+.tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(9,14,32,.55);font:800 15px/1 var(--display);letter-spacing:.05em;text-transform:uppercase;display:grid;place-items:center}
+.tb.on{background:var(--amber);color:#17120a;border-color:var(--amber)}
+#tb-pass{right:22px;bottom:96px;width:78px;height:78px}
+#tb-shoot{right:108px;bottom:44px;width:78px;height:78px}
+#tb-thru{right:112px;bottom:132px;width:62px;height:62px}
+#tb-run{right:24px;bottom:186px;width:62px;height:62px}
+#tb-lob{right:192px;bottom:104px;width:62px;height:62px}
+#tb-skill{right:104px;bottom:206px;width:62px;height:62px}
+</style>
+<div id="touch" hidden>
+  <div id="stick"><div id="knob"><i></i></div></div>
+  <button class="tb" id="tb-run">Run</button>
+  <button class="tb" id="tb-thru">Thru</button>
+  <button class="tb" id="tb-lob">Lob</button>
+  <button class="tb" id="tb-skill">Skill</button>
+  <div id="spinpad" hidden></div>
+  <button class="tb" id="tb-shoot">Shoot</button>
+  <button class="tb" id="tb-pass">Pass</button>
+</div>
+
+<!-- ============ Small notices, such as a controller being plugged in ============ -->
+<style>
+#toast{position:absolute;left:50%;bottom:clamp(16px,4vh,34px);transform:translate(-50%,16px);z-index:9;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;background:var(--light);color:#0a1024;padding:10px 18px;font:600 14px/1.35 var(--body);max-width:92vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{display:block;font:800 20px/1.05 var(--display);text-transform:uppercase;letter-spacing:.04em}
+</style>
+<div id="toast" role="status"></div>
+
+<!-- ============ Half-time, full-time, pause, controls ============ -->
+<style>
+.center{align-items:center;justify-content:center}
+.card{background:var(--slab);border:1px solid var(--line);border-top:5px solid var(--amber);padding:clamp(16px,2.6vw,30px);width:min(640px,100%);display:flex;flex-direction:column;gap:16px;max-height:100%;overflow:auto}
+.card h2{font-size:clamp(34px,5vw,60px);font-weight:900}
+.final{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;font:800 clamp(20px,2.8vw,30px)/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.final .r{text-align:right}
+.final .sc{font-size:clamp(40px,6vw,68px);font-weight:900;color:var(--amber);font-variant-numeric:tabular-nums;white-space:nowrap}
+.scorers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 28px;color:#d3daf2;font-size:14px}
+.scorers div:nth-child(odd){text-align:right}
+.stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,auto) minmax(0,1fr);gap:5px 18px;font-variant-numeric:tabular-nums;align-items:center}
+.stats span{text-align:center;color:var(--muted);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.stats b:nth-child(3n+1){text-align:right}
+.keys{display:grid;grid-template-columns:auto minmax(0,1.4fr) minmax(0,1fr);gap:9px 16px;align-items:center;font-size:15px}
+.keys>span:nth-child(3n+1){white-space:nowrap}
+.keys kbd{font:700 13px/1 var(--body);background:var(--light);color:#0a1024;padding:3px 6px;margin-right:4px;white-space:nowrap}
+.keys .none{color:var(--muted)}
+.moves{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 34px;align-items:start}
+.moves .keys{grid-template-columns:auto minmax(0,1.25fr) minmax(0,1fr)}
+.moves .keys+.keys{grid-template-columns:auto auto auto}
+@media (max-width:820px){.moves{grid-template-columns:minmax(0,1fr)}}
+#help-body .fine{margin-top:14px}
+@media (max-height:640px){.keys{gap:5px 14px;font-size:14px}.card{gap:10px;padding-block:14px}}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+</style>
+<section class="screen scrim center" id="scr-break" hidden>
+  <div class="card">
+    <div><span class="label" id="br-kicker">Harbor City v Redmoor Athletic</span><h2 id="br-title">Half-time</h2></div>
+    <div class="final"><div class="r" id="br-n0"></div><div class="sc" id="br-sc">0 - 0</div><div id="br-n1"></div></div>
+    <div class="scorers" id="br-scorers"></div>
+    <div class="stats" id="br-stats"></div>
+    <div class="row"><button class="btn primary" id="b-br-go"><span>Second half</span></button><button class="btn" id="b-br-alt" hidden><span>Rematch</span></button></div>
+  </div>
+</section>
+
+<section class="screen scrim center" id="scr-pause" hidden>
+  <div class="card">
+    <div><span class="label">Paused</span><h2>Time out</h2></div>
+    <div class="row">
+      <button class="btn primary" id="b-resume"><span>Resume</span></button>
+      <button class="btn" id="b-replay"><span>Instant replay</span></button>
+      <button class="btn" id="b-p-help"><span>Controls</span></button>
+      <button class="btn" id="b-restart"><span>Restart match</span></button>
+      <button class="btn" id="b-quit"><span>Quit to menu</span></button>
+    </div>
+    <div class="opt">
+      <span class="label">Assist</span><div class="chips" id="o-passist"></div>
+      <span class="label">Names</span><div class="chips" id="o-pnames"></div>
+      <span class="label">Goal replays</span><div class="chips" id="o-preplay"></div>
+    </div>
+    <p class="fine" id="pause-note"></p>
+  </div>
+</section>
+
+<!-- ============ Player names ============ -->
+<style>
+.squad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 22px}
+.squad label{display:grid;grid-template-columns:26px minmax(0,1fr) 74px;gap:9px;align-items:center}
+.squad b{font:800 21px/1 var(--display);text-align:right;color:var(--amber);font-variant-numeric:tabular-nums}
+.squad small{color:var(--muted);font-size:13px}
+.squad input{width:100%;min-width:0;background:var(--night);border:1px solid var(--line);color:var(--light);padding:7px 9px;font:600 16px/1.2 var(--body)}
+.squad input:focus{border-color:var(--amber);outline:none}
+.squad input::placeholder{color:var(--muted)}
+@media (max-width:560px){.squad{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="screen scrim center" id="scr-squad" hidden>
+  <div class="card">
+    <div><span class="label">Player names</span><h2 id="sq-title">Club</h2></div>
+    <p class="fine" id="sq-note"></p>
+    <div class="squad" id="sq-rows"></div>
+    <div class="row"><button class="btn primary" id="b-sq-ok"><span>Done</span></button><button class="btn" id="b-sq-reset"><span>Reset names</span></button></div>
+  </div>
+</section>
+
+<style>
+.card.wide{width:min(900px,100%)}
+.helpgrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px 28px;align-items:start}
+@media (max-width:760px){.helpgrid{grid-template-columns:minmax(0,1fr)}}
+.tester{display:flex;flex-direction:column;gap:11px;border:1px solid var(--line);padding:14px;min-width:0}
+.tester svg{width:100%;height:auto;display:block}
+.tester [data-b]{fill:#1b2750;stroke:rgba(190,205,255,.45);stroke-width:1.6}
+.tester [data-b].on{fill:var(--amber);stroke:var(--amber)}
+.tester .mark{fill:none;stroke:var(--light);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+.tester .dot{fill:var(--light)}
+.tester text{fill:var(--light);font:700 11px/1 var(--body);text-anchor:middle;pointer-events:none}
+#pad-status{font:800 20px/1.05 var(--display);text-transform:uppercase;letter-spacing:.03em}
+/* changing the controls: every key in the table is a button */
+.bindcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 30px;align-items:start}
+.binds{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;font-size:14.5px}
+#scr-help .card{max-height:calc(100vh - 20px);overflow:auto;gap:12px}
+.binds .grp{grid-column:1/-1;margin-top:7px}.binds .grp:first-child{margin-top:0}
+.binds .what{color:var(--muted);font-size:12.5px;line-height:1.25}
+.binds .what kbd{font:700 12px/1 var(--body);background:var(--light);color:#0a1024;padding:2px 5px}
+.binds .slots{display:flex;gap:5px;justify-content:flex-end}
+.bindkey{font:700 13px/1 var(--body);background:var(--light);color:#0a1024;border:0;padding:5px 7px;min-width:30px;min-height:25px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.bindkey .pg{width:19px;height:19px;margin:0;vertical-align:0}.bindkey .pt{margin:0}
+#help-pad .bindkey{background:transparent;padding:2px;min-width:0;box-shadow:inset 0 0 0 1px var(--line)}#help-pad .bindkey.add,#help-pad .bindkey.none{padding:5px 8px}#help-pad .bindkey.wait{background:var(--amber);padding:5px 8px}
+.bindkey.add{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.bindkey.none{background:transparent;color:#ff9a90;box-shadow:inset 0 0 0 1px #ff9a90}
+.bindkey.wait{background:var(--amber)}
+.bindkey:hover,.bindkey:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+#help-pad .binds{font-size:14px;gap:4px 10px}
+@media (max-width:860px){.bindcols{grid-template-columns:minmax(0,1fr)}#scr-help .card{max-height:96vh;overflow:auto}}
+@media (max-height:700px){.binds{gap:3px 12px;font-size:13.5px}.bindkey{padding:4px 6px;min-height:22px}}
+/* a goal shown again */
+#replay{position:absolute;left:50%;top:clamp(58px,11vh,104px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(9,14,32,.92);border-left:5px solid #ff5a4d;padding:9px 16px 11px;z-index:5;cursor:pointer;pointer-events:auto;white-space:nowrap}
+#replay[hidden]{display:none}
+#replay i{width:10px;height:10px;border-radius:50%;background:#ff5a4d;animation:recblink 1s steps(2) infinite}
+#replay b{font:800 clamp(17px,2.1vw,24px)/1 var(--display);letter-spacing:.08em;text-transform:uppercase}
+#replay span{font:600 13px/1 var(--body);color:var(--muted)}
+#replay u{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--amber)}
+@keyframes recblink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){#replay i{animation:none}}
+body.replaying #hint,body.replaying #me,body.replaying #touch,body.replaying #banner,body.replaying #lower{visibility:hidden}
+#spinpad{position:absolute;right:26px;top:calc(56% - 48px);width:96px;height:96px;border-radius:50%;pointer-events:auto;touch-action:none}
+#spinpad[hidden]{display:none}
+</style>
+<section class="screen scrim center" id="scr-help" hidden>
+  <div class="card wide">
+    <div class="tabs"><h2>Controls</h2><div class="chips" id="help-tabs"></div></div>
+    <div id="help-body"></div>
+    <div class="helpgrid" id="help-pad" hidden>
+      <div class="binds" id="pad-keys"></div>
+      <div class="tester">
+        <span id="pad-status">No controller yet</span>
+        <svg viewBox="0 0 300 168" aria-hidden="true">
+          <rect data-b="l2" x="22" y="6" width="58" height="16"/><rect data-b="l1" x="22" y="28" width="58" height="13"/>
+          <rect data-b="r2" x="220" y="6" width="58" height="16"/><rect data-b="r1" x="220" y="28" width="58" height="13"/>
+          <text x="51" y="18">L2</text><text x="51" y="38">L1</text><text x="249" y="18">R2</text><text x="249" y="38">R1</text>
+          <rect data-b="touch" x="106" y="52" width="88" height="38" rx="5"/><rect data-b="create" x="88" y="52" width="9" height="18" rx="4"/><rect data-b="options" x="203" y="52" width="9" height="18" rx="4"/>
+          <rect data-b="up" x="42" y="54" width="18" height="21"/><rect data-b="down" x="42" y="91" width="18" height="21"/><rect data-b="left" x="22" y="74" width="21" height="18"/><rect data-b="right" x="59" y="74" width="21" height="18"/>
+          <circle data-b="triangle" cx="249" cy="62" r="12"/><circle data-b="cross" cx="249" cy="104" r="12"/><circle data-b="square" cx="228" cy="83" r="12"/><circle data-b="circle" cx="270" cy="83" r="12"/>
+          <g class="mark"><path d="M249 56l6 10h-12z"/><path d="M245 100l8 8m0-8l-8 8"/><rect x="223.5" y="78.5" width="9" height="9"/><circle cx="270" cy="83" r="5"/></g>
+          <circle data-b="l3" cx="108" cy="130" r="25"/><circle data-b="r3" cx="192" cy="130" r="25"/>
+          <circle class="dot" id="dot-l" cx="108" cy="130" r="9"/><circle class="dot" id="dot-r" cx="192" cy="130" r="9"/>
+        </svg>
+        <div class="opt"><span class="label">Vibration</span><div class="chips" id="o-rumble"></div></div>
+        <div class="row"><button class="chip" type="button" id="pad-test">Test vibration</button><button class="chip" type="button" id="pad-direct" hidden>Turn on triggers and light bar</button></div>
+        <p class="fine" id="pad-direct-note"></p>
+      </div>
+    </div>
+    <div class="row"><button class="btn primary" id="b-help-ok"><span>Got it</span></button></div>
+  </div>
+</section>
+<canvas id="confetti" hidden></canvas>
+
+<script src="sim.js"></script>
+<script src="teams.js"></script>
+<script src="render.js"></script>
+<script src="cheers.js"></script>
+<script src="binds.js"></script>
+<script src="pads.js"></script>
+<script src="audio.js"></script>
+<script src="replay.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

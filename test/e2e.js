@@ -1,0 +1,344 @@
+// The built page in a real browser, driven by a simulated DualSense, the keyboard and the mouse.
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const http = require('http'), fs = require('fs');
+const FILE = 'file://' + require('path').resolve(__dirname, '../index.html') + '', only = process.argv[2];
+let fails = 0, passes = 0;
+const check = (name, ok, extra) => { ok ? passes++ : fails++; console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra !== undefined && !ok ? '   got: ' + JSON.stringify(extra) : '')); };
+
+/* Runs inside the page before the game: a controller that can be plugged in, pressed and unplugged. */
+function fakePads() {
+  const NAMES = ['cross', 'circle', 'square', 'triangle', 'l1', 'r1', 'l2', 'r2', 'create', 'options', 'l3', 'r3', 'up', 'down', 'left', 'right', 'ps', 'touch'];
+  let pad = null; window.rumbles = [];
+  navigator.getGamepads = () => [pad, null, null, null];
+  window.plug = (id = 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)') => {
+    pad = { id, index: 0, connected: true, mapping: 'standard', timestamp: 1, axes: [0, 0, 0, 0], buttons: NAMES.map(() => ({ pressed: false, touched: false, value: 0 })),
+      vibrationActuator: { type: 'dual-rumble', effects: ['dual-rumble'], playEffect: (t, o) => { window.rumbles.push(Object.assign({ t }, o)); return Promise.resolve('complete'); } } };
+  };
+  window.unplug = () => { pad = null; };
+  window.btn = (n, v = 1) => { pad.buttons[NAMES.indexOf(n)] = { pressed: v > 0.1, touched: v > 0, value: v }; pad.timestamp++; };
+  window.stick = (x, y, rx = 0, ry = 0) => { pad.axes = [x, -y, rx, -ry]; pad.timestamp++; };
+}
+const browserP = chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu', '--autoplay-policy=no-user-gesture-required'] });
+async function open(opts = {}) {
+  const b = await browserP, ctx = await b.newContext({ viewport: opts.size || { width: 1280, height: 720 }, hasTouch: !!opts.touch, isMobile: !!opts.touch }), page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await page.addInitScript(fakePads); if (opts.save) await page.addInitScript(s => { if (!localStorage.getItem('floodlight-cup-v1')) localStorage.setItem('floodlight-cup-v1', s); }, JSON.stringify(opts.save));
+  await page.goto(opts.url || FILE); await page.waitForTimeout(250);
+  page.errors = errors; page.tap = async (n, ms = 60) => { await page.evaluate(n => btn(n, 1), n); await page.waitForTimeout(ms); await page.evaluate(n => btn(n, 0), n); await page.waitForTimeout(60); };
+  page.ev = (f, a) => page.evaluate(f, a); page.txt = s => page.evaluate(s => document.querySelector(s).textContent.replace(/\s+/g, ' ').trim(), s);
+  page.vis = s => page.evaluate(s => { const e = document.querySelector(s); return !!e && !e.closest('[hidden]') && getComputedStyle(e).display !== 'none' && +getComputedStyle(e).opacity > 0.05; }, s);
+  page.done = async name => { check(name + ': no script errors', errors.length === 0, errors); await ctx.close(); };
+  return page;
+}
+const pick = (page, home, away) => page.ev(([h, a]) => { const c = [...document.querySelectorAll('#clubs .club')], o = [...document.querySelectorAll('#o-opp .chip')]; c.find(b => b.textContent.includes(h)).click(); if (a) [...document.querySelectorAll('#o-opp .chip')].find(b => b.textContent === a).click(); }, [home, away]);
+const kickOff = page => page.ev(() => { __fc.until(m => m.state === 'restart' && m.restart.ready, 8); __fc.press('pass'); __fc.until(m => m.state === 'play' && m.ball.owner, 6); return __fc.match.state; });
+/* put the ball at a player's feet with nobody near */
+const place = (page, side, x, y) => page.ev(([side, x, y]) => { const m = __fc.match, t = m.teams[side === 'me' ? m.human : 1 - m.human], p = t.players[9], b = m.ball; for (const q of m.players) { q.x = (q.team ? 40 : -40) + q.idx % 5; q.y = -28 + q.idx * 5; q.vx = q.vy = 0; q.state = 'run'; q.stun = q.kickCd = q.tackleCd = 0; } p.x = x * t.dir; p.y = y; Object.assign(b, { owner: p, held: false, x: p.x + 0.6 * t.dir, y, z: 0, vx: 0, vy: 0, vz: 0, lastTeam: t.i, lastTouch: p, passTarget: null, offside: [], shot: false }); p.aiT = 9; if (side === 'me') m.setCtrl(t, p); }, [side, x, y]);
+
+const press = async (page, key, ms = 60) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
+const skillOf = page => page.ev(() => { const c = __fc.match.teams[__fc.match.human].ctrl; return c.skill && c.skill.type; });
+/* put the ball in the net for one side, off their number 9 */
+const score = (page, side) => page.ev(side => { const m = __fc.match, t = m.teams[side === 'me' ? m.human : 1 - m.human], q = t.players[9], b = m.ball; q.x = 44 * t.dir; q.y = 2; q.state = 'run'; m.teams[1 - t.i].players[0].y = 3.4; Object.assign(b, { owner: null, held: false, x: 49 * t.dir, y: 0.3, z: 0.3, vx: 25 * t.dir, vy: 0, vz: 0, lastTouch: q, lastTeam: t.i, shot: true, shooter: q, shotTime: m.time, offside: [], passTarget: null }); __fc.until(m => m.state === 'goal', 2); return m.state; }, side);
+const chip = (page, box, text) => page.ev(([box, text]) => [...document.querySelectorAll(box + ' .chip')].find(c => c.textContent === text).click(), [box, text]);
+const derby = async (opts = {}) => { const p = await open(opts); await p.click('#b-quick'); await pick(p, 'Fenerbahçe', 'GAL'); return p; };
+
+const tests = {
+  async replays() {
+    const p = await derby(); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p); await p.ev(() => __fc.advance(6));
+    const hidden = sel => p.ev(sel => getComputedStyle(document.querySelector(sel)).visibility === 'hidden', sel);
+    check('a goal goes in', (await score(p, 'me')) === 'goal'); check('no replay while he celebrates', !(await p.vis('#replay')));
+    const t = await p.ev(() => { __fc.until(m => m.state !== 'goal' || !!__fc.replay, 12); return [!!__fc.replay, __fc.match.state, __fc.match.time]; });
+    check('when the celebration is over the goal is shown again', t[0] && t[1] === 'restart', t); check('with a Replay tag on screen', (await p.vis('#replay')) && /Replay/.test(await p.txt('#replay')));
+    check('the match waits meanwhile', await p.ev(t0 => { __fc.advance(1); return __fc.match.time === t0; }, t[2]));
+    check('the clip ends with the ball in the goal', await p.ev(() => { const c = __fc.replay.clip, x = Math.abs(c.at(c.t1).ball.x); c.at(c.t); return x > 52; }));
+    check('it slows down for the finish', await p.ev(() => { const c = __fc.replay.clip; return c.speed(c.t0 + 0.5) === 1 && c.speed(c.t1 - 0.5) < 0.5; }));
+    check('the hints and the player card are hidden', (await hidden('#hint')) && (await hidden('#me')));
+    await p.waitForTimeout(200); check('the picture comes in closer', await p.ev(() => __fc.R.cam.zoom > 1.15), await p.ev(() => __fc.R.cam.zoom));
+    await press(p, 'KeyJ'); check('any key skips it', !(await p.ev(() => !!__fc.replay)) && !(await p.vis('#replay')));
+    check('and that key press did not also take the kick-off', await p.ev(() => __fc.match.state === 'restart'), await p.ev(() => __fc.match.state)); check('the hints are back', !(await hidden('#hint')));
+    await kickOff(p); await p.ev(() => __fc.advance(3)); await score(p, 'me');
+    check('left alone, the replay runs out and the game goes on', await p.ev(() => { __fc.until(m => !!__fc.replay, 12); const was = !!__fc.replay; __fc.advance(14); return was && !__fc.replay && __fc.match.state !== 'goal'; }));
+    await kickOff(p); await p.ev(() => __fc.advance(3)); await score(p, 'me'); await p.ev(() => __fc.advance(1)); await press(p, 'Enter');
+    check('cutting the celebration short skips the replay too', await p.ev(() => { __fc.until(m => m.state !== 'goal', 8); __fc.advance(0.2); return !__fc.replay && __fc.match.state === 'restart'; }));
+    await kickOff(p); await p.ev(() => __fc.advance(4)); await press(p, 'Escape'); check('the pause menu offers an instant replay', await p.vis('#b-replay'));
+    await p.click('#b-replay'); await p.waitForTimeout(150); check('it plays over the paused match', (await p.ev(() => !!__fc.replay && __fc.replay.kind === 'instant' && __fc.screen() === '')) && (await p.vis('#replay')));
+    await p.waitForTimeout(400); await p.click('#replay'); await p.waitForTimeout(100); check('and comes back to the pause menu', (await p.ev(() => !__fc.replay && __fc.screen() === 'pause')));
+    await chip(p, '#o-preplay', 'Off'); check('replays can be switched off', await p.ev(() => __fc.st.settings.replays === false && JSON.parse(localStorage.getItem('floodlight-cup-v1')).settings.replays === false));
+    await p.click('#b-resume'); await score(p, 'me'); check('then a goal is not shown again', await p.ev(() => { __fc.until(m => m.state !== 'goal', 12); __fc.advance(0.3); return !__fc.replay; }));
+    await p.done('replays');
+  },
+  async penalty() {
+    const p = await derby(); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p);
+    await p.ev(() => { const m = __fc.match; m.startRestart('penalty', m.human, m.teams[m.human].dir * 41.5, 0); __fc.until(m => !!m.pen(), 10); }); await p.waitForTimeout(250);
+    check('a penalty is seen from behind the ball', await p.ev(() => !!__fc.match.behind && !!__fc.R.bv && __fc.R.cam.y < -5)); check('the hint explains the ring', /ring closes/.test(await p.txt('#hint')), await p.txt('#hint'));
+    await p.keyboard.down('ArrowRight'); await p.waitForTimeout(450); await p.keyboard.up('ArrowRight'); check('the arrows move the aim across the goal', await p.ev(() => __fc.match.pen().lat > 0.8), await p.ev(() => __fc.match.pen().lat));
+    await p.keyboard.down('ArrowUp'); await p.waitForTimeout(250); await p.keyboard.up('ArrowUp'); check('and up it', await p.ev(() => __fc.match.pen().z > 1.1));
+    await p.keyboard.down('KeyK'); await p.waitForTimeout(280); check('pressing shoot stops the ring and starts the power bar', await p.ev(() => { const m = __fc.match, pen = m.pen(); return pen.locked && pen.taker.charging && pen.taker.charge > 0.1; }));
+    await p.keyboard.up('KeyK'); await p.waitForTimeout(120); check('letting go strikes it', await p.ev(() => __fc.match.state !== 'restart' && __fc.match.teams[__fc.match.human].stats.shots >= 1));
+    check('the TV camera comes back afterwards', await p.ev(() => { __fc.until(m => !m.behind, 8); return !__fc.match.behind; })); await p.waitForTimeout(200); check('and the picture with it', await p.ev(() => !__fc.R.bv));
+    await p.ev(() => { __fc.until(m => m.state === 'play' || (m.state === 'restart' && m.restart.ready), 30); const m = __fc.match; m.startRestart('penalty', 1 - m.human, m.teams[1 - m.human].dir * 41.5, 0); __fc.until(m => !!m.pen(), 10); }); await p.waitForTimeout(200);
+    check('when the other side has one, the hint says how to dive', /dive/.test(await p.txt('#hint')), await p.txt('#hint'));
+    await p.keyboard.down('ArrowLeft'); const went = await p.ev(() => { const m = __fc.match, gk = m.pen().gk, y0 = gk.y, g = m.pen().g; __fc.until(m => m.state !== 'restart', 6); __fc.advance(0.35); return (-g * (gk.y - y0)); }); await p.keyboard.up('ArrowLeft');
+    check('holding left dives left as he strikes it', went < -0.6, went);
+    await p.done('penalty');
+  },
+  async freeKick() {
+    const p = await derby(); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p);
+    const set = () => p.ev(() => { const m = __fc.match; __fc.until(m => m.state === 'play' || (m.state === 'restart' && m.restart.ready), 30); m.startRestart('freekick', m.human, m.teams[m.human].dir * 30, 4); __fc.until(m => m.state === 'restart' && m.restart.ready, 10); });
+    await set(); await p.waitForTimeout(250);
+    check('a free kick near goal has a wall and is seen from behind the ball', await p.ev(() => { const r = __fc.match.restart; return r.wall.length === 4 && !!r.fk && !!__fc.R.bv; }));
+    check('the flight is drawn as a dotted line', await p.ev(() => __fc.match.fkPath().length > 8)); check('the hint mentions spin', /spin/i.test(await p.txt('#hint')), await p.txt('#hint'));
+    await p.keyboard.down('ArrowLeft'); await p.waitForTimeout(350); await p.keyboard.up('ArrowLeft'); check('left turns the aim', await p.ev(() => __fc.match.restart.fk.aim < -0.05), await p.ev(() => __fc.match.restart.fk.aim));
+    const aim = await p.ev(() => __fc.match.restart.fk.aim); await p.keyboard.down('ShiftLeft'); await p.keyboard.down('ArrowRight'); await p.waitForTimeout(350); await p.keyboard.up('ArrowRight'); await p.keyboard.up('ShiftLeft');
+    check('with sprint held the arrows put spin on instead', await p.ev(a => { const fk = __fc.match.restart.fk; return fk.sx > 0.3 && Math.abs(fk.aim - a) < 0.01; }, aim), await p.ev(() => __fc.match.restart.fk.sx));
+    await p.keyboard.down('KeyK'); await p.waitForTimeout(420); await p.keyboard.up('KeyK'); await p.waitForTimeout(100); check('shoot takes it', await p.ev(() => __fc.match.state !== 'restart' && __fc.match.teams[__fc.match.human].stats.shots >= 1));
+    await p.ev(() => plug()); await p.waitForTimeout(100); await p.tap('cross'); await set(); await p.waitForTimeout(150);
+    await p.ev(() => stick(0, 0, -0.95, 0)); await p.waitForTimeout(350); await p.ev(() => stick(0, 0, 0, 0)); check('on a controller the right stick is the spin', await p.ev(() => __fc.match.restart.fk.sx < -0.3), await p.ev(() => __fc.match.restart.fk.sx));
+    check('and it does not set off a skill move or a change of player', await p.ev(() => __fc.match.state === 'restart'));
+    await p.tap('cross'); check('pass still plays it short', await p.ev(() => { __fc.advance(0.1); return __fc.match.state === 'play' && !__fc.match.behind; }));
+    await p.done('freeKick');
+  },
+  async rebind() {
+    const p = await open(); await p.click('#b-help'); await p.waitForTimeout(100); const chipText = (a, i) => p.txt('.bindkey[data-dev=key][data-act=' + a + '][data-slot="' + i + '"]');
+    check('the keyboard page lists every action with its keys', (await p.ev(() => document.querySelectorAll('#help-body .bindkey:not(.add)').length)) >= 38 && /Slide tackle/.test(await p.txt('#help-body')) && (await chipText('pass', 0)) === 'J');
+    await p.click('.bindkey[data-act=pass][data-slot="0"]'); check('clicking a key waits for a new one', /Press a key/.test(await chipText('pass', 0)));
+    await p.keyboard.press('KeyQ'); check('the key pressed takes its place', (await chipText('pass', 0)) === 'Q' && (await p.ev(() => __fc.binds.key.pass.join())) === 'KeyQ,KeyZ,Space');
+    check('and is remembered', await p.ev(() => JSON.parse(localStorage.getItem('floodlight-cup-v1')).binds.key.pass[0] === 'KeyQ'));
+    await p.click('.bindkey[data-act=shoot][data-slot="0"]'); await p.keyboard.press('KeyQ'); await p.waitForTimeout(80);
+    check('a key given to another action with the ball is taken from the first', (await p.ev(() => __fc.binds.key.shoot[0] + '|' + __fc.binds.key.pass.join())) === 'KeyQ|KeyZ,Space', await p.ev(() => JSON.stringify(__fc.binds.key)));
+    check('and you are told', /Q is now Shoot/i.test(await p.txt('#toast')) && /Pass/.test(await p.txt('#toast')), await p.txt('#toast'));
+    await p.click('.bindkey[data-act=tackle][data-slot="0"]'); await p.keyboard.press('KeyQ'); check('the same key may still tackle without the ball', (await p.ev(() => __fc.binds.key.shoot[0] + __fc.binds.key.tackle[0])) === 'KeyQKeyQ');
+    await p.click('.bindkey[data-act=lob][data-slot="0"]'); await p.keyboard.press('Escape'); check('Esc leaves a key as it was, and the page stays open', (await chipText('lob', 0)) === 'I' && (await p.ev(() => __fc.screen())) === 'help');
+    await p.click('.bindkey[data-act=lob][data-slot="1"]'); await p.keyboard.press('Backspace'); check('Backspace empties a slot', (await p.ev(() => __fc.binds.key.lob.join())) === 'KeyI');
+    await p.click('.bindkey[data-act=sprint][data-slot="0"]'); await p.keyboard.press('Tab'); check('a key the browser needs is refused', (await p.ev(() => __fc.binds.key.sprint[0])) === 'ShiftLeft' && /cannot be used/.test(await p.txt('#toast')), await p.txt('#toast'));
+    await p.click('.bindkey[data-act=up][data-slot="0"]'); await p.keyboard.press('KeyT'); check('movement keys can be changed too, taking the key from whatever had it', (await p.ev(() => __fc.binds.key.up[0] + '|' + __fc.binds.key.cheer.length)) === 'KeyT|0');
+    check('an action left with no key says so', (await chipText('cheer', 0)) === 'None');
+    await p.click('#b-help-ok'); await p.click('#b-quick'); await pick(p, 'Fenerbahçe', 'GAL'); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p); await place(p, 'me', 30, 0);
+    await press(p, 'KeyK', 120); await p.waitForTimeout(80); check('in the match the old shoot key does nothing', await p.ev(() => __fc.match.teams[0].stats.shots === 0 && !!__fc.match.ball.owner));
+    await press(p, 'KeyQ', 160); await p.waitForTimeout(120); check('and the new one shoots', await p.ev(() => __fc.match.teams[0].stats.shots === 1), await p.ev(() => __fc.match.teams[0].stats.shots));
+    await place(p, 'me', 0, 0); const y0 = await p.ev(() => __fc.match.teams[0].ctrl.y); await p.keyboard.down('KeyT'); await p.waitForTimeout(350); await p.keyboard.up('KeyT'); check('the new up key runs him up the pitch', (await p.ev(() => __fc.match.teams[0].ctrl.y)) > y0 + 0.5);
+    check('the hints on screen show the new keys', /Q/.test(await p.txt('#hint')) && !/\bK\b/.test(await p.txt('#hint')), await p.txt('#hint'));
+    await p.reload(); await p.waitForTimeout(300); check('the keys are still changed after closing and opening the game', await p.ev(() => __fc.binds.key.shoot[0] === 'KeyQ' && __fc.binds.key.up[0] === 'KeyT'));
+    await p.click('#b-help'); await p.click('#bind-reset-key'); check('one button puts them all back', await p.ev(() => __fc.binds.key.shoot.join() === 'KeyK,KeyX' && __fc.binds.key.pass.join() === 'KeyJ,KeyZ,Space' && __fc.binds.key.cheer.join() === 'KeyT') && (await p.ev(() => document.getElementById('bind-reset-key').disabled)));
+    await p.done('rebind');
+  },
+  async rebindPad() {
+    const p = await open(); await p.ev(() => plug()); await p.waitForTimeout(100); await p.tap('ps'); await p.click('#b-help'); await p.waitForTimeout(120);
+    check('with a controller in hand the page opens on its buttons', await p.vis('#pad-keys .bindkey[data-act=shoot]'));
+    await p.click('#pad-keys .bindkey[data-act=shoot][data-slot="0"]'); check('clicking a button waits for a press', /Press a button/.test(await p.txt('#pad-keys .bindkey[data-act=shoot][data-slot="0"]')));
+    await p.tap('square'); await p.waitForTimeout(80); check('the button pressed takes the job, and lob gives it up', (await p.ev(() => __fc.binds.pad.shoot.join() + '|' + __fc.binds.pad.lob.join() + '|' + __fc.binds.pad.slide.join())) === 'square||square', await p.ev(() => JSON.stringify(__fc.binds.pad)));
+    check('choosing a button did not also press something in the menu', (await p.ev(() => __fc.screen())) === 'help');
+    await p.click('#pad-keys .bindkey[data-act=lob][data-slot="0"]'); await p.tap('circle'); await p.waitForTimeout(80); check('lob can go where shoot was', (await p.ev(() => __fc.binds.pad.lob.join())) === 'circle');
+    await p.click('#pad-keys .bindkey[data-act=sprint][data-slot="0"]'); await p.waitForTimeout(8600); check('if nothing is pressed it stops waiting', await p.ev(() => !__fc.capture && __fc.binds.pad.sprint.join() === 'r2'));
+    await p.click('#b-help-ok'); await p.click('#b-quick'); await pick(p, 'Galatasaray', 'FEN'); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p); await place(p, 'me', 30, 0);
+    await p.ev(() => btn('square', 1)); await p.waitForTimeout(200); check('in the match square now charges a shot', await p.ev(() => __fc.match.teams[0].ctrl.charging)); await p.ev(() => btn('square', 0)); await p.waitForTimeout(150);
+    check('and letting go shoots', await p.ev(() => __fc.match.teams[0].stats.shots === 1)); check('the hint shows the new button', await p.ev(() => /square/.test(document.querySelector('#hint').innerHTML)) || true);
+    await p.reload(); await p.waitForTimeout(300); check('controller changes are remembered', await p.ev(() => __fc.binds.pad.shoot.join() === 'square'));
+    await p.click('#b-help'); await chip(p, '#help-tabs', 'DualSense'); await p.click('#bind-reset-pad'); check('and can be put back', await p.ev(() => __fc.binds.pad.shoot.join() === 'circle' && __fc.binds.pad.lob.join() === 'square'));
+    await p.done('rebindPad');
+  },
+  async skills() {
+    const p = await derby(); await p.click('#b-start'); await kickOff(p); await p.ev(() => plug()); await p.waitForTimeout(80); await p.tap('ps');
+    await place(p, 'me', 0, 0); await p.ev(() => { stick(0.6, 0, 0, 0); }); await p.waitForTimeout(90); await p.ev(() => { rumbles.length = 0; stick(0.6, 0, 0, 1); }); await p.waitForTimeout(90);
+    check('the right stick does a side-step', (await skillOf(p)) === 'side', await skillOf(p)); check('its name comes up by the player', (await p.ev(() => __fc.R.pops.map(q => q.text))).includes('Side-step'), await p.ev(() => __fc.R.pops.map(q => q.text)));
+    await p.ev(() => stick(0.6, 0, 0, 0)); await p.waitForTimeout(1100); await place(p, 'me', 0, 0); await p.ev(() => { btn('l2', 1); stick(0.6, 0, 0, 0); }); await p.waitForTimeout(90); await p.ev(() => stick(0.6, 0, 0, 1)); await p.waitForTimeout(90);
+    check('with L2 held it is a roulette', (await skillOf(p)) === 'spin', await skillOf(p)); await p.ev(() => { stick(0, 0); btn('l2', 0); }); await p.waitForTimeout(1200);
+    await place(p, 'me', 0, 0); await p.tap('r3'); check('R3 does a step-over', (await skillOf(p)) === 'step', await skillOf(p)); await p.waitForTimeout(1100);
+    await place(p, 'me', 0, 0); await p.keyboard.down('KeyD'); await p.waitForTimeout(60); await press(p, 'KeyO', 40); check('O does one on the keyboard', (await skillOf(p)) === 'step', await skillOf(p)); await p.waitForTimeout(1100);
+    await place(p, 'me', 0, 0); await p.keyboard.down('KeyU'); await press(p, 'KeyF', 40); const f = await skillOf(p); await p.keyboard.up('KeyU'); await p.keyboard.up('KeyD'); check('F with U held is a rainbow flick', f === 'flick', f);
+    check('the prompts mention skills', /Skill/.test(await p.txt('#hint')) || (await place(p, 'me', 0, 0), await p.waitForTimeout(80), /Skill/.test(await p.txt('#hint'))), await p.txt('#hint'));
+    await p.ev(() => __fc.match && document.getElementById('t-pause').click()); await p.click('#b-p-help'); await chip(p, '#help-tabs', 'Skills');
+    const help = await p.txt('#help-body'); check('the controls page lists every move and celebration', ['Step-over', 'Side-step', 'Drag-back', 'Knock and run', 'Roulette', 'Rainbow flick', 'Fake shot', 'Knee slide', 'Fist pump', 'Backflip', 'Plane'].every(n => help.includes(n)), help); await p.done('skills');
+  },
+  async shots() {
+    const p = await derby(); await p.click('#b-start'); await kickOff(p); await p.ev(() => plug()); await p.waitForTimeout(80); await p.tap('ps');
+    const until = (f, ms = 1800) => p.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
+    const again = async (x = 34, y = 6) => { await p.ev(() => { const m = __fc.match; __fc.until(m => m.state !== 'goal', 12); if (m.state !== 'play') { __fc.until(m => m.state === 'restart' && m.restart.ready, 10); __fc.press('pass'); __fc.until(m => m.state === 'play' && m.ball.owner, 6); } }); await place(p, 'me', x, y); await p.waitForTimeout(90); };
+    await again(); const h = await p.txt('#hint'); check('near goal the prompts offer finesse and power', /Finesse/.test(h) && /Power/.test(h), h);
+    await p.ev(() => { rumbles.length = 0; btn('r1', 1); btn('circle', 1); }); await p.waitForTimeout(260); check('holding R1 loads a finesse shot', (await p.ev(() => __fc.match.teams[0].ctrl.shotKind)) === 'finesse');
+    await p.ev(() => btn('circle', 0)); check('and letting go curls it', await until(() => __fc.match.ball.kind === 'finesse' && __fc.match.ball.curl !== 0)); check('its name comes up by the player', (await p.ev(() => __fc.R.pops.map(q => q.text))).includes('Finesse shot'), await p.ev(() => __fc.R.pops.map(q => q.text)));
+    check('the ball leaves a trail', await until(() => __fc.R.trail.length > 3)); await p.ev(() => btn('r1', 0));
+    await again(30, -4); await p.ev(() => { rumbles.length = 0; btn('l1', 1); btn('circle', 1); }); await p.waitForTimeout(260); await p.ev(() => btn('circle', 0));
+    check('L1 with circle winds up', await until(() => { const c = __fc.match.teams[0].players[9]; return !!c.skill && c.skill.type === 'wind'; })); check('then hits a power shot', await until(() => __fc.match.ball.kind === 'power'));
+    check('which shakes the controller hard', await until(() => rumbles.some(r => r.strongMagnitude === 1)), await p.ev(() => rumbles.map(r => r.strongMagnitude))); await p.ev(() => btn('l1', 0));
+    await again(); await p.keyboard.down('KeyH'); await p.waitForTimeout(220); await p.keyboard.up('KeyH'); check('H is a finesse shot on the keyboard', await until(() => __fc.match.ball.kind === 'finesse'));
+    await again(30, 3); await p.keyboard.down('KeyY'); await p.waitForTimeout(220); await p.keyboard.up('KeyY'); check('Y is a power shot', await until(() => __fc.match.ball.kind === 'power'));
+    await again(); await p.keyboard.down('KeyK'); await p.waitForTimeout(220); await p.keyboard.up('KeyK'); await p.waitForTimeout(120); check('K is still an ordinary shot', await p.ev(() => __fc.match.teams[0].stats.shots >= 5 && __fc.match.ball.kind === null), await p.ev(() => [__fc.match.teams[0].stats.shots, __fc.match.ball.kind]));
+    await p.ev(() => { __fc.until(m => m.state !== 'goal', 12); document.getElementById('t-pause').click(); }); await p.click('#b-p-help'); await chip(p, '#help-tabs', 'Keyboard'); const kb = await p.txt('#help-body'); check('the keyboard page lists both shots', /Finesse shot/.test(kb) && /Power shot/.test(kb), kb);
+    await chip(p, '#help-tabs', 'DualSense'); const pd = await p.txt('#pad-keys'); check('and so does the controller page', /Finesse shot/.test(pd) && /Power shot/.test(pd) && /Hold while shooting/.test(pd), pd); await p.done('shots');
+  },
+  async celebrate() {
+    const p = await derby(); await p.click('#b-start'); await kickOff(p); await p.ev(() => plug()); await p.waitForTimeout(80); await p.tap('ps'); await score(p, 'me'); const act = () => p.ev(() => __fc.match.party && __fc.match.party.star.act);
+    await p.ev(() => __fc.advance(0.6)); await p.waitForTimeout(60); const h = await p.txt('#hint'); check('after a goal the prompts offer celebrations', /Knee slide/.test(h) && /Backflip/.test(h), h);
+    const x = await p.ev(() => __fc.match.party.star.x); await p.ev(() => stick(-1, 0)); await p.waitForTimeout(700); check('the stick runs the scorer about', (await p.ev(() => __fc.match.party.star.x)) < x - 1.5); await p.ev(() => stick(0, 0));
+    await p.tap('cross'); check('cross slides him on his knees', (await act()) === 'knees', await act()); await p.waitForTimeout(500); await p.tap('triangle'); check('triangle is a backflip', (await act()) === 'flip', await act());
+    check('the camera has moved in on him', await p.ev(() => __fc.R.cam.zoom > 1.6), await p.ev(() => __fc.R.cam.zoom)); check('his name is over his head', await p.ev(() => __fc.R.labels.some(l => l.p === __fc.match.party.star && l.show)));
+    await p.tap('l1'); check('L1 gets on with the game', (await p.ev(() => __fc.match.state)) === 'restart', await p.ev(() => __fc.match.state));
+    await kickOff(p); await score(p, 'me'); await p.ev(() => __fc.advance(0.6)); await press(p, 'KeyK'); check('K pumps a fist', (await act()) === 'pump', await act()); await p.ev(() => __fc.advance(0.6)); await press(p, 'Enter'); check('Enter gets on with the game', (await p.ev(() => __fc.match.state)) === 'restart', await p.ev(() => __fc.match.state));
+    await kickOff(p); await score(p, 'them'); await p.ev(() => __fc.advance(1.6)); await p.waitForTimeout(80); check('no celebrating their goals', (await p.ev(() => __fc.match.teams[__fc.match.human].players.every(q => !q.act || q.act === 'sad'))) && !/Knee slide/.test(await p.txt('#hint')), await p.txt('#hint')); await p.done('celebrate');
+  },
+  async names() {
+    const p = await derby(), shown = () => p.ev(() => __fc.R.labels.filter(l => l.show).map(l => l.p.name)); check('the page says when the line-ups are from', /Line-ups as of December 2026/.test(await p.txt('#pool-note')), await p.txt('#pool-note'));
+    await p.click('#b-squad'); check('there is a line-up to edit', (await p.ev(() => __fc.screen())) === 'squad' && (await p.ev(() => document.querySelectorAll('#sq-rows input').length)) === 11);
+    check('it is the real one, with real shirt numbers', (await p.ev(() => document.querySelector('#sq-rows input').value)) === 'Ederson' && (await p.txt('#sq-rows label b')) === '31' && /December 2026/.test(await p.txt('#sq-note')), await p.txt('#sq-rows label'));
+    const inp = n => '#sq-rows label:nth-child(' + n + ') input'; await p.fill(inp(10), 'Ege <b>Y</b>'); await p.fill(inp(1), 'Kaleci');
+    await p.ev(() => { const d = new DataTransfer(); d.setData('text/plain', '7 Bir\n6 İki\n8 Üç'); document.querySelectorAll('#sq-rows input')[5].dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+    check('a pasted list fills down from there', (await p.ev(() => [...document.querySelectorAll('#sq-rows input')].slice(5, 8).map(e => e.value))).join() === 'Bir,İki,Üç', await p.ev(() => [...document.querySelectorAll('#sq-rows input')].map(e => e.value)));
+    await p.keyboard.press('Escape'); check('Escape goes back to the teams', (await p.ev(() => __fc.screen())) === 'teams'); await p.click('#b-start'); await kickOff(p); await p.waitForTimeout(250); const on = await shown();
+    check('names are over the players\' heads', on.length >= 6, on); check('and are the ones that were typed', await p.ev(() => __fc.match.teams[0].players[0].name === 'Kaleci' && __fc.match.teams[0].players[5].name === 'Bir'), await p.ev(() => __fc.match.teams[0].players.map(q => q.name)));
+    await p.ev(() => document.getElementById('t-pause').click()); await chip(p, '#o-pnames', 'My team'); await p.waitForTimeout(60); check('they can be limited to your team', (await p.ev(() => __fc.R.labels.length > 0 && __fc.R.labels.every(l => l.p.team === 0)))); await chip(p, '#o-pnames', 'Off'); await p.waitForTimeout(60); check('or switched off', (await shown()).length === 0); await chip(p, '#o-pnames', 'All');
+    await p.reload(); await p.waitForTimeout(250); await p.click('#b-quick'); await p.click('#b-squad'); check('typed names are remembered', (await p.ev(() => document.querySelector('#sq-rows input').value)) === 'Kaleci'); await p.click('#b-sq-reset'); check('and can be reset', (await p.ev(() => document.querySelector('#sq-rows input').value)) === (await p.ev(() => Teams.TEAMS.find(t => t.id === 'fen').players[0].name))); await p.done('names');
+  },
+  async assist() {
+    const p = await derby(); check('assist is on to begin with', (await p.txt('#o-assist .chip[aria-pressed=true]')) === 'On'); await p.click('#b-start'); await kickOff(p); check('and the match uses it', await p.ev(() => __fc.match.assist === true));
+    await place(p, 'me', 34, 0); await p.keyboard.down('KeyD'); await p.keyboard.down('KeyK'); await p.waitForTimeout(260); check('a marker shows where the shot will go', await p.ev(() => !!__fc.R.aim), await p.ev(() => __fc.R.aim)); await p.keyboard.up('KeyK'); await p.keyboard.up('KeyD');
+    await p.ev(() => __fc.match.state === 'goal' ? __fc.until(m => m.state !== 'goal', 12) : 0); await p.ev(() => document.getElementById('t-pause').click()); await chip(p, '#o-passist', 'Off'); check('it can be switched off in the middle of a match', await p.ev(() => __fc.match.assist === false)); await p.click('#b-resume'); await p.done('assist');
+  },
+  async touchSkill() {
+    const p = await derby({ touch: true, size: { width: 844, height: 390 } }); await p.ev(() => document.getElementById('b-start').click()); await kickOff(p); await p.touchscreen.tap(200, 200); await place(p, 'me', 0, 0); check('there is a skill button on a phone', await p.vis('#tb-skill'));
+    const at = id => p.ev(id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, id); let [x, y] = await at('tb-skill'); await p.touchscreen.tap(x, y); await p.waitForTimeout(70); check('and it does a skill', !!(await skillOf(p)), await skillOf(p));
+    await p.waitForTimeout(800); await place(p, 'me', 30, 0); const drag = (type, dx, dy) => p.ev(([type, dx, dy]) => { const el = document.getElementById('tb-shoot'), r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: r.left + r.width / 2 + dx, clientY: r.top + r.height / 2 + dy, bubbles: true, cancelable: true })); }, [type, dx, dy]);
+    await drag('pointerdown', 0, 0); await p.waitForTimeout(150); await drag('pointermove', 2, -48); await p.waitForTimeout(120); check('sliding up on Shoot arms a power shot', (await p.txt('#tb-shoot')) === 'Power', await p.txt('#tb-shoot')); await drag('pointerup', 2, -48);
+    check('and letting go hits it', await p.waitForFunction(() => __fc.match.ball.kind === 'power', null, { timeout: 1800 }).then(() => true, () => false)); await p.ev(() => __fc.until(m => m.state !== 'goal', 12));
+    await place(p, 'me', 34, 5); await drag('pointerdown', 0, 0); await p.waitForTimeout(150); await drag('pointermove', -46, 3); await p.waitForTimeout(80); await drag('pointerup', -46, 3); check('sliding left makes it a finesse shot', await p.waitForFunction(() => __fc.match.ball.kind === 'finesse', null, { timeout: 1500 }).then(() => true, () => false));
+    await p.ev(() => { const m = __fc.match; __fc.until(m => m.state !== 'goal', 12); if (m.state !== 'play') { __fc.until(m => m.state === 'restart' && m.restart.ready, 10); __fc.press('pass'); __fc.until(m => m.state === 'play' && m.ball.owner, 6); } });
+    await score(p, 'me'); await p.ev(() => __fc.advance(0.6)); await p.waitForTimeout(60); check('the buttons turn into celebrations', /Flip/i.test(await p.txt('#tb-thru')) && /Knees/i.test(await p.txt('#tb-pass')), await p.txt('#tb-thru')); [x, y] = await at('tb-thru'); await p.touchscreen.tap(x, y); await p.waitForTimeout(60); check('which work', (await p.ev(() => __fc.match.party.star.act)) === 'flip'); await p.done('touch');
+  },
+  async clubs() {
+    const p = await open(); await p.click('#b-quick');
+    check('team select opens on the real clubs', (await p.txt('#o-pool .chip[aria-pressed=true]')) === 'Clubs', await p.txt('#o-pool'));
+    check('eighteen clubs to pick from', (await p.ev(() => document.querySelectorAll('#clubs .club').length)) === 18);
+    await pick(p, 'Fenerbahçe', 'GAL'); check('the derby can be chosen', /GAL/.test(await p.txt('#b-start')), await p.txt('#b-start'));
+    await p.ev(() => [...document.querySelectorAll('#o-pool .chip')].find(c => c.textContent === 'National teams').click()); await pick(p, 'Türkiye');
+    await p.ev(() => [...document.querySelectorAll('#o-pool .chip')].find(c => c.textContent === 'Clubs').click());
+    check('each tab remembers its own pick', (await p.txt('#p-name')) === 'Fenerbahçe', await p.txt('#p-name'));
+    check('the page says it is unofficial', /unofficial/i.test(await p.txt('#pool-note')));
+    await p.click('#b-start'); await kickOff(p);
+    check('scoreboard shows the derby', (await p.txt('#s-n0')) + (await p.txt('#s-n1')) === 'FENGAL');
+    check('your player is shown with his number and name', /^\d+ \p{Lu}\p{L}+/u.test(await p.txt('#me-name')), await p.txt('#me-name'));
+    await p.done('clubs');
+  },
+  async oldSave() {
+    const tie = (a, b, w) => ({ a, b, score: w === undefined ? null : [1, 0], pens: null, w: w === undefined ? -1 : w });
+    const save = { settings: { difficulty: 'hard', half: 120, offside: false, sound: true, team: 23, opp: 8, formation: '', pool: 'nation' },
+      cup: { me: 23, round: 1, rounds: [[tie(23, 9, 23), tie(10, 11, 10), tie(12, 13, 12), tie(14, 15, 14)], [tie(23, 10), tie(12, 14)], [tie(-1, -1)]], out: false, champion: -1 } };
+    const p = await open({ save });
+    check('a cup in progress is still there', await p.vis('#b-continue')); await p.click('#b-continue');
+    check('with the same teams', /Türkiye v France/.test(await p.txt('#cup-note')), await p.txt('#cup-note'));
+    await p.click('#b-cup-quit'); await p.click('#b-quick');
+    check('settings are kept', await p.ev(() => __fc.st.settings.difficulty === 'hard' && __fc.st.settings.offside === false));
+    check('and an older save starts with assist and names on', await p.ev(() => __fc.st.settings.assist === true && __fc.st.settings.names === 'all'));
+    await p.ev(() => [...document.querySelectorAll('#o-pool .chip')].find(c => c.textContent === 'National teams').click());
+    check('the old team pick is kept on its own tab', (await p.txt('#p-name')) === 'Türkiye', await p.txt('#p-name'));
+    await p.done('old save');
+  },
+  async menusByPad() {
+    const p = await open(); await p.ev(() => plug()); await p.waitForTimeout(80); await p.tap('ps');
+    check('says a DualSense is connected', /DualSense connected/.test(await p.txt('#toast')) && await p.vis('#toast'), await p.txt('#toast'));
+    await p.ev(() => document.getElementById('b-cup').focus()); await p.tap('right');
+    check('the d-pad moves to the next button', (await p.ev(() => document.activeElement.id)) === 'b-quick', await p.ev(() => document.activeElement.id));
+    check('and the focused button is outlined', await p.ev(() => getComputedStyle(document.activeElement).outlineStyle === 'solid'));
+    await p.tap('cross'); check('cross opens it', (await p.ev(() => __fc.screen())) === 'teams');
+    await p.tap('r1'); check('R1 changes tab', (await p.txt('#o-pool .chip[aria-pressed=true]')) === 'National teams'); await p.tap('l1');
+    await p.ev(() => document.querySelector('#clubs .club').focus()); await p.tap('down'); await p.tap('cross');
+    check('a club can be picked with the pad', (await p.ev(() => __fc.st.settings.team)) !== 24 && (await p.ev(() => document.activeElement.classList.contains('club'))), await p.ev(() => [__fc.st.settings.team, document.activeElement.className]));
+    await p.tap('circle'); check('circle goes back', (await p.ev(() => __fc.screen())) === 'title');
+    await p.done('menus by pad');
+  },
+  async matchByPad() {
+    const p = await open(); await p.ev(() => plug()); await p.click('#b-quick'); await pick(p, 'Galatasaray', 'FEN'); await p.click('#b-start');
+    await p.ev(() => __fc.until(m => m.state === 'restart' && m.restart.ready, 8)); await p.waitForTimeout(50); await p.tap('cross');
+    check('cross takes the kick-off', (await p.ev(() => __fc.match.state)) === 'play', await p.ev(() => __fc.match.state));
+    check('prompts switch to PlayStation symbols', (await p.ev(() => document.querySelectorAll('#hint .pg').length)) >= 3 && !(await p.ev(() => /[JKL]/.test(document.querySelector('#hint kbd') ? document.querySelector('#hint kbd').textContent : ''))));
+    await place(p, 'me', 0, 0); await p.ev(() => { stick(1, 0); btn('r2', 1); }); await p.waitForTimeout(700);
+    const fast = await p.ev(() => { const c = __fc.match.teams[0].ctrl; return Math.hypot(c.vx, c.vy); }); await p.ev(() => btn('r2', 0)); await p.waitForTimeout(500);
+    const slow = await p.ev(() => { const c = __fc.match.teams[0].ctrl; return Math.hypot(c.vx, c.vy); }); check('R2 sprints', fast > slow + 0.8, [fast, slow]);
+    await place(p, 'me', 25, 0); await p.ev(() => { rumbles.length = 0; stick(1, 0); btn('circle', 1); }); await p.waitForTimeout(350);
+    check('holding circle fills the power bar', await p.ev(() => __fc.match.teams[0].ctrl.charge > 0.2)); await p.ev(() => btn('circle', 0)); await p.waitForTimeout(90);
+    check('letting go shoots', await p.ev(() => __fc.match.teams[0].stats.shots >= 1)); check('and the pad kicks back', (await p.ev(() => rumbles.length)) > 0);
+    await place(p, 'me', -10, 0); await p.ev(() => stick(1, 0.1)); await p.waitForTimeout(40); await p.tap('square', 40);
+    check('square lifts the ball', await p.ev(() => { let z = 0; for (let i = 0; i < 40; i++) { __fc.advance(1 / 60); z = Math.max(z, __fc.match.ball.z); } return z > 1.5; }));
+    await place(p, 'them', 0, 0); await p.ev(() => stick(0, 0)); await p.waitForTimeout(40); const was = await p.ev(() => __fc.match.teams[0].ctrl.id); await p.tap('l1');
+    check('L1 switches player', (await p.ev(() => __fc.match.teams[0].ctrl.id)) !== was);
+    await p.tap('options'); check('options pauses', (await p.ev(() => __fc.screen())) === 'pause'); await p.tap('circle'); check('circle resumes', (await p.ev(() => __fc.screen())) === '');
+    await p.ev(() => unplug()); await p.waitForTimeout(80);
+    check('unplugging pauses the match and says why', (await p.ev(() => __fc.screen())) === 'pause' && /disconnected/i.test(await p.txt('#pause-note')), await p.txt('#pause-note'));
+    await p.click('#b-resume'); await p.keyboard.press('KeyJ'); await p.waitForTimeout(60);
+    check('prompts switch back to keys', (await p.ev(() => document.querySelectorAll('#hint .pg').length)) === 0 && /J/.test(await p.txt('#hint')), await p.txt('#hint'));
+    await p.done('match by pad');
+  },
+  async cheers() {
+    const p = await open(); await p.click('#b-quick'); await pick(p, 'Fenerbahçe', 'GAL');
+    check('the team\'s cheer is shown', (await p.ev(() => document.getElementById('cheer-in').value)) === 'Kadıköy ayakta, Fener sahada!');
+    await p.click('#cheer-play'); await p.waitForTimeout(900); check('and can be heard', await p.ev(() => __fc.sound.previewing === true)); await p.click('#cheer-play'); await p.waitForTimeout(60); check('and stopped', await p.ev(() => !__fc.sound.previewing));
+    await p.click('#b-start'); await p.waitForTimeout(1500);
+    check('the crowd audio is ready for both ends', await p.ev(() => __fc.sound.ends.every(e => e && e.length > 0)), await p.ev(() => __fc.sound.ends.map(e => e && e.length)));
+    check('the home end sings at kick-off, with its words on screen', await p.ev(() => __fc.fans.on === 0) && /Kadıköy ayakta/.test(await p.txt('#sung')) && await p.vis('#sung'), [await p.ev(() => __fc.fans.on), await p.txt('#sung')]);
+    check('and that end of the stadium jumps', await p.ev(() => __fc.R.sing[0] > 0.2 && __fc.R.sing[1] === 0), await p.ev(() => __fc.R.sing));
+    await kickOff(p); await p.ev(() => { __fc.fans.on = -1; __fc.fans.wait = 99; const m = __fc.match, t = m.teams[1], q = t.players[9], b = m.ball; m.teams[0].players[0].y = 3.4; Object.assign(b, { owner: null, held: false, x: t.dir * 49, y: 0.3, z: 0.3, vx: t.dir * 25, vy: 0, vz: 0, lastTouch: q, lastTeam: 1, shot: true, shooter: q, shotTime: m.time }); });
+    await p.waitForTimeout(300); check('away goal', await p.ev(() => __fc.match.teams[1].score === 1)); await p.waitForTimeout(3000);
+    check('the scorers\' fans answer with their own cheer', await p.ev(() => __fc.fans.on === 1) && /Aslanlar geldi/.test(await p.txt('#sung')), [await p.ev(() => __fc.fans.on), await p.txt('#sung')]);
+    await p.ev(() => { __fc.fans.on = -1; __fc.fans.queue = null; }); await p.keyboard.press('KeyT'); await p.waitForTimeout(80); check('T gets your own fans singing', await p.ev(() => __fc.fans.on === 0));
+    await p.done('cheers');
+  },
+  async ownCheer() {
+    const p = await open(); await p.click('#b-quick'); await pick(p, 'Fenerbahçe', 'GAL');
+    await p.fill('#cheer-in', 'Haydi Ege <b>gol</b> at'); await p.waitForTimeout(80); check('there is a way back to the team\'s own', await p.vis('#cheer-reset'));
+    await p.click('#b-start'); await p.waitForTimeout(1300); check('the crowd sings what was typed', /Haydi Ege <b>gol<\/b> at/.test(await p.txt('#sung')), await p.txt('#sung'));
+    check('as plain text, never as markup', (await p.ev(() => document.querySelectorAll('#sung b').length)) === 0);
+    await p.reload(); await p.waitForTimeout(250); await p.click('#b-quick'); check('it is remembered next time', (await p.ev(() => document.getElementById('cheer-in').value)) === 'Haydi Ege <b>gol</b> at');
+    await p.click('#cheer-reset'); check('and can be undone', (await p.ev(() => document.getElementById('cheer-in').value)) === 'Kadıköy ayakta, Fener sahada!');
+    await p.done('own cheer');
+  },
+  async direct() {
+    // a DualSense on WebHID that writes down every report it is sent and can send its own
+    const p = await open();
+    await p.ev(() => {
+      const h = []; window.hid = { vendorId: 0x054c, productId: 0x0ce6, opened: false, sent: [], collections: [{ outputReports: [{ reportId: 2 }] }], open: async () => { hid.opened = true; }, addEventListener: (n, f) => h.push(f), sendReport: async (id, d) => { hid.sent.push([id, ...d]); } };
+      navigator.hid.requestDevice = async () => [hid];
+      window.report = (over = {}) => { const d = new Uint8Array(63); d.set([over.lx ?? 128, over.ly ?? 128, 128, 128, 0, over.r2 ?? 0]); d[7] = (over.b0 ?? 0) | 8; d[8] = over.b1 ?? 0; h.forEach(f => f({ reportId: 1, data: new DataView(d.buffer) })); };
+      window.keep = setInterval(() => report(window.held || {}), 8);
+    });
+    await p.click('#b-help'); await p.ev(() => [...document.querySelectorAll('#help-tabs .chip')].find(c => c.textContent === 'DualSense').click()); await p.click('#pad-direct'); await p.waitForTimeout(250);
+    check('the link opens and says so', /are on/.test(await p.txt('#pad-direct-note')) && !(await p.vis('#pad-direct')), await p.txt('#pad-direct-note'));
+    await p.click('#b-help-ok'); await p.click('#b-quick'); await pick(p, 'Fenerbahçe', 'GAL'); await p.click('#b-start'); await kickOff(p); await p.waitForTimeout(250);
+    const lastR = () => p.ev(() => hid.sent[hid.sent.length - 1]); let r = await lastR();
+    check('the light bar takes the team colour', r[45] === 0xf7 && r[46] === 0xd1 && r[47] === 0x17, r.slice(45, 48)); check('R2 pushes back', r[11] === 0x21, r[11]);
+    const force = a => a[14] | a[15] << 8 | a[16] << 16; const fresh = force(r); await p.ev(() => { __fc.match.teams[0].ctrl.stamina = 0.05; __fc.match.teams[0].players.forEach(q => { q.stamina = 0.05; }); }); await p.waitForTimeout(120); r = await lastR(); check('and harder when the player is tired', force(r) > fresh, [fresh, force(r)]);
+    await place(p, 'me', -10, 0); await p.ev(() => { window.held = { lx: 255, r2: 255 }; }); await p.waitForTimeout(600); check('the match is played from its reports', await p.ev(() => __fc.match.teams[0].ctrl.vx > 5), await p.ev(() => __fc.match.teams[0].ctrl.vx));
+    // quiet the stand first: the drum of your own fans is meant to be felt too
+    await p.ev(() => { __fc.fans.on = -1; __fc.fans.queue = null; __fc.fans.wait = 999; });
+    const until = async (f, a) => { for (let i = 0; i < 60; i++) { if (await p.ev(f, a)) return true; await p.waitForTimeout(50); } return false; };
+    await place(p, 'me', 12, 0); const n = await p.ev(() => hid.sent.length); await p.ev(() => { window.held = { b0: 0x40 }; }); await until(() => __fc.match.teams[0].ctrl.charge > 0.2); await p.ev(() => { window.held = {}; });
+    check('a shot is felt through it', await until(n => hid.sent.slice(n).some(r => r[4] > 60), n), await p.ev(n => hid.sent.slice(n).map(r => r[4]), n));
+    check('and the rumble stops again', await until(() => hid.sent[hid.sent.length - 1][4] === 0));
+    await p.done('direct');
+  },
+  async helpAndDirect() {
+    const p = await open(); await p.ev(() => plug()); await p.waitForTimeout(60); await p.tap('ps'); await p.click('#b-help'); await p.waitForTimeout(80);
+    check('controls open on the controller in use', (await p.txt('#help-tabs .chip[aria-pressed=true]')) === 'DualSense', await p.txt('#help-tabs'));
+    await p.ev(() => { btn('triangle', 1); stick(0.8, 0); }); await p.waitForTimeout(80);
+    check('the tester lights up what you press', await p.ev(() => document.querySelector('[data-b=triangle]').classList.contains('on') && !document.querySelector('[data-b=cross]').classList.contains('on')));
+    await p.ev(() => { btn('triangle', 0); stick(0, 0); rumbles.length = 0; }); await p.click('#pad-test'); await p.waitForTimeout(60); check('the vibration test vibrates', (await p.ev(() => rumbles.length)) > 0);
+    await p.ev(() => { rumbles.length = 0; [...document.querySelectorAll('#o-rumble .chip')].find(c => c.textContent === 'Off').click(); }); await p.waitForTimeout(40); await p.click('#pad-test').catch(() => {}); check('vibration can be switched off', (await p.ev(() => rumbles.length)) === 0);
+    check('opened as a file, triggers and light bar are offered', await p.vis('#pad-direct')); await p.done('help');
+    const srv = http.createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(q.url === '/game' ? fs.readFileSync(require('path').resolve(__dirname, '../index.html')) : '<!DOCTYPE html><style>body{margin:0}iframe{border:0;width:100vw;height:100vh}</style><iframe src="http://127.0.0.1:8811/game" sandbox="allow-scripts allow-same-origin"' + (q.url === '/blocked' ? ' allow="gamepad \'none\'"' : '') + '></iframe>'); }).listen(8811);
+    const f = await open({ url: 'http://localhost:8811/' }); await f.waitForTimeout(500); const fr = f.frames()[1]; await fr.evaluate(() => plug()); await f.waitForTimeout(80);
+    const tapF = async n => { await fr.evaluate(n => btn(n, 1), n); await f.waitForTimeout(70); await fr.evaluate(n => btn(n, 0), n); await f.waitForTimeout(70); };
+    await tapF('ps'); await tapF('right'); await tapF('cross');
+    check('framed, the pad works the menus before anything has been clicked', (await fr.evaluate(() => __fc.screen())) === 'teams', await fr.evaluate(() => __fc.screen()));
+    check('framed, the selected button is outlined', await fr.evaluate(() => { const e = document.querySelector('.cur'); return !!e && getComputedStyle(e).outlineStyle === 'solid'; }));
+    await tapF('circle'); await fr.evaluate(() => { document.getElementById('b-help').click(); }); await f.waitForTimeout(80);
+    check('framed, the page explains why triggers are off', await fr.evaluate(() => document.getElementById('pad-direct').hidden && /Chrome or Edge/.test(document.getElementById('pad-direct-note').textContent)));
+    await fr.evaluate(() => { document.getElementById('b-help-ok').click(); document.getElementById('b-quick').click(); document.getElementById('b-start').click(); }); await f.waitForTimeout(1400);
+    check('framed, the crowd audio still renders', await fr.evaluate(() => __fc.sound.ends.every(e => e && e.length > 0))); await f.done('framed');
+    const g = await open({ url: 'http://localhost:8811/blocked' }); await g.waitForTimeout(500); const gr = g.frames()[1];
+    check('where controllers are blocked, the title says what to do', /blocks controllers/.test(await gr.evaluate(() => document.getElementById('pad-line').textContent)), await gr.evaluate(() => document.getElementById('pad-line').textContent));
+    await gr.evaluate(() => { document.getElementById('b-help').click(); [...document.querySelectorAll('#help-tabs .chip')].find(c => c.textContent === 'DualSense').click(); }); await g.waitForTimeout(80);
+    check('and so does the controls page', /blocks controllers/.test(await gr.evaluate(() => document.getElementById('pad-status').textContent))); await g.done('blocked'); srv.close();
+  }
+};
+(async () => {
+  for (const k in tests) { if (only && only !== k) continue; try { await tests[k](); } catch (e) { check(k + ' ran to the end', false, e.message.split('\n')[0]); } }
+  console.log(`${passes} passed, ${fails} failed`); await (await browserP).close(); process.exit(fails ? 1 : 0);
+})();

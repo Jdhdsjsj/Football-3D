@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script src="../src/sim.js"></script><script src="../src/teams.js"></script><script src="../src/cheers.js"></script><script src="../src/render.js"></script>
+<script>
+var q = new URLSearchParams(location.search), T = function (id, d) { return Teams.TEAMS.find(function (t) { return t.id === (q.get(id) || d); }); };
+var m = new Sim.Match({home: T('h', 'fen'), away: T('a', 'gal'), halfSeconds: 180, seed: +q.get('seed')||5});
+var up = function (t) { return Cheers.forTeam(t).text.toLocaleUpperCase(t.lang || 'en'); };
+var R = new Renderer(document.getElementById('c')); R.font = q.get('font') || 'sans-serif'; R.setMatch(m, [up(m.teams[0].data), up(m.teams[1].data)]);
+window.adv = function (sec) { var n = Math.round(sec*60); for (var i=0;i<n;i++){ m.step(1/60); if (m.state==='break') m.resume(); for (var e of m.events){ if(e.type==='cut')R.cut(); if(e.type==='goal')R.goal(e.team); } m.events.length=0; if (i % 2 === 0) R._camera(m, 1/30); } R.draw(m, 1/60, {hud:true, ctrl: m.players[9]}); return m.state + ' ' + m.clockText() + ' ball ' + m.ball.x.toFixed(0); };
+window.at = function (x, sing, beat) { m.ball.x = x; R.cut(); R.sing = sing; R.beat = beat; R.t = 3.3; R.draw(m, 1/60, {hud:true, ctrl: m.players[9]}); return 'camera at ' + x; };
+</script></body></html>
