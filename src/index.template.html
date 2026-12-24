@@ -329,6 +329,10 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
 .squad label{display:grid;grid-template-columns:26px minmax(0,1fr) 74px;gap:9px;align-items:center}
 .squad b{font:800 21px/1 var(--display);text-align:right;color:var(--amber);font-variant-numeric:tabular-nums}
 .squad small{color:var(--muted);font-size:13px}
+.squad.rated label{grid-template-columns:26px minmax(110px,1fr) 62px 34px 114px}
+.squad em{font:800 19px/1 var(--display);font-style:normal;color:var(--light);background:#26335f;padding:4px 0;text-align:center}
+.squad i{font:600 12px/1 var(--body);font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.02em}
+@media (max-width:1100px){.squad.rated label{grid-template-columns:26px minmax(0,1fr) 34px}.squad.rated small,.squad.rated i{display:none}}
 .squad input{width:100%;min-width:0;background:var(--night);border:1px solid var(--line);color:var(--light);padding:7px 9px;font:600 16px/1.2 var(--body)}
 .squad input:focus{border-color:var(--amber);outline:none}
 .squad input::placeholder{color:var(--muted)}

@@ -7,6 +7,7 @@ var S = root.Sim, C = S.C, HX = C.HX, HY = C.HY, GH = C.GOAL_HALF, GZ = C.GOAL_H
 var NONE = {};
 var SKIN = ['#f3cfae', '#e6b48a', '#cf9567', '#a9744a', '#7d5233', '#573823'];
 var HAIR = ['#17120f', '#34231a', '#5f3d22', '#a97c42', '#d8bd77', '#7d828c', '#0d0d0f'];
+var BOOTS = ['#0d0f16', '#0d0f16', '#f2f4fb', '#0d0f16', '#ffbe3b', '#ff5a4d', '#0d0f16', '#49d0a0', '#f2f4fb'];
 var SPONSORS = ['FLOODLIGHT CUP', 'KICKOFF COLA', 'TURF & CO', 'ELEVEN ENERGY', 'HALF-TIME PIES', 'CORNER FLAG AIR', 'NIGHT LEAGUE', 'TOUCHLINE BANK'];
 var BOARD_COL = ['#ffbe3b', '#e8eefc', '#ff5a4d', '#49d0a0', '#e8eefc', '#6fb7ff', '#ffbe3b', '#e8eefc'];
 
@@ -348,6 +349,11 @@ class Renderer {
     ctx.fillRect(0, r1 - th, W, th); ctx.fillRect(0, r2 - th, W, th);
     if (this.kits) { this._waveFlags(); this._banner(0); this._banner(1); }
     ctx.fillStyle = '#0b1124'; var wt = this.py(44, 1.2), wb = this.py(44, 0); ctx.fillRect(0, wt, W, wb - wt + 1);
+    if (!this.calm) {      // cameras going off in the crowd, more of them when there is something to see
+      var top = this.py(58, 21), n = 1 + Math.round(this.roar * 10), k, fy, fx2, fr;
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      for (k = 0; k < n; k++) { if (Math.random() > 0.35 + this.roar * 0.5) continue; fx2 = Math.random() * W; fy = top + Math.random() * (wt - top); fr = (1 + Math.random() * 1.6) * this.dpr; ctx.beginPath(); ctx.moveTo(fx2 - fr * 2, fy); ctx.lineTo(fx2, fy - fr * 0.6); ctx.lineTo(fx2 + fr * 2, fy); ctx.lineTo(fx2, fy + fr * 0.6); ctx.closePath(); ctx.moveTo(fx2, fy - fr * 2); ctx.lineTo(fx2 + fr * 0.6, fy); ctx.lineTo(fx2, fy + fr * 2); ctx.lineTo(fx2 - fr * 0.6, fy); ctx.closePath(); ctx.fill(); }
+    }
   }
 
   _ground() {
@@ -390,6 +396,11 @@ class Renderer {
       ctx.fillStyle = i % 2 ? '#2b8a48' : '#257d40';
       this._quad(x0, -HY, x0 + 5.25, HY); ctx.fill();
     }
+    // mown the other way too, so the stripes cross
+    for (i = 0; i < 13; i += 2) { var yb = -HY + i * 5.231; ctx.fillStyle = 'rgba(255,255,235,0.04)'; this._quad(-HX, yb, HX, Math.min(HY, yb + 5.231)); ctx.fill(); }
+    // worn grass in the goalmouths and the centre circle
+    var self = this, patch = function (x, y, rx, ry, col) { var s0 = self.ps(y), Kp = self.cam.z / (y - self.cam.y); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(self.px(x, y), self.py(y, 0), rx * s0, Math.max(1, ry * s0 * Kp), 0, 0, 6.2832); ctx.fill(); };
+    patch(-HX + 3, 0, 3.2, 4.6, 'rgba(96,84,40,0.10)'); patch(HX - 3, 0, 3.2, 4.6, 'rgba(96,84,40,0.10)'); patch(-HX + 2, 0, 1.6, 3, 'rgba(96,84,40,0.08)'); patch(HX - 2, 0, 1.6, 3, 'rgba(96,84,40,0.08)'); patch(0, 0, 2.2, 2.2, 'rgba(96,84,40,0.06)');
     // light falls off toward the far side
     var gt = this.py(HY, 0), gb = this.py(-HY, 0), g = ctx.createLinearGradient(0, gt, 0, gb);
     g.addColorStop(0, 'rgba(6,14,30,0.30)'); g.addColorStop(0.5, 'rgba(6,14,30,0.02)'); g.addColorStop(1, 'rgba(255,255,230,0.05)');
@@ -411,6 +422,14 @@ class Renderer {
       this._dot(gx - e * C.PEN, 0);
     }
     this._dot(0, 0);
+    // the shadow each goal throws: the net on the grass behind the line, the posts and bar in front of it
+    for (e = -1; e <= 1; e += 2) {
+      var x0 = e * HX, x1 = e * (HX + 2.1);
+      ctx.fillStyle = 'rgba(3,10,8,0.16)'; this._quad(Math.min(x0, x1), -GH - 0.3, Math.max(x0, x1), GH + 0.3); ctx.fill();
+      ctx.strokeStyle = 'rgba(3,10,8,0.16)'; ctx.lineWidth = Math.max(1.5, this.ps(0) * 0.14); ctx.lineCap = 'round';
+      this._line([x0 - e * 1.5, -GH + 0.9, x0 - e * 1.5, GH - 0.9]);      // the crossbar, thrown forward by the lights behind the goal
+      this._line([x0, -GH, x0 - e * 1.5, -GH + 0.9]); this._line([x0, GH, x0 - e * 1.5, GH - 0.9]);
+    }
   }
 
   _dot(x, y) {
@@ -471,22 +490,28 @@ class Renderer {
 
   /* Four floodlight masts throw four shadows from every player. */
   _shadows(m) {
-    var ctx = this.ctx, c = this.cam, i;
-    ctx.fillStyle = 'rgba(3,10,8,0.17)';
+    var ctx = this.ctx, c = this.cam, i, q, W2 = this.W * 0.5;
     for (i = 0; i < 22; i++) {
       var p = m.players[i], D = p.y - c.y; if (D < 1.5) continue;      // behind the camera
-      var u = c.f / D, X = this.W * 0.5 + (p.x - c.x) * u, Y = c.hz + c.z * u, K = c.z / D;
-      if (X < -40 || X > this.W + 40) continue;
-      var len = 0.95 * u;
-      for (var q = 0; q < 4; q++) {
-        var dx = (q & 1 ? 1 : -1) * 0.8, dyv = (q & 2 ? 1 : -1) * 0.6 * K, a = Math.atan2(dyv, dx);
-        ctx.beginPath(); ctx.ellipse(X + dx * len * 0.5, Y + dyv * len * 0.5, len * 0.5, Math.max(1, 0.17 * u * (0.5 + K)), a, 0, 6.2832); ctx.fill();
+      var u = c.f / D, X = W2 + (p.x - c.x) * u, Y = c.hz + c.z * u, K = c.z / D;
+      if (X < -60 || X > this.W + 60) continue;
+      var low = p.state === 'down' || p.state === 'slide' || p.state === 'dive', up = p.act === 'flip' ? 0.5 : p.act === 'pump' || p.act === 'cheer' ? 0.2 : 0, h = low ? 0.5 : 1.75, fade = 1 - up;
+      for (q = 0; q < 4; q++) {
+        var ex = (q & 1 ? 1 : -1) * 0.78 * h * 0.56 * u, ey = (q & 2 ? 1 : -1) * 0.62 * h * 0.56 * u * K, a = Math.atan2(ey, ex), L = Math.sqrt(ex * ex + ey * ey), wide = Math.max(1, (low ? 0.3 : 0.14) * u * (0.45 + K));
+        ctx.fillStyle = 'rgba(3,10,8,' + (0.12 * fade).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(X + ex * (0.5 + up), Y + ey * (0.5 + up), L * 0.5, wide, a, 0, 6.2832); ctx.fill();
+        if (u > 15) { ctx.fillStyle = 'rgba(3,10,8,' + (0.09 * fade).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(X + ex * (0.24 + up), Y + ey * (0.24 + up), L * 0.26, wide * 1.15, a, 0, 6.2832); ctx.fill(); }      // darkest near the feet
       }
+      // the ground he is standing on
+      var r = (low ? 0.62 : 0.25) * u * (1 - up * 0.6);
+      ctx.fillStyle = 'rgba(3,10,8,' + (0.3 * fade).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(X, Y + 0.015 * u, r, Math.max(1, r * K * 0.9), 0, 0, 6.2832); ctx.fill();
     }
-    var b = m.ball, Db = b.y - c.y, ub = c.f / Db, Xb = this.W * 0.5 + (b.x - c.x) * ub, Yb = c.hz + c.z * ub, r = Math.max(2 * this.dpr, 0.13 * ub);
-    var sq = 1 / (1 + b.z * 0.25);
-    ctx.fillStyle = 'rgba(3,10,8,' + (0.42 * sq).toFixed(2) + ')';
-    ctx.beginPath(); ctx.ellipse(Xb, Yb, r * (1.1 + b.z * 0.1), r * 0.5 * (1 + b.z * 0.08), 0, 0, 6.2832); ctx.fill();
+    var b = m.ball, Db = b.y - c.y; if (Db < 1.2) return;
+    var ub = c.f / Db, Xb = W2 + (b.x - c.x) * ub, Yb = c.hz + c.z * ub, Kb = c.z / Db, rb = Math.max(2 * this.dpr, 0.13 * ub), z = Math.min(b.z, 12), soft = 1 / (1 + z * 0.35);
+    for (q = 0; q < 4; q++) {      // the higher the ball, the further its four shadows part
+      var bx = (q & 1 ? 1 : -1) * 0.78 * (0.12 + z * 0.55) * ub, by = (q & 2 ? 1 : -1) * 0.62 * (0.12 + z * 0.55) * ub * Kb;
+      ctx.fillStyle = 'rgba(3,10,8,' + (0.16 * soft).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(Xb + bx, Yb + by, rb * 1.05, Math.max(1, rb * 0.5), 0, 0, 6.2832); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(3,10,8,' + (0.4 * soft * soft).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(Xb, Yb, rb * 1.05, Math.max(1, rb * 0.5), 0, 0, 6.2832); ctx.fill();
   }
 
   _sprites(m, o) {
@@ -562,10 +587,12 @@ class Renderer {
     }
     ctx.fillStyle = '#fbfcff'; ctx.beginPath(); ctx.arc(X, Y, r, 0, 6.2832); ctx.fill();
     ctx.strokeStyle = 'rgba(10,14,30,0.75)'; ctx.lineWidth = Math.max(1, r * 0.22); ctx.stroke();
+    if (r > 3.2) { ctx.fillStyle = 'rgba(10,14,30,0.2)'; ctx.beginPath(); ctx.arc(X, Y, r * 0.95, 0.35, Math.PI - 0.35); ctx.arc(X, Y - r * 0.55, r * 1.05, Math.PI - 0.95, 0.95, true); ctx.fill(); }
     var a = (b.x + b.y) * 2.2;
     ctx.fillStyle = '#1a2036';
     ctx.beginPath(); ctx.arc(X + Math.cos(a) * r * 0.45, Y + Math.sin(a) * r * 0.45, r * 0.3, 0, 6.2832); ctx.fill();
     ctx.beginPath(); ctx.arc(X - Math.cos(a) * r * 0.5, Y - Math.sin(a) * r * 0.4, r * 0.22, 0, 6.2832); ctx.fill();
+    if (r > 3.2) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(X - r * 0.32, Y - r * 0.4, r * 0.16, 0, 6.2832); ctx.fill(); }
   }
 
   _player(p, m, isCtrl, o) {
@@ -627,7 +654,7 @@ class Renderer {
       ctx.strokeStyle = out; ctx.lineWidth = legW + 2; ctx.beginPath(); ctx.moveTo(hX, hipY); ctx.lineTo(kX, kY); ctx.lineTo(fX, fY); ctx.stroke();
       ctx.strokeStyle = skin; ctx.lineWidth = legW; ctx.beginPath(); ctx.moveTo(hX, hipY); ctx.lineTo(kX, kY); ctx.stroke();
       ctx.strokeStyle = socks; ctx.beginPath(); ctx.moveTo(kX, kY); ctx.lineTo(fX, fY - 0.04 * u); ctx.stroke();
-      ctx.strokeStyle = '#0d0f16'; ctx.lineWidth = legW * 1.05; ctx.beginPath(); ctx.moveTo(fX, fY - 0.03 * u); ctx.lineTo(fX + fx * 0.09 * u, fY - 0.02 * u); ctx.stroke();
+      ctx.strokeStyle = BOOTS[(p.look + p.id) % BOOTS.length]; ctx.lineWidth = legW * 1.05; ctx.beginPath(); ctx.moveTo(fX, fY - 0.03 * u); ctx.lineTo(fX + fx * 0.09 * u, fY - 0.02 * u); ctx.stroke();
     }
     // arms behind/in front
     var shY = tTop + 0.12 * u, armW = Math.max(1.3, 0.11 * u);
@@ -657,6 +684,20 @@ class Renderer {
       ctx.restore();
     }
     ctx.strokeStyle = out; ctx.lineWidth = 1; ctx.stroke();
+    if (u > 13) {      // near enough to see: the lit side and the shaded side of the body, and the trim at the neck
+      var side = fx >= 0 ? 1 : -1;
+      ctx.save(); ctx.clip();
+      ctx.fillStyle = 'rgba(4,8,20,0.16)'; ctx.fillRect(X + lean - side * tw * 0.62, tTop - 0.1 * u, tw * 0.42, u);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(X + lean + side * tw * 0.22, tTop - 0.1 * u, tw * 0.3, u);
+      ctx.fillStyle = 'rgba(4,8,20,0.12)'; ctx.fillRect(X - tw, hipY - 0.2 * u, tw * 2, 0.12 * u);      // where the shirt tucks in
+      ctx.restore();
+      ctx.strokeStyle = p.role === 'GK' ? '#15161c' : kit.trim; ctx.lineWidth = Math.max(1, 0.05 * u); ctx.beginPath(); ctx.arc(X + lean, tTop + 0.015 * u, tw * 0.2, fy > 0.35 ? 0.25 : 0.1, Math.PI - (fy > 0.35 ? 0.25 : 0.1)); ctx.stroke();
+      ctx.fillStyle = 'rgba(4,8,20,0.2)'; ctx.fillRect(X - tw * 0.5, hipY + 0.1 * u, tw, 0.08 * u);      // the hem of the shorts in shadow
+      if (fy > 0.35 && u > 30 && p.num) {      // his back is to us: the number
+        var dark = lum(shirt) > 0.55; ctx.font = '800 ' + Math.round(0.34 * u) + 'px ' + this.font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = dark ? 'rgba(10,14,30,0.92)' : 'rgba(250,252,255,0.94)'; ctx.fillText(String(p.num), X + lean * 0.8, tTop + 0.33 * u);
+      }
+    }
     // head
     var hx = X + lean * 1.35 + fx * 0.03 * u, hy = tTop - (0.12 + (pose.head || 0)) * u, hr = Math.max(1.8, 0.135 * u);
     ctx.fillStyle = out; ctx.beginPath(); ctx.arc(hx, hy, hr + 1, 0, 6.2832); ctx.fill();
@@ -665,6 +706,10 @@ class Renderer {
     if (fy > 0.35) ctx.arc(hx, hy, hr, 0, 6.2832);            // facing away from the camera: back of the head
     else ctx.arc(hx - fx * hr * 0.25, hy - hr * 0.18, hr * 0.98, Math.PI * 1.02, Math.PI * 1.98);
     ctx.fill();
+    if (fy < -0.25 && u > 42) {      // facing us and close: eyes, and the shade under the chin
+      ctx.fillStyle = 'rgba(10,14,30,0.85)'; ctx.beginPath(); ctx.arc(hx - hr * 0.34 + fx * hr * 0.2, hy + hr * 0.08, hr * 0.1, 0, 6.2832); ctx.arc(hx + hr * 0.34 + fx * hr * 0.2, hy + hr * 0.08, hr * 0.1, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = 'rgba(4,8,20,0.18)'; ctx.beginPath(); ctx.arc(hx, hy, hr, 0.25, Math.PI - 0.25); ctx.fill();
+    }
     if (turned) ctx.restore();
   }
 

@@ -9,6 +9,7 @@ class Sound {
     this.ends = [null, null];          // the rendered cheer of each end of the ground, one or two takes
     this.live = [null, null, null];    // what is being sung now: home end, away end, preview
     this.jobs = {}; this.cache = {}; this.order = []; this.worker = undefined; this.token = 0; this.bigs = {}; this.previewing = false;
+    this.murmurGain = null; this.murmurFilter = null; this.level = 0;      // the voices of the crowd between cheers, once they have been worked out
   }
 
   /* Must be called from a click or key press: browsers only start audio on a gesture. */
@@ -37,8 +38,12 @@ class Sound {
   crowd(level) {
     if (!this.ctx) return;
     var t = this.ctx.currentTime;
-    this.crowdGain.gain.setTargetAtTime(0.06 + level * 0.5, t, 0.25);
+    this.level = level;
+    // once the murmur of voices is ready it carries the crowd, and the hiss underneath it is only air
+    var voices = !!this.murmurGain, k = voices ? 0.45 : 1;
+    this.crowdGain.gain.setTargetAtTime((0.06 + level * 0.5) * k, t, 0.25);
     this.crowdFilter.frequency.setTargetAtTime(600 + level * 700, t, 0.3);
+    if (voices) { this.murmurGain.gain.setTargetAtTime(0.5 + level * 1.5, t, 0.3); this.murmurFilter.frequency.setTargetAtTime(1500 + level * 3200, t, 0.3); }
   }
 
   _burst(freq, dur, gain, type) {
@@ -67,8 +72,9 @@ class Sound {
     for (var k = 0; k < n; k++) {
       var at = k * 0.34, dur = (k === n - 1 && n > 1) ? 0.7 : 0.24, t = c.currentTime + at;
       var o = c.createOscillator(), o2 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain();
-      o.type = 'square'; o.frequency.value = 2350; o2.type = 'square'; o2.frequency.value = 2540;
-      lfo.frequency.value = 31; lg.gain.value = 0.05; lfo.connect(lg); lg.connect(g.gain);
+      // a pea whistle: two close notes beating against each other, fluttering as the pea goes round, with the breath in it
+      o.type = 'triangle'; o.frequency.value = 2760; o2.type = 'triangle'; o2.frequency.value = 2930;
+      lfo.frequency.value = 38; lg.gain.value = 0.055; this._burst(2600, dur, 0.035, 'bandpass'); lfo.connect(lg); lg.connect(g.gain);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.02); g.gain.setValueAtTime(0.07, t + dur - 0.04); g.gain.linearRampToValueAtTime(0.0001, t + dur);
       o.connect(g); o2.connect(g); g.connect(this.master);
       o.start(t); o2.start(t); lfo.start(t); o.stop(t + dur + 0.02); o2.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
@@ -82,6 +88,7 @@ class Sound {
     var t = this.ctx.currentTime, g = this.crowdGain.gain, f = this.crowdFilter.frequency;
     g.cancelScheduledValues(t); g.setTargetAtTime(0.95, t, 0.08); g.setTargetAtTime(0.3, t + 1.6, 1.2);
     f.cancelScheduledValues(t); f.setTargetAtTime(1500, t, 0.1); f.setTargetAtTime(800, t + 1.6, 1.2);
+    if (this.murmurGain) { var mg = this.murmurGain.gain; mg.cancelScheduledValues(t); mg.setTargetAtTime(2.2, t, 0.1); mg.setTargetAtTime(1, t + 2.5, 1.5); }
     if (!this.bigs.roar) this._burst(500, 1.6, 0.5, 'bandpass');
   }
 
@@ -134,9 +141,19 @@ class Sound {
     var self = this, token = ++this.token; this.ends = [null, null];
     defs.forEach(function (d, i) { self._cheer(d, 1).then(function (b) { if (token === self.token) self.ends[i] = [b].concat(self.ends[i] || []); }); });
     ['roar', 'ooh'].forEach(function (k) { if (!self.bigs[k]) self._make(k, { kind: k }).then(function (b) { self.bigs[k] = b; }); });
+    if (!this.bigs.murmur) { this.bigs.murmur = true; this._make('murmur', { kind: 'murmur' }).then(function (b) { self._murmur(b); }); }
     defs.forEach(function (d, i) { self._cheer(d, 2).then(function (b) { if (token === self.token) self.ends[i] = (self.ends[i] || []).concat([b]); }); });
   }
 
+  /* Start the loop of crowd voices under everything else. */
+  _murmur(b) {
+    var c = this.ctx, src = c.createBufferSource(); src.buffer = b; src.loop = true;
+    this.murmurFilter = c.createBiquadFilter(); this.murmurFilter.type = 'lowpass'; this.murmurFilter.frequency.value = 1500; this.murmurFilter.Q.value = 0.3;
+    this.murmurGain = c.createGain(); this.murmurGain.gain.value = 0;
+    src.connect(this.murmurFilter); this.murmurFilter.connect(this.murmurGain); this.murmurGain.connect(this.master);
+    try { src.start(); } catch (e) {}
+    this.crowd(this.level);
+  }
   _play(slot, list, gain, pan) {
     this.hush(slot, 0.06);
     var c = this.ctx, t = c.currentTime + 0.04, g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null, at = 0;

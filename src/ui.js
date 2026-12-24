@@ -180,7 +180,8 @@ function refreshTeams() {
 function openSquad() {
   var t = T[st.settings.team], own = st.squads[t.id] || [], form = Sim.FORMATIONS[st.settings.formation || t.formation], box = $('sq-rows'); box.innerHTML = '';
   $('sq-title').innerHTML = nm(t); $('b-sq-reset').hidden = false;
-  $('sq-note').textContent = (t.group === 'club' ? 'These names are made up.' : 'The usual eleven as of ' + Teams.asOf + '.') + ' Type over any name, or copy a list of eleven and paste it into the first box.';
+  $('sq-note').textContent = (t.group === 'club' ? 'These names are made up.' : 'The usual eleven as of ' + Teams.asOf + ', each with his FC 27 overall and pace, shooting, passing, dribbling, defending and physical (~ is an estimate).') + ' Type over any name, or copy a list of eleven and paste it into the first box.';
+  $('sq-rows').classList.toggle('rated', t.group !== 'club'); $('scr-squad').querySelector('.card').classList.toggle('wide', t.group !== 'club');
   t.players.forEach(function (p, i) {
     var row = document.createElement('label'), num = document.createElement('b'), inp = document.createElement('input'), pos = document.createElement('small');
     num.textContent = p.num; pos.textContent = ROLE[form[i][0]]; inp.type = 'text'; inp.maxLength = 40; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = p.name; inp.value = own[i] || p.name;
@@ -190,7 +191,14 @@ function openSquad() {
       e.preventDefault(); names.forEach(function (n, k) { if (all[i + k]) all[i + k].value = n; }); keepSquad();
     });
     inp.addEventListener('keydown', function (e) { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); var all = box.querySelectorAll('input'); if (all[i + 1]) all[i + 1].focus(); else closeSquad(); });
-    row.appendChild(num); row.appendChild(inp); row.appendChild(pos); box.appendChild(row);
+    row.appendChild(num); row.appendChild(inp); row.appendChild(pos);
+    if (p.r) {      // his own rating: the overall, then the six numbers behind it
+      var ov = document.createElement('em'), six = document.createElement('i'), keeper = form[i][0] === 'GK';
+      ov.textContent = (p.r.est ? '~' : '') + p.r.ovr; ov.title = 'Overall';
+      six.textContent = p.r.est ? '' : [p.r.pac, p.r.sho, p.r.pas, p.r.dri, p.r.def, p.r.phy].join(' '); six.title = keeper ? 'Diving, handling, kicking, reflexes, speed, positioning' : 'Pace, shooting, passing, dribbling, defending, physical';
+      row.appendChild(ov); row.appendChild(six);
+    }
+    box.appendChild(row);
   });
   show('squad'); if (dev === 'key') box.querySelector('input').focus();
 }
@@ -845,7 +853,7 @@ function hud(dt, ctrl) {
   setText('s-half', m.state === 'shootout' || m.pens ? '' : (m.half === 1 ? '1st' : '2nd'));
   setText('s-g0', String(m.teams[0].score)); setText('s-g1', String(m.teams[1].score));
   if (ctrl) {
-    setText('me-name', ctrl.num + ' ' + ctrl.name); setText('me-pos', ROLE[ctrl.role]);
+    setText('me-name', ctrl.num + ' ' + ctrl.name); setText('me-pos', ROLE[ctrl.role] + (match.teams[ctrl.team].data.players[ctrl.idx].r ? ' \u00b7 ' + ctrl.ovr : ''));
     var w = Math.round(ctrl.stamina * 20) * 5 + '%'; if (cache.st !== w) { cache.st = w; $('me-st').style.width = w; }
   }
   if (dev === 'touch') {

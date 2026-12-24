@@ -124,3 +124,24 @@ test('there is a goal roar and a gasp for near misses', () => {
   need();
   for (const f of ['roar', 'ooh']) { const r = Cheers[f](1); let p = 0; for (const v of r.left) { assert.ok(Number.isFinite(v)); p = Math.max(p, Math.abs(v)); } assert.ok(p > 0.4 && p <= 0.98, f); }
 });
+
+const rms = (a, i0, i1) => { let s = 0; for (let i = i0; i < i1; i++) s += a[i] * a[i]; return Math.sqrt(s / (i1 - i0)); };
+
+test('between cheers the ground murmurs with voices, in a loop with no click at the join', () => {
+  need(); assert.equal(typeof Cheers.murmur, 'function', 'no murmur yet'); const m = Cheers.murmur(1), a = m.left, n = a.length, sec = n / m.rate;
+  assert.ok(sec > 6 && sec < 12, sec + ' s'); let peak = 0; for (const v of a) { assert.ok(Number.isFinite(v)); peak = Math.max(peak, Math.abs(v)); } assert.ok(peak <= 0.98 && peak > 0.15, 'peak ' + peak);
+  const all = rms(a, 0, n), w = Math.floor(0.2 * m.rate); assert.ok(rms(a, 0, w) > all * 0.5 && rms(a, n - w, n) > all * 0.5, 'it must not fade out at the ends');
+  let usual = 0; for (let i = 1000; i < 9000; i++) usual = Math.max(usual, Math.abs(a[i + 1] - a[i])); assert.ok(Math.abs(a[0] - a[n - 1]) <= usual * 1.5, 'a jump of ' + Math.abs(a[0] - a[n - 1]).toFixed(3) + ' at the join');
+  // voices, not hiss: far more of it below 2.5 kHz than above
+  let lo = 0, hi = 0, lp = 0; const k = 1 - Math.exp(-2 * Math.PI * 2500 / m.rate); for (let i = 0; i < n; i++) { lp += k * (a[i] - lp); lo += lp * lp; hi += (a[i] - lp) * (a[i] - lp); } assert.ok(lo > hi * 3, 'low ' + lo.toFixed(1) + ' high ' + hi.toFixed(1));
+  // it never falls silent, and it is not one steady drone either
+  const parts = []; for (let i = 0; i + w <= n; i += w) parts.push(rms(a, i, i + w)); assert.ok(Math.min(...parts) > all * 0.35 && Math.max(...parts) < all * 2.2, 'from ' + Math.min(...parts).toFixed(3) + ' to ' + Math.max(...parts).toFixed(3));
+  const b = Cheers.murmur(2).left; let diff = 0; for (let i = 0; i < n; i += 50) diff += Math.abs(a[i] - b[i]); assert.ok(diff > 1, 'a second take should differ');
+});
+test('fans whistle: thin, high sounds scattered over a few seconds, and a goal is cheered for a good while', () => {
+  need(); assert.equal(typeof Cheers.whistles, 'function', 'no whistles yet'); const rate = Cheers.RATE, n = rate * 3, ch = [new Float32Array(n), new Float32Array(n)]; Cheers.whistles(ch, 5, 6, 0.1);
+  let loud = 0, cross = 0, peak = 0; for (let i = 1; i < n; i++) { const a = ch[0][i] + ch[1][i], b = ch[0][i - 1] + ch[1][i - 1]; peak = Math.max(peak, Math.abs(a)); if (Math.abs(a) > 0.004) loud++; if ((a > 0) !== (b > 0)) cross++; }
+  assert.ok(peak > 0.03 && peak < 0.5, 'peak ' + peak); assert.ok(loud > rate * 0.5, 'whistling for only ' + (loud / rate).toFixed(2) + ' s');
+  const hz = cross / 2 / (loud / rate); assert.ok(hz > 1700 && hz < 4200, 'pitched at about ' + Math.round(hz) + ' Hz');
+  const r = Cheers.roar(1); assert.ok(r.left.length / r.rate >= 7, 'the roar lasts ' + (r.left.length / r.rate).toFixed(1) + ' s');
+});

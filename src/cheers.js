@@ -216,23 +216,29 @@ function mouth(sc, lead) {
 /* ------------------------------------------------------------------ many voices */
 function gaussFrom(rng) { return function () { var u = 0; while (!u) u = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * rng()); }; }
 
-/* Sing one track with a stand full of different people. o: voices, breath voices, spread (s), detune (semitones), key (Hz), fall. */
+/* Sing one track with a stand full of different people. o: voices, breath voices, spread (s), detune (semitones), key (Hz), fall.
+   Every voice has its own throat (longer or shorter), its own roughness, brightness and way with consonants, starts a
+   little early or late and drifts in pitch: a crowd shouts, it does not sing with vibrato.
+   scatter: each voice is somewhere else in the track and goes round it at its own pace (a murmur); extra: frames to run on past the end. */
 function sing(tr, o, rng) {
-  var len = tr.n * HOP, L = new Float32Array(len), R = new Float32Array(len), gauss = gaussFrom(rng), total = o.voices + o.breathers, lcg = (rng() * 4294967296) >>> 0;
+  var frames = tr.n + (o.extra || 0), len = frames * HOP, L = new Float32Array(len), R = new Float32Array(len), gauss = gaussFrom(rng), total = o.voices + o.breathers, lcg = (rng() * 4294967296) >>> 0;
   var PI = Math.PI, T = 1 / RATE;
   for (var v = 0; v < total; v++) {
     var whisper = v >= o.voices, kind = rng(), oct = o.free ? 0 : kind < 0.05 ? -12 : kind > 0.92 ? 12 : 0, high = oct === 12;
-    var fs = (high ? 1.16 : 1) * (0.95 + rng() * 0.11), off = clamp(gauss() * o.spread, -0.075, 0.075) + (o.late ? rng() * o.late : 0) + 0.08;
-    var det = gauss() * o.detune, dA = 0.1 + rng() * 0.1, dW = 0.5 + rng() * 0.8, dP = rng() * 6.28, vW = 5 + rng() * 1.2, vA = 0.06 + rng() * 0.14;
-    var wA = 0.002 + rng() * 0.004, wW = 4 + rng() * 5, wP = rng() * 6.28, breath = whisper ? 1 : 0.04 + rng() * 0.1, rough = 0.004 + rng() * 0.02, fall = o.fall * (0.4 + rng());
-    var gain = (whisper ? 0.8 : 0.55 + rng() * 0.6) * (high ? 0.7 : 1), pan = rng(), gl = gain * Math.cos(pan * PI / 2), gr = gain * Math.sin(pan * PI / 2);
+    var near = !whisper && !o.free && v < (o.near || 0);      // one of the few standing right by the microphone
+    var fs = (high ? 1.16 : 1) * (0.9 + rng() * 0.2), off = clamp(gauss() * o.spread * (near ? 1.6 : 1), -0.075, 0.11) + (o.late ? rng() * o.late : 0) + 0.08;
+    var pace = o.scatter ? 0.8 + rng() * 0.45 : 1, at0 = o.scatter ? rng() * tr.n : 0;
+    var det = gauss() * o.detune, dA = 0.12 + rng() * 0.22, dW = 0.5 + rng() * 0.8, dP = rng() * 6.28, vW = 5 + rng() * 1.2, vA = 0.01 + rng() * 0.05;
+    var wA = 0.002 + rng() * 0.004, wW = 4 + rng() * 5, wP = rng() * 6.28, breath = whisper ? 1 : 0.05 + rng() * 0.14, rough = 0.008 + rng() * rng() * 0.06, fall = o.fall * (0.4 + rng());
+    var shimA = 0.03 + rng() * 0.12, shim = 1, soft = rng() * 0.45, bright = 1.9 + rng() * 2.5, crisp = 0.35 + rng() * 0.65, swW = 1.5 + rng() * 3, swP = rng() * 6.28;
+    var gain = (whisper ? 0.8 : 0.55 + rng() * 0.6) * (high ? 0.7 : 1) * (near ? 1.7 : 1), pan = rng(), gl = gain * Math.cos(pan * PI / 2), gr = gain * Math.sin(pan * PI / 2);
     var y11 = 0, y12 = 0, y21 = 0, y22 = 0, y31 = 0, y32 = 0, y41 = 0, y42 = 0, y51 = 0, y52 = 0, h1 = 0, h2 = 0, x1 = 0, x2 = 0, ph = rng(), prev = 0, jit = 1;
     var C5 = -Math.exp(-2 * PI * 420 * T), B5 = 2 * Math.exp(-PI * 420 * T) * Math.cos(2 * PI * 4500 * fs * T), A5 = 1 - B5 - C5;
-    for (var k = 0; k < tr.n; k++) {
-      var time = k * FRAME, q = (time - off - wA * Math.sin(wW * time + wP)) / FRAME;
-      if (q < 0 || q >= tr.n - 1.01) continue;
-      var i0 = q | 0, fr = q - i0, i1 = i0 + 1;
-      var av = whisper ? 0 : tr.av[i0] + (tr.av[i1] - tr.av[i0]) * fr, ah = (tr.ah[i0] + (tr.ah[i1] - tr.ah[i0]) * fr), af = tr.af[i0] + (tr.af[i1] - tr.af[i0]) * fr;
+    for (var k = 0; k < frames; k++) {
+      var time = k * FRAME, q = (time * pace - off - wA * Math.sin(wW * time + wP)) / FRAME + at0;
+      if (o.scatter) { q %= tr.n; if (q < 0) q += tr.n; } else if (q < 0 || q >= tr.n - 1.01) continue;
+      var i0 = q | 0, fr = q - i0, i1 = o.scatter ? (i0 + 1) % tr.n : i0 + 1, swell = 1 + 0.22 * Math.sin(swW * time + swP);
+      var av = whisper ? 0 : (tr.av[i0] + (tr.av[i1] - tr.av[i0]) * fr) * swell, ah = (tr.ah[i0] + (tr.ah[i1] - tr.ah[i0]) * fr), af = (tr.af[i0] + (tr.af[i1] - tr.af[i0]) * fr) * crisp;
       var noiseIn = (whisper ? tr.av[i0] * 0.5 : av * breath) + ah;
       if (av < 0.002 && noiseIn < 0.002 && af < 0.002 && Math.abs(y41) < 1e-4) continue;
       var F1 = (tr.f1[i0] + (tr.f1[i1] - tr.f1[i0]) * fr) * fs, F2 = (tr.f2[i0] + (tr.f2[i1] - tr.f2[i0]) * fr) * fs, F3 = (tr.f3[i0] + (tr.f3[i1] - tr.f3[i0]) * fr) * fs, F4 = tr.f4[i0] * fs;
@@ -247,10 +253,11 @@ function sing(tr, o, rng) {
       for (var n = 0; n < HOP; n++) {
         lcg = (Math.imul(lcg, 1664525) + 1013904223) >>> 0;
         var noise = lcg / 2147483648 - 1, dp = inc * jit; ph += dp;
-        if (ph >= 1) { ph -= 1; jit = 1 + rough * noise * 2; }
+        if (ph >= 1) { ph -= 1; jit = 1 + rough * noise * 2; lcg = (Math.imul(lcg, 1664525) + 1013904223) >>> 0; shim = 1 + shimA * (lcg / 2147483648 - 1); }      // no two cycles of a real voice are alike
         var saw = 1 - 2 * ph;     // the snap of the vocal folds closing, with its corner rounded off to avoid aliasing
         if (ph < dp) { var e = ph / dp; saw += e + e - e * e - 1; } else if (ph > 1 - dp) { var g = (ph - 1) / dp; saw += g * g + g + g + 1; }
-        var x = av * saw + noiseIn * noise * 0.7;
+        // a softer voice has less buzz in it; breath comes through while the folds are open
+        var x = av * shim * (saw * (1 - soft) + soft * 1.3 * Math.sin(6.283185307 * ph)) + noiseIn * noise * (ph < 0.6 ? 0.85 : 0.4);
         var y = a1 * x + b1 * y11 + c1 * y12; y12 = y11; y11 = y;
         y = a2 * y + b2 * y21 + c2 * y22; y22 = y21; y21 = y;
         y = a3 * y + b3 * y31 + c3 * y32; y32 = y31; y31 = y;
@@ -259,7 +266,7 @@ function sing(tr, o, rng) {
         if (af > 0.002) { var hz = nb * (noise - x2) - na1 * h1 - na2 * h2; h2 = h1; h1 = hz; y += hz * af * 2.1; }
         x2 = x1; x1 = noise;
         // shouting is brighter than talking
-        var out = y + 3.2 * (y - prev); prev += 0.27 * (y - prev);
+        var out = y + bright * (y - prev); prev += 0.27 * (y - prev);
         L[base + n] += out * gl; R[base + n] += out * gr;
       }
     }
@@ -275,7 +282,7 @@ function multiply(ch, rng, taps, reach) {
     for (i = d; i < n; i++) { fl[i] += a[i - d] * g; fr[i] += b[i - d] * g; }
   }
   var k = 0.5 / Math.sqrt(taps), pl = 0, pr = 0;
-  for (i = 0; i < n; i++) { pl += 0.55 * (fl[i] - pl); pr += 0.55 * (fr[i] - pr); L[i] = L[i] * 0.72 + pl * k; R[i] = R[i] * 0.72 + pr * k; }
+  for (i = 0; i < n; i++) { pl += 0.55 * (fl[i] - pl); pr += 0.55 * (fr[i] - pr); L[i] = L[i] * 0.8 + pl * k * 0.7; R[i] = R[i] * 0.8 + pr * k * 0.7; }
 }
 
 /* The bowl of the stadium: late, soft echoes. */
@@ -293,7 +300,7 @@ function stadium(ch, wet, tail) {
 }
 
 /* Forty pairs of hands that never land together. */
-function clapsInto(ch, times, rng, level) {
+function clapsInto(ch, times, rng, level, hands) {
   var grains = [], i, j, n = Math.floor(0.045 * RATE), gauss = gaussFrom(rng);
   for (j = 0; j < 9; j++) {
     var g = new Float32Array(n), f = 1000 + rng() * 1500, w = 2 * Math.PI * f / RATE, al = Math.sin(w) / 1.7, b = al / (1 + al), a1 = -2 * Math.cos(w) / (1 + al), a2 = (1 - al) / (1 + al), x1 = 0, x2 = 0, y1 = 0, y2 = 0, tau = 0.004 + rng() * 0.006;
@@ -301,7 +308,7 @@ function clapsInto(ch, times, rng, level) {
     grains.push(g);
   }
   times.forEach(function (t) {
-    for (j = 0; j < 42; j++) {
+    for (j = 0; j < (hands || 42); j++) {
       var g = grains[Math.floor(rng() * grains.length)], at = Math.floor((t + clamp(gauss() * 0.011, -0.03, 0.035) + 0.004) * RATE), a = level * (0.35 + rng() * 0.65), p = rng(), l = a * Math.cos(p * 1.571), r = a * Math.sin(p * 1.571);
       if (at < 0) at = 0;
       for (i = 0; i < n && at + i < ch[0].length; i++) { ch[0][at + i] += g[i] * l; ch[1][at + i] += g[i] * r; }
@@ -340,13 +347,13 @@ function air(ch, rng, amount) {
 }
 
 /* Even out the level and round off the peaks, like a crowd heard through a broadcast microphone. */
-function finish(ch, target) {
+function finish(ch, target, loop) {
   var sum = 0, n = ch[0].length, i, c;
   for (c = 0; c < 2; c++) for (i = 0; i < n; i++) sum += ch[c][i] * ch[c][i];
   var g = target / Math.sqrt(sum / (2 * n) + 1e-12), peak = 0;
   for (c = 0; c < 2; c++) { var a = ch[c], dc = 0; for (i = 0; i < n; i++) { var x = a[i] * g; dc += 0.004 * (x - dc); a[i] = Math.tanh((x - dc) * 1.1) / 1.1; var p = Math.abs(a[i]); if (p > peak) peak = p; } }
   if (peak > 0.95) for (c = 0; c < 2; c++) for (i = 0; i < n; i++) ch[c][i] *= 0.95 / peak;
-  var fade = Math.floor(0.25 * RATE); for (c = 0; c < 2; c++) for (i = 0; i < fade; i++) ch[c][n - 1 - i] *= i / fade;
+  var fade = loop ? 0 : Math.floor(0.25 * RATE); for (c = 0; c < 2; c++) for (i = 0; i < fade; i++) ch[c][n - 1 - i] *= i / fade;
   return ch;
 }
 function rmsOf(a) { var s = 0, k = 0; for (var i = 0; i < a.length; i += 3) if (Math.abs(a[i]) > 1e-4) { s += a[i] * a[i]; k++; } return Math.sqrt(s / Math.max(1, k)); }
@@ -355,10 +362,10 @@ var LEAD = 0.0;
 /* One round of a cheer: words, answer, clapping. A different `take` is a slightly different crowd. */
 function render(def, take) {
   var sc = score(def), rng = makeRng((hash(def.text + def.bpm) + (take || 1) * 7919) >>> 0), tr = mouth(sc, LEAD);
-  var ch = sing(tr, { voices: 25, breathers: 3, spread: 0.014, detune: 0.45, key: def.key, fall: 0 }, rng);
+  var ch = sing(tr, { voices: 46, breathers: 6, near: 3, spread: 0.03, detune: 0.7, key: def.key, fall: 0 }, rng);
   // voices are sung 80 ms late to leave room for early starters: pull them back on to the beat
   var shift = Math.floor(0.08 * RATE); for (var c = 0; c < 2; c++) { ch[c].copyWithin(0, shift); ch[c].fill(0, ch[c].length - shift); }
-  multiply(ch, rng, 12, 0.03); air(ch, rng, 0.45);
+  multiply(ch, rng, 4, 0.09); air(ch, rng, 0.5);
   var lvl = rmsOf(ch[0]);
   clapsInto(ch, sc.claps, rng, lvl * 2.1); drumsInto(ch, sc.drums, rng, lvl * 1.5);
   var out = finish(stadium(ch, 0.6, 1.3), 0.17);
@@ -376,18 +383,60 @@ function shapeTrack(points, sec) {
   }
   return tr;
 }
+/* Fans whistling through their fingers: thin, high notes that slide and warble, scattered over the length of ch. */
+function whistles(ch, seed, count, level) {
+  var rng = typeof seed === 'function' ? seed : makeRng(seed), n = ch[0].length, k, i;
+  for (k = 0; k < count; k++) {
+    var dur = 0.35 + rng() * 0.75, at = Math.floor(rng() * Math.max(1, n - dur * RATE - 1)), f0 = 2100 + rng() * 1300, f1 = f0 * (0.8 + rng() * 0.5), trill = rng() < 0.4 ? 18 + rng() * 14 : 0, a = level * (0.5 + rng() * 0.5), pan = rng(), l = a * Math.cos(pan * 1.571), r = a * Math.sin(pan * 1.571), ph = 0, m = Math.floor(dur * RATE), lp = 0;
+    for (i = 0; i < m && at + i < n; i++) {
+      var u = i / m, f = f0 + (f1 - f0) * u * u + (trill ? 90 * Math.sin(6.2832 * trill * i / RATE) : 0), env = Math.min(1, u * 12) * Math.min(1, (1 - u) * 6) * (trill ? 0.75 + 0.25 * Math.sin(6.2832 * trill * i / RATE) : 1);
+      ph += f / RATE; lp += 0.3 * ((rng() * 2 - 1) - lp);
+      var y = (Math.sin(6.2832 * ph) + 0.18 * Math.sin(12.5664 * ph) + 0.25 * lp) * env;      // the note, a little of its octave, and the breath in it
+      ch[0][at + i] += y * l; ch[1][at + i] += y * r;
+    }
+  }
+  return ch;
+}
+/* The ground between cheers: hundreds of people talking and calling out at once, as a loop that can run for ever.
+   One long string of made-up syllables; every voice is at a different place in it and goes at its own pace. */
+function murmur(take) {
+  var rng = makeRng(2718 + (take || 1) * 131), sec = 8, tr = newTrack(sec), V = ['a', 'e', 'i', 'o', 'u', 'ə', 'æ', 'å', 'ö'], k = 0, semi = 0, i;
+  while (k < tr.n) {
+    var F = VOW[V[Math.floor(rng() * V.length)]], d = Math.floor((0.11 + rng() * 0.2) / FRAME), gap = rng() < 0.3 ? Math.floor((0.12 + rng() * 0.5) / FRAME) : Math.floor(0.03 / FRAME), lvl = 0.45 + rng() * 0.55;
+    semi = clamp(semi + (rng() - 0.5) * 3.5, -5, 5);
+    for (i = 0; i < d && k < tr.n; i++, k++) { var u = i / d; tr.f1[k] = F[0]; tr.f2[k] = F[1]; tr.f3[k] = F[2]; tr.f4[k] = F[3]; tr.av[k] = F[4] * lvl * Math.min(1, u * 5) * Math.min(1, (1 - u) * 3); tr.ah[k] = 0.04; tr.semi[k] = semi - 2 * u; }
+    for (i = 0; i < gap && k < tr.n; i++, k++) { tr.f1[k] = F[0]; tr.f2[k] = F[1]; tr.f3[k] = F[2]; tr.f4[k] = F[3]; tr.semi[k] = semi; tr.ah[k] = 0.02; }
+  }
+  smooth(tr.f1, 9); smooth(tr.f2, 11); smooth(tr.f3, 11); smooth(tr.av, 5); smooth(tr.semi, 9);
+  var over = Math.floor(0.6 / FRAME), ch = sing(tr, { voices: 54, breathers: 14, spread: 0, detune: 3.2, key: 150, fall: 0, free: true, scatter: true, extra: over }, rng);
+  air(ch, rng, 1.6);
+  // far away: the top is rolled off, and the bowl of the ground smears it
+  var wet = stadium(ch, 1.0, 0), n = tr.n * HOP, x = over * HOP, out = [new Float32Array(n), new Float32Array(n)], c;
+  for (c = 0; c < 2; c++) {
+    var a = wet[c], lp = 0, lp2 = 0;
+    for (i = 0; i < a.length; i++) { lp += 0.32 * (a[i] - lp); lp2 += 0.32 * (lp - lp2); a[i] = lp2; }
+    // the run-on past the end is faded in under the start, so the join cannot be heard
+    for (i = 0; i < n; i++) out[c][i] = i < x ? a[i] * Math.sqrt(i / x) + a[n + i] * Math.sqrt(1 - i / x) : a[i];
+  }
+  finish(out, 0.11, true);
+  return { rate: RATE, left: out[0], right: out[1] };
+}
 function roar(take) {
   var rng = makeRng(5150 + (take || 1) * 97);
-  var ch = sing(shapeTrack([[0, 'o', 0, -2], [0.16, 'o', 1, 2], [0.7, 'a', 1.1, 4], [1.9, 'a', 0.9, 2], [4.2, 'a', 0, -3]], 4.8), { voices: 30, breathers: 12, spread: 0.05, late: 0.45, detune: 4.2, key: 262, fall: 0, free: true }, rng);
-  multiply(ch, rng, 20, 0.16); air(ch, rng, 2.6); var o = finish(stadium(ch, 1.1, 1.4), 0.2); return { rate: RATE, left: o[0], right: o[1] };
+  var ch = sing(shapeTrack([[0, 'o', 0, -2], [0.16, 'o', 1, 2], [0.7, 'a', 1.1, 4], [1.9, 'a', 0.9, 2], [3.4, 'e', 0.55, 1], [5.2, 'a', 0.3, 0], [6.4, 'a', 0, -3]], 7), { voices: 44, breathers: 16, spread: 0.05, late: 0.45, detune: 4.2, key: 262, fall: 0, free: true }, rng);
+  multiply(ch, rng, 5, 0.16); air(ch, rng, 2.6);
+  // then hands and whistles, thickest just after the shout
+  var lvl = rmsOf(ch[0]), times = [], t; for (t = 0.5; t < 6.2; t += 0.012 + rng() * 0.03 + t * 0.006) times.push(t);
+  clapsInto(ch, times, rng, lvl * 0.5, 2); whistles(ch, rng, 9, lvl * 0.55);
+  var o = finish(stadium(ch, 1.1, 1.4), 0.2); return { rate: RATE, left: o[0], right: o[1] };
 }
 function ooh(take) {
   var rng = makeRng(808 + (take || 1) * 31);
   var ch = sing(shapeTrack([[0, 'u', 0, 1], [0.12, 'u', 1, 3], [0.5, 'o', 0.9, 0], [1.15, 'o', 0, -6]], 1.5), { voices: 24, breathers: 8, spread: 0.04, late: 0.16, detune: 3, key: 220, fall: 0, free: true }, rng);
-  multiply(ch, rng, 14, 0.1); air(ch, rng, 1.3); var o = finish(stadium(ch, 0.9, 0.9), 0.16); return { rate: RATE, left: o[0], right: o[1] };
+  multiply(ch, rng, 4, 0.1); air(ch, rng, 1.3); var o = finish(stadium(ch, 0.9, 0.9), 0.16); return { rate: RATE, left: o[0], right: o[1] };
 }
 
-var api = { words: words, phrases: phrases, forTeam: forTeam, score: score, render: render, roar: roar, ooh: ooh, isVowel: isVowel, isConsonant: isConsonant, RATE: RATE };
+var api = { words: words, phrases: phrases, forTeam: forTeam, score: score, render: render, roar: roar, ooh: ooh, murmur: murmur, whistles: whistles, isVowel: isVowel, isConsonant: isConsonant, RATE: RATE };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Cheers = api;
 return api;

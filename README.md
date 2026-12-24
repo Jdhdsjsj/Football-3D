@@ -6,9 +6,15 @@ Tarayıcıda oynanan, 11'e 11 arcade futbol oyunu. Kurulum yok: linki aç, oyna.
 
 - Bilgisayarda klavye ya da oyun kolu (DualSense dahil), telefonda dokunmatik tuşlar.
 - Telefonda tarayıcı menüsünden "Ana ekrana ekle" dersen tam ekran bir uygulama gibi açılır ve internetsiz de çalışır.
-- Kupa, hızlı maç, gerçek kulüp ve milli takım isimleri, yetenek hareketleri, plase ve sert şutlar, tezahüratlar.
+- Kupa, hızlı maç, gerçek kulüp ve milli takım isimleri, yetenek hareketleri, plase ve sert şutlar.
+- Gol tekrarları, topun arkasından atılan penaltı ve serbest vuruşlar (halka zamanlaması, baraj, falso, uçuş çizgisi).
+- Her oyuncunun kendi puanı var: hız, şut, pas, dripling, savunma ve fizik sahada fark yaratır.
+- Controls sayfasından klavye tuşları ve kol düğmeleri tek tek değiştirilebilir.
+- Tribün, taraftarların gerçekten attığı kısa tezahüratları söyler; istersen kendi tezahüratını yazarsın.
 
 Takım ve oyuncu isimleri düz yazı olarak kullanılır; resmi arma, forma tasarımı ya da sponsor yoktur. Oyun hiçbir kulüp, federasyon ya da oyun şirketiyle bağlantılı değildir.
+
+Oyuncu puanları, EA SPORTS FC 27'nin herkese açık puan sayfalarında Aralık 2026'da görülen değerleri izler; kadro ekranında `~` ile başlayanlar orada bulunamadığı için tahmindir. Tezahüratlar kısa, bilinen taraftar sloganlarıdır; marş ve şarkı sözü ya da ezgisi kullanılmaz. Bütün sesler tarayıcıda üretilir, ses dosyası yoktur.
 
 ## Geliştirme
 

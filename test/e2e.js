@@ -67,6 +67,20 @@ const tests = {
     await p.click('#b-resume'); await score(p, 'me'); check('then a goal is not shown again', await p.ev(() => { __fc.until(m => m.state !== 'goal', 12); __fc.advance(0.3); return !__fc.replay; }));
     await p.done('replays');
   },
+  async ratings() {
+    const p = await open(); await p.click('#b-quick'); await pick(p, 'Real Madrid', 'FEN'); await p.click('#b-squad'); await p.waitForTimeout(150);
+    const rows = await p.ev(() => [...document.querySelectorAll('#sq-rows label')].map(l => [l.querySelector('input').value, l.querySelector('em') && l.querySelector('em').textContent, l.querySelector('i') && l.querySelector('i').textContent]));
+    const mb = rows.find(r => r[0] === 'Mbappé'); check('the squad screen shows each player with his own overall', rows.length === 11 && rows.every(r => /^~?\d\d$/.test(r[1])) && !!mb && mb[1] === '91', rows.map(r => r[0] + ' ' + r[1]).join(', '));
+    check('and the six numbers behind it', !!mb && mb[2] === '96 91 80 92 29 76', mb && mb[2]); check('the note says where the numbers come from', /FC 27/.test(await p.txt('#sq-note')));
+    check('the name boxes are still wide enough to type in', await p.ev(() => document.querySelector('#sq-rows input').getBoundingClientRect().width > 100));
+    await p.click('#b-sq-ok'); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p);
+    const sp = await p.ev(() => { const t = __fc.match.teams[0], f = n => t.players.find(q => q.name === n); return [f('Mbappé').pace, f('Tchouaméni').pace, f('Mbappé').ovr, f('Huijsen').shot, f('Mbappé').shot]; });
+    check('in the match Mbappé is quicker than Tchouaméni and a far better finisher than a centre-back', sp[0] > sp[1] + 0.25 && sp[2] === 91 && sp[4] > sp[3] + 0.3, sp);
+    check('the player card shows the overall of the man you control', /\d\d/.test(await p.txt('#me-pos')), await p.txt('#me-pos'));
+    await p.click('#t-pause'); await p.click('#b-quit'); await p.click('#b-quick'); await chip(p, '#o-pool', 'Invented clubs'); await p.waitForTimeout(100); await p.click('#b-squad'); await p.waitForTimeout(120);
+    check('invented clubs have no ratings to show', await p.ev(() => document.querySelectorAll('#sq-rows em').length === 0 && document.querySelector('#sq-rows input').getBoundingClientRect().width > 100));
+    await p.done('ratings');
+  },
   async penalty() {
     const p = await derby(); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p);
     await p.ev(() => { const m = __fc.match; m.startRestart('penalty', m.human, m.teams[m.human].dir * 41.5, 0); __fc.until(m => !!m.pen(), 10); }); await p.waitForTimeout(250);
@@ -145,7 +159,9 @@ const tests = {
     check('with L2 held it is a roulette', (await skillOf(p)) === 'spin', await skillOf(p)); await p.ev(() => { stick(0, 0); btn('l2', 0); }); await p.waitForTimeout(1200);
     await place(p, 'me', 0, 0); await p.tap('r3'); check('R3 does a step-over', (await skillOf(p)) === 'step', await skillOf(p)); await p.waitForTimeout(1100);
     await place(p, 'me', 0, 0); await p.keyboard.down('KeyD'); await p.waitForTimeout(60); await press(p, 'KeyO', 40); check('O does one on the keyboard', (await skillOf(p)) === 'step', await skillOf(p)); await p.waitForTimeout(1100);
-    await place(p, 'me', 0, 0); await p.keyboard.down('KeyU'); await press(p, 'KeyF', 40); const f = await skillOf(p); await p.keyboard.up('KeyU'); await p.keyboard.up('KeyD'); check('F with U held is a rainbow flick', f === 'flick', f);
+    await place(p, 'me', 0, 0); await p.ev(() => { __fc.match.teams[__fc.match.human].players[9].stars = 5; }); await p.keyboard.down('KeyU'); await press(p, 'KeyF', 40); const f = await skillOf(p); await p.keyboard.up('KeyU'); await p.keyboard.up('KeyD'); check('F with U held is a rainbow flick, for a player with the feet for it', f === 'flick', f);
+    await p.ev(() => __fc.advance(1.2)); await place(p, 'me', 0, 0); await p.ev(() => { const q = __fc.match.teams[__fc.match.human].players[9]; q.stars = 3; q.skillCd = 0; }); await p.keyboard.down('KeyD'); await p.keyboard.down('KeyU'); await press(p, 'KeyF', 40); const f3 = await skillOf(p); await p.keyboard.up('KeyU'); await p.keyboard.up('KeyD');
+    check('a three-star player knocks it past his man instead', f3 === 'knock', f3); await p.ev(() => { const q = __fc.match.teams[__fc.match.human].players[9]; q.stars = 5; __fc.advance(1.2); });
     check('the prompts mention skills', /Skill/.test(await p.txt('#hint')) || (await place(p, 'me', 0, 0), await p.waitForTimeout(80), /Skill/.test(await p.txt('#hint'))), await p.txt('#hint'));
     await p.ev(() => __fc.match && document.getElementById('t-pause').click()); await p.click('#b-p-help'); await chip(p, '#help-tabs', 'Skills');
     const help = await p.txt('#help-body'); check('the controls page lists every move and celebration', ['Step-over', 'Side-step', 'Drag-back', 'Knock and run', 'Roulette', 'Rainbow flick', 'Fake shot', 'Knee slide', 'Fist pump', 'Backflip', 'Plane'].every(n => help.includes(n)), help); await p.done('skills');
@@ -269,15 +285,15 @@ const tests = {
   },
   async cheers() {
     const p = await open(); await p.click('#b-quick'); await pick(p, 'Fenerbahçe', 'GAL');
-    check('the team\'s cheer is shown', (await p.ev(() => document.getElementById('cheer-in').value)) === 'Kadıköy ayakta, Fener sahada!');
+    check('the team\'s cheer is shown', (await p.ev(() => document.getElementById('cheer-in').value)) === 'En büyük Fener, başka büyük yok!');
     await p.click('#cheer-play'); await p.waitForTimeout(900); check('and can be heard', await p.ev(() => __fc.sound.previewing === true)); await p.click('#cheer-play'); await p.waitForTimeout(60); check('and stopped', await p.ev(() => !__fc.sound.previewing));
     await p.click('#b-start'); await p.waitForTimeout(1500);
     check('the crowd audio is ready for both ends', await p.ev(() => __fc.sound.ends.every(e => e && e.length > 0)), await p.ev(() => __fc.sound.ends.map(e => e && e.length)));
-    check('the home end sings at kick-off, with its words on screen', await p.ev(() => __fc.fans.on === 0) && /Kadıköy ayakta/.test(await p.txt('#sung')) && await p.vis('#sung'), [await p.ev(() => __fc.fans.on), await p.txt('#sung')]);
+    check('the home end sings at kick-off, with its words on screen', await p.ev(() => __fc.fans.on === 0) && /En büyük Fener/.test(await p.txt('#sung')) && await p.vis('#sung'), [await p.ev(() => __fc.fans.on), await p.txt('#sung')]);
     check('and that end of the stadium jumps', await p.ev(() => __fc.R.sing[0] > 0.2 && __fc.R.sing[1] === 0), await p.ev(() => __fc.R.sing));
     await kickOff(p); await p.ev(() => { __fc.fans.on = -1; __fc.fans.wait = 99; const m = __fc.match, t = m.teams[1], q = t.players[9], b = m.ball; m.teams[0].players[0].y = 3.4; Object.assign(b, { owner: null, held: false, x: t.dir * 49, y: 0.3, z: 0.3, vx: t.dir * 25, vy: 0, vz: 0, lastTouch: q, lastTeam: 1, shot: true, shooter: q, shotTime: m.time }); });
     await p.waitForTimeout(300); check('away goal', await p.ev(() => __fc.match.teams[1].score === 1)); await p.waitForTimeout(3000);
-    check('the scorers\' fans answer with their own cheer', await p.ev(() => __fc.fans.on === 1) && /Aslanlar geldi/.test(await p.txt('#sung')), [await p.ev(() => __fc.fans.on), await p.txt('#sung')]);
+    check('the scorers\' fans answer with their own cheer', await p.ev(() => __fc.fans.on === 1) && /Cim Bom Bom/.test(await p.txt('#sung')), [await p.ev(() => __fc.fans.on), await p.txt('#sung')]);
     await p.ev(() => { __fc.fans.on = -1; __fc.fans.queue = null; }); await p.keyboard.press('KeyT'); await p.waitForTimeout(80); check('T gets your own fans singing', await p.ev(() => __fc.fans.on === 0));
     await p.done('cheers');
   },
@@ -287,7 +303,7 @@ const tests = {
     await p.click('#b-start'); await p.waitForTimeout(1300); check('the crowd sings what was typed', /Haydi Ege <b>gol<\/b> at/.test(await p.txt('#sung')), await p.txt('#sung'));
     check('as plain text, never as markup', (await p.ev(() => document.querySelectorAll('#sung b').length)) === 0);
     await p.reload(); await p.waitForTimeout(250); await p.click('#b-quick'); check('it is remembered next time', (await p.ev(() => document.getElementById('cheer-in').value)) === 'Haydi Ege <b>gol</b> at');
-    await p.click('#cheer-reset'); check('and can be undone', (await p.ev(() => document.getElementById('cheer-in').value)) === 'Kadıköy ayakta, Fener sahada!');
+    await p.click('#cheer-reset'); check('and can be undone', (await p.ev(() => document.getElementById('cheer-in').value)) === 'En büyük Fener, başka büyük yok!');
     await p.done('own cheer');
   },
   async direct() {

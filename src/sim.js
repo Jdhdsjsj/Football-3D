@@ -147,17 +147,22 @@ class Match {
     var r = function () { return self.rng() - 0.5; };
     for (var k = 0; k < 11; k++) {
       var f = form[k], role = f[0];
-      var rating = role === 'GK' ? R.gk : role === 'DEF' ? R.def : role === 'MID' ? R.mid : R.att;
-      var q = clamp((rating - 52) / 42, 0.08, 1);
+      var rating = role === 'GK' ? R.gk : role === 'DEF' ? R.def : role === 'MID' ? R.mid : R.att, pd = data.players[k], rt = pd.r || null;
+      if (rt) rating = rt.ovr;      // a rated player is as good as his own overall, whatever the rest of the side is like
+      var q = clamp((rating - 52) / 42, 0.08, 1), luck = rt ? function () { return 0; } : r, A;
+      // an invented player, or one whose overall alone is known: the usual spread for his position, at that level
+      A = { pace: 6.95 + 1.2 * q + (role === 'FWD' ? 0.2 : role === 'DEF' ? -0.05 : role === 'GK' ? -0.5 : 0.05) + luck() * 0.3,
+        shot: clamp(q + (role === 'FWD' ? 0.12 : role === 'DEF' ? -0.22 : 0) + luck() * 0.12, 0.05, 1), pass: clamp(q + (role === 'MID' ? 0.1 : 0) + luck() * 0.12, 0.05, 1),
+        tackle: clamp(q + (role === 'DEF' ? 0.14 : role === 'FWD' ? -0.2 : 0) + luck() * 0.12, 0.05, 1), ctl: clamp(q + (role === 'FWD' ? 0.06 : role === 'MID' ? 0.08 : -0.06) + luck() * 0.12, 0.05, 1), phy: 0.75, stars: rt ? (role === 'GK' ? 1 : role === 'DEF' ? 2 : 3) : 5 };
+      if (rt && !rt.est && role !== 'GK') {      // his own pace, shooting, passing, dribbling, defending and strength
+        A = { pace: 6.55 + 1.8 * rt.pac / 100, shot: clamp((rt.sho - 10) / 85, 0.05, 1), pass: clamp((rt.pas - 10) / 85, 0.05, 1), tackle: clamp((rt.def - 5) / 90, 0.05, 1), ctl: clamp((rt.dri - 10) / 85, 0.05, 1),
+          phy: clamp((rt.phy - 10) / 85, 0.05, 1), stars: rt.dri >= 88 ? 5 : rt.dri >= 83 ? 4 : rt.dri >= 76 ? 3 : 2 };
+      }
       var p = {
         id: i * 11 + k, team: i, idx: k, role: role, slot: { x: f[1], y: f[2] },
-        name: data.players[k].name, num: data.players[k].num, look: data.players[k].look || 0,
+        name: pd.name, num: pd.num, look: pd.look || 0, ovr: Math.round(rating), stars: A.stars, phy: A.phy,
         x: 0, y: 0, vx: 0, vy: 0, face: dir > 0 ? 0 : Math.PI,
-        pace: (6.95 + 1.2 * q + (role === 'FWD' ? 0.2 : role === 'DEF' ? -0.05 : role === 'GK' ? -0.5 : 0.05) + r() * 0.3) * diff.speed,
-        shot: clamp(q + (role === 'FWD' ? 0.12 : role === 'DEF' ? -0.22 : 0) + r() * 0.12, 0.05, 1),
-        pass: clamp(q + (role === 'MID' ? 0.1 : 0) + r() * 0.12, 0.05, 1),
-        tackle: clamp(q + (role === 'DEF' ? 0.14 : role === 'FWD' ? -0.2 : 0) + r() * 0.12, 0.05, 1),
-        ctl: clamp(q + (role === 'FWD' ? 0.06 : role === 'MID' ? 0.08 : -0.06) + r() * 0.12, 0.05, 1),
+        pace: A.pace * diff.speed, shot: A.shot, pass: A.pass, tackle: A.tackle, ctl: A.ctl,
         gk: role === 'GK' ? q : 0,
         state: 'run', stateT: 0, kickCd: 0, tackleCd: 0, stun: 0, rootT: 0, stamina: 1, anim: this.rng() * 6.28, aiT: this.rng() * 0.3,
         tx: 0, ty: 0, sprint: false, manual: false, mvx: 0, mvy: 0, saveMode: false, saveY: 0, saveT: 9,
@@ -530,7 +535,7 @@ class Match {
     var df = want - p.face; while (df > Math.PI) df -= 6.283185307; while (df < -Math.PI) df += 6.283185307;
     p.face += df * Math.min(1, dt * (b.owner === p ? 9 : 12));
     p.anim += v * dt * 2.5;
-    if (p.sprinting && v > p.pace * 0.8) p.stamina = Math.max(0, p.stamina - dt * 0.085); else p.stamina = Math.min(1, p.stamina + dt * 0.06);
+    if (p.sprinting && v > p.pace * 0.8) p.stamina = Math.max(0, p.stamina - dt * 0.085 * (1.3 - 0.4 * p.phy)); else p.stamina = Math.min(1, p.stamina + dt * 0.06);
   }
 
   _separate() {
@@ -635,7 +640,11 @@ class Match {
     return { type: a < 0.87 ? (fancy ? 'flick' : 'knock') : a > 2.27 ? 'back' : fancy ? 'spin' : 'side', side: side };
   }
 
+  /* The move he actually does: a roulette needs three stars and a rainbow flick four; below that he does the plainer move in the same direction. */
+  skillType(p, type) { return type === 'spin' && p.stars < 3 ? 'side' : type === 'flick' && p.stars < 4 ? 'knock' : type; }
+
   _startSkill(p, type, side, to) {
+    type = this.skillType(p, type);
     var K = SKILLS[type], b = this.ball, t = this.teams[p.team], opp = this.teams[1 - p.team], cf = Math.cos(p.face), sf = Math.sin(p.face), i, q;
     if (p.skill || p.skillCd > 0 || p.state !== 'run' || b.owner !== p || b.held) return false;
     p.charging = false; p.charge = 0; p.stun = 0; p.stamina = Math.max(0, p.stamina - K.cost);
@@ -1112,7 +1121,7 @@ class Match {
     if (this._beaten(q, c)) return;
     if (help) bonus += 0.1;
     var cosF = ((q.x - c.x) * Math.cos(c.face) + (q.y - c.y) * Math.sin(c.face)) / (dc || 1);
-    var ps = clamp(0.5 + (q.tackle - c.ctl) * 0.45 + bonus + def.diff.tk + (cosF > 0.3 ? 0.08 : cosF < -0.3 ? -0.18 : 0) + (c.sprinting ? 0.08 : 0) - (c.shield ? 0.2 : 0), 0.1, 0.88);
+    var ps = clamp(0.5 + (q.tackle - c.ctl) * 0.45 + bonus + def.diff.tk + (cosF > 0.3 ? 0.08 : cosF < -0.3 ? -0.18 : 0) + (c.sprinting ? 0.08 : 0) - (c.shield ? 0.2 : 0) - (c.phy - 0.75) * 0.12, 0.1, 0.88);
     q.tackleCd = help ? 0.45 : 0.8;
     if (this.rng() < ps) {
       def.stats.tackles++; c.stun = 0.45; c.kickCd = 0.3; this.ev('tackle', this._who(q, c));
@@ -1588,7 +1597,8 @@ class Match {
   /* A keeper cannot wait for a penalty: he goes one way as it is struck, or stays. The player in goal chooses with the stick. */
   _penDive(pen, yc, T) {
     var gk = pen.gk, t = this.teams[gk.team], inp = this.input, central = Math.abs(yc) < 0.9, way = yc >= 0 ? 1 : -1, side;
-    if (t.isHuman && Math.abs(inp.mx) > 0.3) side = -pen.g * (inp.mx > 0 ? 1 : -1);
+    var chosen = t.isHuman && Math.abs(inp.mx) > 0.3;      // the player in goal has picked a side: he gets the full dive he asked for
+    if (chosen) side = -pen.g * (inp.mx > 0 ? 1 : -1);
     else if (t.isHuman && !this.assist) side = 0;
     else if (this.rng() < 0.12) side = 0;
     else if (central) side = this.rng() < 0.5 ? 1 : -1;
@@ -1596,7 +1606,7 @@ class Match {
     gk.saveMode = false;
     if (!side) { gk.rootT = this.time + T + 0.05; return; }
     var spd = 5.0 + 1.6 * gk.gk, n = Math.max(8, Math.round(T * 60)), dy;
-    if (central) dy = side * (this.rng() < 0.35 ? 0.5 : 1.5);      // now and then a trailing leg keeps out one down the middle
+    if (central) dy = side * (!chosen && this.rng() < 0.35 ? 0.5 : 1.5);      // now and then a trailing leg keeps out one down the middle
     else dy = side === way ? side * Math.max(Math.abs(yc), 1.1) : side * 1.7;
     gk.state = 'dive'; gk.stateT = Math.max(0.5, T + 0.3); gk.diveDir = side; gk.vx = 0;
     gk.vy = clamp((dy - gk.y) * 4.2 / (1 - Math.pow(0.93, n)), -spd, spd);      // a dive slows as it goes: this is the push that covers dy by the time the ball arrives

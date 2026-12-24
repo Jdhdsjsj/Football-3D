@@ -20,12 +20,13 @@ test('teams in older saves keep their place in the list', () => {
   TEAMS.forEach((t, i) => assert.equal(t.index, i));
 });
 
-test('club strength steps down in the order of the UEFA coefficient table', () => {
+test('the clubs are listed in the order of the UEFA coefficient table, and each is as strong as its players make it', () => {
   const order = ['Bayern München', 'Arsenal', 'Real Madrid', 'Paris Saint-Germain', 'Inter', 'Barcelona', 'Manchester City', 'Liverpool', 'Borussia Dortmund',
     'Atlético Madrid', 'Chelsea', 'Manchester United', 'Fenerbahçe', 'Milan', 'Juventus', 'Galatasaray', 'Beşiktaş', 'Trabzonspor'];
   assert.deepEqual(pool('real').map(t => t.name), order);
   const o = pool('real').map(overall);
-  for (let i = 1; i < o.length; i++) assert.ok(o[i] <= o[i - 1], order[i] + ' is stronger than ' + order[i - 1]);
+  for (let i = 0; i < o.length; i++) assert.ok(o[i] >= 70 && o[i] <= 92, order[i] + ' ' + o[i]);
+  const by = n => o[order.indexOf(n)]; assert.ok(by('Paris Saint-Germain') > by('Trabzonspor') + 5 && by('Real Madrid') > by('Beşiktaş') + 5, 'the strongest squads rate well above the weakest');
 });
 
 test('no pairing leaves the two sides hard to tell apart', () => {
