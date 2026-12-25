@@ -14,6 +14,7 @@ function rgb(h) {      // '#rrggbb' or '#rgb' to three numbers from 0 to 1; anyt
   return (cols[h] = c);
 }
 var DIMS = 'const float HX=' + f3(HX) + ',HY=' + f3(HY) + ',BOXX=' + f3(C.BOX_X) + ',BOXY=' + f3(C.BOX_HY) + ',SIXX=' + f3(C.SIX_X) + ',SIXY=' + f3(GH + 5.5) + ',PEN=' + f3(C.PEN) + ',CIR=' + f3(C.CIRCLE) + ';\n';
+var SEATW = 0.64, ROWS1 = 11, ROWS2 = 12, WAIST = 0.9, HEADROOM = 1.18;      // in the stands a place is 64 cm wide; eleven rows below and twelve above; a person is drawn from the waist up, with room over his head to jump into
 var FIG = 1.12, BALL_R = 0.125;      // figures are drawn a little larger than life, as the classic picture draws them, so they read from the stand
 var SHADOW_LIGHTS = [[-(HX + 16), HY + 22, 60], [HX + 16, HY + 22, 60], [-(HX + 16), -(HY + 22), 60], [HX + 16, -(HY + 22), 60]];
 
@@ -120,19 +121,36 @@ var FS_MESH = '#version 300 es\nprecision highp float;\n' + [
 /* Flat things: stands, walls, boards, nets and lamps. uMode: 0 plain colour, 1 the crowd, 2 a lit board, 3 a see-through picture, 4 a colour that glows, 5 a picture with holes in it. */
 var VS_STATIC = '#version 300 es\nlayout(location=0) in vec3 aP; layout(location=1) in vec2 aUV; layout(location=2) in vec3 aC; uniform mat4 uVP; out vec2 vUV; out vec3 vC; void main(){ vUV = aUV; vC = aC; gl_Position = uVP * vec4(aP, 1.); }';
 var FS_STATIC = '#version 300 es\nprecision highp float;\n' + [
-  'in vec2 vUV; in vec3 vC; out vec4 o; uniform sampler2D uTex; uniform int uMode; uniform float uT, uJump, uRoar, uAlpha;',
+  'in vec2 vUV; in vec3 vC; out vec4 o; uniform sampler2D uTex; uniform int uMode, uPat; uniform float uT, uBeat, uSing, uCheer, uSad, uTifo, uRoar, uAlpha; uniform vec3 uColA, uColB;',
+  'const float FAN_N=' + f3(Base.FAN.N) + ',FAN_P=' + f3(Base.FAN.POSES) + ',FAN_TW=' + f3(Base.FAN.N * Base.FAN.W) + ',FAN_TH=' + f3(Base.FAN.POSES * Base.FAN.H) + ',SEATW=' + f3(SEATW) + ';',
   'float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }',
   'void main(){',
   '  if (uMode == 0) { o = vec4(vC, 1.); return; }',
   '  if (uMode == 4) { o = vec4(vC, uAlpha); return; }',
   '  vec2 uv = vUV;',
-  '  if (uMode == 1) {',      // fans: each seat hops on its own beat when its end sings, and now and then a camera flashes
-  '    float seat = floor(uv.x * 102.4), hop = max(0., sin(uT * 9.4 + hash(vec2(seat, 3.)) * 6.2832));',
-  '    uv.y += uJump * hop * 0.014;',
-  '    vec3 t = texture(uTex, uv).rgb * vC * 1.5;',
-  '    vec2 cu = vUV * vec2(204.8, 36.), cf = fract(cu) - 0.5;',
-  '    float fl = step(0.99992 - uRoar * 0.0006, hash(floor(cu) + floor(uT * 13.))) * exp(-dot(cf, cf) * 16.);',
-  '    o = vec4(t + fl * 2.4, 1.); return;',
+  '  if (uMode == 1) {',      // the people, one upright strip to a row: uv.x counts places along it, uv.y is 0 at the waist and 1 at the top of a person's cell (the strip has headroom above that for jumping)
+  '    float row = floor(vC.r * 64. + 0.5), seat = floor(uv.x), fx = uv.x - seat, along = (uv.x - mod(row, 2.) * 0.5) * SEATW;',
+  '    if (abs(mod(along + 6.5, 13.) - 6.5) < 0.6) discard;',      // the stairways, and the strip that keeps the two ends apart
+  '    float h1 = hash(vec2(seat, row)), h2 = hash(vec2(seat * 1.31 + 17.3, row * 1.7 + 5.2));',
+  '    if (h1 < 0.035) discard;',      // an empty place
+  '    float ph = h1 * 6.2832, pose = 0., hop = 0.;',
+  '    bool card = uTifo > 0.12 + h1 * 0.75;',
+  '    if (card) pose = 2.;',
+  '    else if (uCheer > 0.12 && h2 > 0.1) { pose = h1 > 0.7 ? 2. : 1.; hop = uCheer * (0.05 + 0.1 * max(0., sin(uT * 10.5 + ph))); }',      // their side has scored: arms up, and up and down they go
+  '    else if (uSing * (0.7 + h2 * 0.5) > 0.22) { float b = sin(uBeat * 3.14159 + ph * 0.3); pose = h1 > 0.84 ? 3. : (b > 0.15 ? (h2 > 0.5 ? 2. : 1.) : 0.); hop = uSing * 0.09 * max(0., b); }',      // singing: clapping and bouncing nearly together, some with their scarves held up
+  '    else if (uSad > 0.25 && h2 > 0.55) pose = 4.;',      // the other end has scored
+  '    vec2 c = vec2(fx, uv.y - hop);',
+  '    if (c.y < 0.004 || c.y > 0.996) discard;',
+  '    if (card && c.x > 0.05 && c.x < 0.95 && c.y > 0.42 && c.y < 0.985) {',      // a coloured card held up before kick-off: together they make the club's pattern across the whole end
+  '      float sx = seat + 1000., k = uPat == 1 ? mod(floor(sx / 5.), 2.) : uPat == 2 ? mod(floor(row / 2.), 2.) : uPat == 3 ? mod(floor(sx / 22.), 2.) : uPat == 4 ? mod(floor((sx + row * 2.) / 9.), 2.) : step(0.5, 1. - abs(mod(floor(row / 3.), 4.) - 1.));',
+  '      o = vec4(mix(uColA, uColB, k) * (0.84 + 0.16 * hash(vec2(seat, row + 9.))) * vC.g * 1.08, 1.); return;',
+  '    }',
+  '    vec2 grid = vec2(FAN_N, FAN_P), tuv = (vec2(floor(h2 * FAN_N), pose) + vec2(clamp(c.x, 0.012, 0.988), 1. - c.y)) / grid, dx = dFdx(uv) / grid, dy = dFdy(uv) / grid, tx = vec2(FAN_TW, FAN_TH);',
+  '    vec4 t = textureGrad(uTex, tuv, dx, dy);',
+  '    float lod = 0.5 * log2(max(dot(dx * tx, dx * tx), dot(dy * tx, dy * tx)) + 1e-8);',
+  '    if (t.a < mix(0.5, 0.3, clamp((lod - 1.5) / 2.5, 0., 1.))) discard;',      // far away a person is a few dots: let more of him through, so that a row does not flicker in and out
+  '    float fl = step(0.99986 - uRoar * 0.0011, hash(vec2(seat, row) + floor(uT * 13.))) * step(0.5, c.y) * step(c.y, 0.75);',      // now and then a camera flashes
+  '    o = vec4(t.rgb / max(t.a, 0.35) * vC.g * (0.84 + 0.22 * h1) + fl * 2.2, 1.); return;',
   '  }',
   '  if (uMode == 2) { uv.x += uT * 0.006; o = vec4(texture(uTex, uv).rgb * 1.3, 1.); return; }',
   '  vec4 t4 = texture(uTex, uv);',
@@ -163,21 +181,36 @@ function capsule(N) {
    Each stand is two banked tiers of crowd with a wall between them, a back wall and a roof with lamps under its edge. */
 var TIER = { f1: 8, b1: 17, f2: 17.5, b2: 27, z0: 1.3, z1: 7.2, z2: 9.9, z3: 16.9, roof0: 22.6, roof1: 25 };      // metres out from the touchline, and up
 function stadium() {
-  var B = {}, order = ['flat', 'crowd0', 'crowd1', 'board', 'lamp', 'net'], glow = [], T = TIER;
+  var B = {}, order = ['flat', 'fans0', 'fans1', 'board', 'lamp', 'net'], glow = [], T = TIER;
   var quad = function (name, a, b, c, d, u0, v0, u1, v1, col) {      // a b c d go round; a is (u0, v0), b (u1, v0), c (u1, v1), d (u0, v1)
     var L = B[name] || (B[name] = []), P = [[a, u0, v0], [b, u1, v0], [c, u1, v1], [a, u0, v0], [c, u1, v1], [d, u0, v1]];
     for (var i = 0; i < 6; i++) L.push(P[i][0][0], P[i][0][1], P[i][0][2], P[i][1], P[i][2], col[0], col[1], col[2]);
   };
-  var DARK = [0.035, 0.05, 0.1], WALL = [0.045, 0.065, 0.13], ROOF = [0.05, 0.07, 0.14], STEP = [0.06, 0.075, 0.13], AMBER = [0.62, 0.46, 0.14], LAMP = [0.96, 0.97, 1], SEAT = 0.55 * 102.4;
+  var DARK = [0.035, 0.05, 0.1], WALL = [0.045, 0.065, 0.13], ROOF = [0.05, 0.07, 0.14], STEP = [0.06, 0.075, 0.13], AMBER = [0.62, 0.46, 0.14], LAMP = [0.96, 0.97, 1], BANK = [0.03, 0.042, 0.09], RAIL = [0.36, 0.4, 0.52];
   var bank = function (x, y, z, s) { glow.push([x, y, z, s]); };
   /* One stand. at(u, out, z) turns "u metres along it, out metres back from the pitch, z up" into the world; u runs from u0 to u1.
      tex(u) says which end's fans sit there. */
   var stand = function (at, u0, u1, halves, lamps, roofed) {
     var k, a, b, e = 0.03;
+    /* The people of one tier: an upright strip for every row, standing on the bank. Each strip carries its row's number and how
+       well lit it is; the shader puts a person in every place along it. Odd rows stand half a place along, as seats do. */
+    var rows = function (h, f, b, za, zb, n, lit, first) {
+      var name = h[2] === 'crowd0' ? 'fans0' : 'fans1', d = (b - f) / n, rise = (zb - za) / n, r;
+      for (r = 0; r < n; r++) {
+        var out = f + (r + 0.5) * d, z = za + (r + 0.5) * rise + WAIST, st = (r % 2) * 0.5, top = z + HEADROOM * 1.28;
+        quad(name, at(h[0], out, z), at(h[1], out, z), at(h[1], out, top), at(h[0], out, top), h[0] / SEATW + st, 0, h[1] / SEATW + st, HEADROOM, [(first + r) / 64, lit * (1 - 0.34 * r / n), 0]);
+      }
+    };
     halves.forEach(function (h) {
-      quad(h[2], at(h[0], T.f1, T.z0), at(h[1], T.f1, T.z0), at(h[1], T.b1, T.z1), at(h[0], T.b1, T.z1), h[0] / SEAT, 1, h[1] / SEAT, 0.5, [1, 1, 1]);
-      quad(h[2], at(h[0], T.f2, T.z2), at(h[1], T.f2, T.z2), at(h[1], T.b2, T.z3), at(h[0], T.b2, T.z3), h[0] / SEAT + 0.37, 0.5, h[1] / SEAT + 0.37, 0, [0.8, 0.82, 0.88]);
+      quad('flat', at(h[0], T.f1, T.z0), at(h[1], T.f1, T.z0), at(h[1], T.b1, T.z1), at(h[0], T.b1, T.z1), 0, 0, 1, 1, BANK);
+      quad('flat', at(h[0], T.f2, T.z2), at(h[1], T.f2, T.z2), at(h[1], T.b2, T.z3), at(h[0], T.b2, T.z3), 0, 0, 1, 1, BANK);
+      rows(h, T.f1, T.b1, T.z0, T.z1, ROWS1, 1, 0); rows(h, T.f2, T.b2, T.z2, T.z3, ROWS2, 0.8, 32);
     });
+    // a wall in front of each tier's first row, with a rail along the top: nobody's legs show
+    quad('flat', at(u0, T.f1 + e, T.z0), at(u1, T.f1 + e, T.z0), at(u1, T.f1 + e, T.z0 + 1.12), at(u0, T.f1 + e, T.z0 + 1.12), 0, 0, 1, 1, WALL);
+    quad('lamp', at(u0, T.f1, T.z0 + 1.12), at(u1, T.f1, T.z0 + 1.12), at(u1, T.f1, T.z0 + 1.19), at(u0, T.f1, T.z0 + 1.19), 0, 0, 1, 1, RAIL);
+    quad('flat', at(u0, T.f2 + e, T.z2), at(u1, T.f2 + e, T.z2), at(u1, T.f2 + e, T.z2 + 1.12), at(u0, T.f2 + e, T.z2 + 1.12), 0, 0, 1, 1, WALL);
+    quad('lamp', at(u0, T.f2, T.z2 + 1.12), at(u1, T.f2, T.z2 + 1.12), at(u1, T.f2, T.z2 + 1.19), at(u0, T.f2, T.z2 + 1.19), 0, 0, 1, 1, RAIL);
     for (k = Math.ceil(u0 / 13) * 13; k <= u1; k += 13) {      // stairways up through the seats
       if (Math.abs(k) < 1 && halves.length > 1) continue;
       quad('flat', at(k - 0.45, T.f1, T.z0 + 0.05), at(k + 0.45, T.f1, T.z0 + 0.05), at(k + 0.45, T.b1, T.z1 + 0.05), at(k - 0.45, T.b1, T.z1 + 0.05), 0, 0, 1, 1, STEP);
@@ -216,6 +249,16 @@ function stadium() {
   // boards along the far touchline (lit) and the near one (seen from behind)
   quad('board', [-(HX + 4), HY + 4.6, 0], [HX + 4, HY + 4.6, 0], [HX + 4, HY + 4.6, 0.95], [-(HX + 4), HY + 4.6, 0.95], 0, 1, 2.8, 0, [1, 1, 1]);
   quad('flat', [-(HX + 4), -(HY + 4.6), 0], [HX + 4, -(HY + 4.6), 0], [HX + 4, -(HY + 4.6), 0.95], [-(HX + 4), -(HY + 4.6), 0.95], 0, 0, 1, 1, [0.03, 0.04, 0.08]);
+  // the two benches on the far touchline, each under a shelter: a back, a roof that leans out over the seats, two ends, and the seat itself
+  [-1, 1].forEach(function (sg) {
+    var x0 = sg * 13 - 4.7, x1 = sg * 13 + 4.7, yb = HY + 4.32, yf = HY + 2.95, GLASS = [0.085, 0.11, 0.19], TOP = [0.12, 0.15, 0.25], SEATC = [0.17, 0.21, 0.34];
+    quad('flat', [x0, yb, 0], [x1, yb, 0], [x1, yb, 2.15], [x0, yb, 2.15], 0, 0, 1, 1, GLASS);
+    quad('flat', [x0, yb, 2.15], [x1, yb, 2.15], [x1, yf, 2.32], [x0, yf, 2.32], 0, 0, 1, 1, TOP);
+    quad('lamp', [x0, yf, 2.32], [x1, yf, 2.32], [x1, yf, 2.39], [x0, yf, 2.39], 0, 0, 1, 1, [0.7, 0.75, 0.86]);
+    [x0, x1].forEach(function (x) { quad('flat', [x, yf + 0.35, 0], [x, yb, 0], [x, yb, 2.15], [x, yf + 0.35, 2.28], 0, 0, 1, 1, GLASS); });
+    quad('flat', [x0 + 0.25, HY + 3.5, 0.5], [x1 - 0.25, HY + 3.5, 0.5], [x1 - 0.25, HY + 4.1, 0.5], [x0 + 0.25, HY + 4.1, 0.5], 0, 0, 1, 1, SEATC);
+    quad('flat', [x0 + 0.25, HY + 3.5, 0], [x1 - 0.25, HY + 3.5, 0], [x1 - 0.25, HY + 3.5, 0.5], [x0 + 0.25, HY + 3.5, 0.5], 0, 0, 1, 1, [0.1, 0.125, 0.21]);
+  });
   // corner flags, and a floodlight mast with its lamps in each corner
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
     var x = c[0] * HX, y = c[1] * HY; quad('lamp', [x, y, 1.5], [x - c[0] * 0.42, y - c[1] * 0.1, 1.34], [x, y, 1.16], [x, y, 1.16], 0, 0, 1, 1, [1, 0.745, 0.23]);
@@ -228,7 +271,7 @@ function stadium() {
   return { data: new Float32Array(data), batches: batches, glow: glow };
 }
 var CLOTH_N = 24;      // strips a banner is cut into, so that it can ripple
-var MAXI = 900;      // limbs, posts, poles and flags drawn in one go
+var MAXI = 2200;      // limbs, posts, poles and flags drawn in one go: the players and officials, and the people round the pitch
 /* Where fans wave flags: the classic picture's places in the far stand, and some more behind each goal. base is the foot of the pole,
    along the way the stand runs. */
 function flagSpots(far) {
@@ -247,7 +290,7 @@ class Renderer3D extends Base {
     var self = this; glCanvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); self.lost = true; });
     glCanvas.addEventListener('webglcontextrestored', function () { try { self._init(); self.fresh = true; self.lost = false; } catch (e) {} });      // everything on the card is gone: make it again
     this.shotKind = ''; this.eye = [0, -(HY + 36), 26]; this.tgt = [0, -7, 0]; this.fov = 0.53; this.vp = null; this.ballQ = [0, 0, 0, 1]; this.fresh = true; this.frames = 0; this.frameMs = 0; this.close = 0; this.star = null; this.spy = null; this.clothOn = [false, false]; this.grow = 1; this.growX = 0; this.growY = 0; this.ballR = BALL_R;
-    this.idata = new Float32Array(MAXI * 20); this.icount = 0; this.spots = flagSpots(this.flags);
+    this.idata = new Float32Array(MAXI * 20); this.icount = 0; this.liteFrom = 0; this.spots = flagSpots(this.flags); this.cast = G.cast(); this.sideKits = null; this.sideSeen = 0;
     this._init(); this.resize();
   }
 
@@ -263,6 +306,11 @@ class Renderer3D extends Base {
     buf(gl.ARRAY_BUFFER, cap.v); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
     buf(gl.ELEMENT_ARRAY_BUFFER, cap.ix); this.capN = cap.ix.length;
     this.ibuf = buf(gl.ARRAY_BUFFER, this.idata, gl.DYNAMIC_DRAW);
+    for (i = 0; i < 5; i++) { gl.enableVertexAttribArray(1 + i); gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, 80, i * 16); gl.vertexAttribDivisor(1 + i, 1); }
+    // the same limb from fewer corners, for the people round the pitch: they are small in the picture and there are many of them
+    var lo = capsule(6); this.vaoLite = gl.createVertexArray(); gl.bindVertexArray(this.vaoLite);
+    buf(gl.ARRAY_BUFFER, lo.v); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+    buf(gl.ELEMENT_ARRAY_BUFFER, lo.ix); this.capLoN = lo.ix.length; gl.bindBuffer(gl.ARRAY_BUFFER, this.ibuf);
     for (i = 0; i < 5; i++) { gl.enableVertexAttribArray(1 + i); gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, 80, i * 16); gl.vertexAttribDivisor(1 + i, 1); }
     // the stadium
     var stat = function (data) { var v = gl.createVertexArray(); gl.bindVertexArray(v); var b = buf(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 32, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 32, 20); return { vao: v, buf: b }; };
@@ -290,7 +338,7 @@ class Renderer3D extends Base {
   /* Pictures made by the classic renderer are reused here: the crowd, the boards and the banners. The numbers are new. */
   _pictures(m) {
     var gl = this.gl, i, k;
-    this._tex('crowd0', this.crowds[0]); this._tex('crowd1', this.crowds[1]); this._tex('board', this.board);
+    this._tex('fans0', this.fans[0]); this._tex('fans1', this.fans[1]); this._tex('board', this.board);
     // the back of every shirt: the name over the number. Drawn white with a black edge; the shader turns that into ink and its border
     var CW = 128, CH = 160, nc = document.createElement('canvas'), g = nc.getContext('2d'), SP = Base.SPONSORS || [], all = root.Teams ? root.Teams.TEAMS : [], t, word;
     nc.width = 11 * CW; nc.height = 2 * CH; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -306,6 +354,14 @@ class Renderer3D extends Base {
       if (root.Crests && data) root.Crests.draw(g, data, t * 512 + 256 + 146, 26, 66);
     }
     this._tex('front', fc);
+    /* What the people round the pitch wear: each side's substitutes a bib that neither team's shirt can be taken for, the coaches
+       dark suits, stewards bright jackets with a silver band, photographers grey, the ball crew purple. */
+    var kk = this.kits, BIBS = ['#c8f03c', '#ff8a3c', '#58c8ff', '#ff6fb5'], far = function (a, b) { var d = 0, j; for (j = 1; j < 6; j += 2) { var x = parseInt(a.substr(j, 2), 16) - parseInt(b.substr(j, 2), 16); d += x * x; } return Math.sqrt(d); };
+    var bibFor = function (not) { for (var j = 0; j < BIBS.length; j++) if (BIBS[j] !== not && far(BIBS[j], kk[0].shirt) > 120 && far(BIBS[j], kk[1].shirt) > 120) return BIBS[j]; return BIBS[0] === not ? BIBS[1] : BIBS[0]; };
+    var b0 = bibFor(''), b1 = bibFor(b0), plain = function (shirt, legs, more) { var o = { shirt: shirt, trim: shirt, shorts: legs, socks: legs, pattern: 'plain', sleeve: shirt }; for (var key in more || {}) o[key] = more[key]; return o; };
+    this.sideKits = { bib0: plain(b0, kk[0].shorts, { socks: kk[0].socks, sleeve: kk[0].sleeve || kk[0].shirt }), bib1: plain(b1, kk[1].shorts, { socks: kk[1].socks, sleeve: kk[1].sleeve || kk[1].shirt }),
+      coach0: plain('#1b2030', '#1b2030', { long: true }), coach1: plain('#3a3f4c', '#22252e', { long: true }), ref: plain((kk[2] || kk[0]).shirt, (kk[2] || kk[0]).shorts, { socks: (kk[2] || kk[0]).socks }),
+      press: plain('#8d96ab', '#23283a', { long: true }), steward: plain('#e6f52a', '#14161d', { long: true, trim: '#c3c9d2', pattern: 'hoops' }), crew: plain('#7b5cff', '#14161d', { socks: '#f1f3f8' }) };
     this.clothOn = [false, false];      // a banner for each end's cheer hangs on the far stand, on the wall between the tiers
     for (k = 0; k < 2; k++) { var cv = this.banners && this.banners[k]; if (cv) { this._tex('cloth' + k, cv); this.clothOn[k] = cv.width / cv.height; } }
     this.fresh = false;
@@ -427,21 +483,39 @@ class Renderer3D extends Base {
         this._inst(a0, a1, h * 0.25, h * 0.25, [0, 0, 1], 0.08, k === f.c ? kit.shirt : kit.trim, 10, kit.shirt, -1);
       }
     }
+    /* The people round the pitch, each from a dozen simple limbs: only those in the picture are worked out. They come last, and
+       are drawn from a lighter shape than the players. */
+    this.liteFrom = this.icount; this.sideSeen = 0;
+    if (this.sideKits && this.vp) {
+      var cast = G.sideline(this.cast, this.t, { goal: m.state === 'goal' && m.party ? m.party.team : -1, t: m.stateT || 0 }), W = this.W, H = this.H;
+      for (i = 0; i < cast.length; i++) {
+        var fg = cast[i], sp = fg.p, on = this.at(sp.x, sp.y, 1);
+        if (!(on[2] > 0) || on[0] < -90 || on[0] > W + 90 || on[1] < -140 || on[1] > H + 90) continue;
+        L = G.partsLite(G.skeleton(sp, false), sp, this.sideKits[fg.kit]); this.grow = FIG * fg.c.scale; this.growX = sp.x; this.growY = sp.y; this.sideSeen++;
+        for (k = 0; k < L.length; k++) { q = L[k]; this._inst(q.a, q.b, q.r0, q.r1, q.ref, q.flat, q.col, q.pattern, q.col2, q.pattern === 6 ? q.split : q.num); }
+      }
+      this.grow = 1; this.growX = this.growY = 0;
+    }
   }
 
   _world(m, dt, o) {
     var gl = this.gl, pg = this.pg, vp = this.vp, i, bt, u, self = this;
-    if (this.fresh || !this.tex.crowd0) this._pictures(m);
+    if (this.fresh || !this.tex.fans0) this._pictures(m);
     this._fill(m, dt);
     gl.viewport(0, 0, this.W, this.H); gl.clearColor(0.016, 0.024, 0.055, 1); gl.clearStencil(0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST);
     // the stadium first, so that the grass, which costs the most to work out, is skipped wherever a stand covers it
     u = pg.stat.u; gl.useProgram(pg.stat.p); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform1f(u.uT, this.t); gl.uniform1f(u.uRoar, this.calm ? 0 : this.roar); gl.uniform1i(u.uTex, 0); gl.uniform1f(u.uAlpha, 1); gl.activeTexture(gl.TEXTURE0);
     gl.bindVertexArray(this.vaoStatic);
-    var MODE = { flat: 0, crowd0: 1, crowd1: 1, board: 2, lamp: 4, net: 3 }, draw = function (name) { for (var k = 0; k < self.batches.length; k++) { bt = self.batches[k]; if (bt.name === name && bt.count) { gl.uniform1i(u.uMode, MODE[name]); gl.drawArrays(gl.TRIANGLES, bt.first, bt.count); } } };
+    var MODE = { flat: 0, fans0: 1, fans1: 1, board: 2, lamp: 4, net: 3 }, draw = function (name) { for (var k = 0; k < self.batches.length; k++) { bt = self.batches[k]; if (bt.name === name && bt.count) { gl.uniform1i(u.uMode, MODE[name]); gl.drawArrays(gl.TRIANGLES, bt.first, bt.count); } } };
     draw('flat');
-    gl.bindTexture(gl.TEXTURE_2D, this.tex.crowd0); gl.uniform1f(u.uJump, this.calm ? 0 : this._jump(0)); draw('crowd0');
-    gl.bindTexture(gl.TEXTURE_2D, this.tex.crowd1); gl.uniform1f(u.uJump, this.calm ? 0 : this._jump(1)); draw('crowd1');
+    gl.uniform1f(u.uBeat, this.beat);
+    for (i = 0; i < 2; i++) {      // the people of each end: what they are doing depends on whether they are singing, celebrating or have just been scored against
+      var mood = this.mood(i), fk = this.fanKits[i], ca = rgb(fk.shirt), cb = rgb(fk.trim);
+      gl.bindTexture(gl.TEXTURE_2D, this.tex['fans' + i]); gl.uniform1f(u.uSing, mood.sing); gl.uniform1f(u.uCheer, mood.cheer); gl.uniform1f(u.uSad, mood.sad); gl.uniform1f(u.uTifo, mood.tifo);
+      gl.uniform3f(u.uColA, ca[0], ca[1], ca[2]); gl.uniform3f(u.uColB, cb[0], cb[1], cb[2]); gl.uniform1i(u.uPat, Math.max(0, ['plain', 'stripes', 'hoops', 'halves', 'sash'].indexOf(fk.pattern)));
+      draw('fans' + i);
+    }
     gl.bindTexture(gl.TEXTURE_2D, this.tex.board); draw('board'); draw('lamp');
     this._cloth(); gl.bindVertexArray(this.cloth.vao); gl.uniform1i(u.uMode, 5);
     for (i = 0; i < 2; i++) if (this.clothOn[i]) { gl.bindTexture(gl.TEXTURE_2D, this.tex['cloth' + i]); gl.drawArrays(gl.TRIANGLES, i * CLOTH_N * 6, CLOTH_N * 6); }
@@ -464,7 +538,12 @@ class Renderer3D extends Base {
       gl.drawElementsInstanced(gl.TRIANGLES, this.capN, gl.UNSIGNED_SHORT, 0, this.shadowN);
     }
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(u.uShadow, 0);
-    gl.drawElementsInstanced(gl.TRIANGLES, this.capN, gl.UNSIGNED_SHORT, 0, this.icount);
+    gl.drawElementsInstanced(gl.TRIANGLES, this.capN, gl.UNSIGNED_SHORT, 0, this.liteFrom);
+    if (this.icount > this.liteFrom) {      // the people round the pitch: the same instances from where the players' end, drawn with the lighter limb
+      gl.bindVertexArray(this.vaoLite); gl.bindBuffer(gl.ARRAY_BUFFER, this.ibuf);
+      for (i = 0; i < 5; i++) gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, 80, this.liteFrom * 80 + i * 16);
+      gl.drawElementsInstanced(gl.TRIANGLES, this.capLoN, gl.UNSIGNED_SHORT, 0, this.icount - this.liteFrom);
+    }
     // see-through things last: the nets, then the glare of the lamps
     u = pg.stat.u; gl.useProgram(pg.stat.p); gl.bindVertexArray(this.vaoStatic); gl.enable(gl.BLEND); gl.depthMask(false);
     gl.bindTexture(gl.TEXTURE_2D, this.tex.net); gl.uniform1f(u.uAlpha, 0.62); draw('net'); gl.uniform1f(u.uAlpha, 1);
@@ -493,6 +572,7 @@ class Renderer3D extends Base {
   draw(m, dt, o) {
     var ctx = this.ctx, W = this.W, H = this.H, t0 = performance.now(); o = o || {};
     this.t += dt; this.flash = Math.max(0, this.flash - dt * 1.6); this.shake = Math.max(0, this.shake - dt * 1.4); this.roar = Math.max(0, this.roar - dt * 0.28);
+    if (this.tifo > 0 && (m.state === 'play' || m.time > 1.5)) this.tifo = Math.max(0, this.tifo - dt / 3.2);      // the cards come down once the ball is rolling
     var bh = m.behind || null, ball = m.ball;
     if (!!bh !== !!this.bv) { this.cutNext = true; this.trail.length = 0; }
     this.bv = bh ? { x: bh.x, y: bh.y, ux: bh.ux, uy: bh.uy, rx: bh.uy, ry: -bh.ux } : null;

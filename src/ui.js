@@ -578,7 +578,7 @@ function banner(text, sub, dur, isHtml) {
 }
 function lower(tag, name, sub, dur) {
   $('lw-tag').textContent = tag; $('lw-name').textContent = name; $('lw-sub').textContent = sub;
-  $('lower').classList.add('on'); lowerT = dur || 3.8;
+  $('lower').classList.add('on'); lowerT = dur || 3.8; $('hud').style.setProperty('--lowh', $('lower').offsetHeight + 'px');
 }
 
 var KIND = { throwin: 'Throw-in', corner: 'Corner', goalkick: 'Goal kick', freekick: 'Free kick', penalty: 'Penalty' };

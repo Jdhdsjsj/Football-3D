@@ -745,6 +745,9 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
 #comm .label{font-size:10px;color:#4fd8ff}#comm p{margin:2px 0 0;font:600 15px/1.25 var(--body);color:#eef2ff}
 @media (max-width:620px){#comm{max-width:86vw}#comm p{font-size:13px}}
 body.touch #comm{bottom:auto;top:calc(clamp(10px,2vw,22px) + 112px)}
+/* a goal's name strip sits where the commentator's box does: while it is on, his box goes above it */
+#comm{transition:bottom .22s}@media (orientation:landscape){body:not(.touch) #comm{max-width:calc(50vw - clamp(60px,8.5vw,105px) - clamp(10px,2vw,26px) - 14px)}      /* and it stops short of the radar in the middle */
+body:not(.touch) #lower.on ~ #comm{bottom:calc(clamp(84px,15vh,128px) + var(--lowh,76px) + 8px)}}
 #lineups{position:absolute;left:50%;top:clamp(150px,26vh,200px);transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(620px,94vw);pointer-events:none}
 .lu{background:rgba(9,14,32,.9);border-top:3px solid var(--amber);padding:8px 12px 10px;min-width:0}.lu h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:800 18px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
 .lu h3 .crest{width:24px;height:24px;flex:none}.lu h3 em{margin-left:auto;font:700 11px var(--body);font-style:normal;color:var(--muted);letter-spacing:.08em}

@@ -213,3 +213,61 @@ test('one player only: the camera leans from the ball towards the man I play and
   }
   const usual = G.viewProj(G.tvShot(0, 0, 1, A), A); assert.ok(G.project(usual, 1280, 720, 40, 0, 1)[0] > 1280, 'which the usual picture would not manage');
 });
+
+/* ---------------------------------------------------------------- the people round the pitch who are not playing */
+const C3 = Sim.C, HX3 = C3.HX, HY3 = C3.HY;
+const kindsOf = cast => cast.reduce((o, c) => { o[c.kind] = (o[c.kind] || 0) + 1; return o; }, {});
+test('round the pitch: two benches of seven with a coach each, a fourth official, photographers behind the goals, stewards, a ball crew and men warming up', () => {
+  need(); const cast = G.cast();
+  assert.deepEqual(kindsOf(cast), { sub: 14, coach: 2, fourth: 1, photo: 16, steward: 16, crew: 6, warm: 4 });
+  assert.deepEqual(G.cast().map(c => [c.kind, c.x, c.y, c.face, c.look]), cast.map(c => [c.kind, c.x, c.y, c.face, c.look]), 'the same people in the same places every time');
+  for (const c of cast) {
+    assert.ok(Math.abs(c.x) > HX3 + 1.8 || Math.abs(c.y) > HY3 + 1.8, c.kind + ' stands on the pitch or on the line: ' + c.x + ', ' + c.y);
+    assert.ok(Math.abs(c.x) < HX3 + 9.4 && Math.abs(c.y) < HY3 + 7.9, c.kind + ' stands in a stand: ' + c.x + ', ' + c.y);
+    if (Math.abs(c.x) > HX3) assert.ok(Math.abs(c.y) > C3.GOAL_HALF + 3 || Math.abs(c.x) > HX3 + 8, c.kind + ' is behind the net: ' + c.y);
+    assert.ok(c.side === 0 || c.side === 1 || c.side === -1); assert.ok(Number.isInteger(c.look) && c.look >= 0);
+  }
+  for (const side of [0, 1]) {      // each bench is its own team's, in its own half of the far touchline: the home side's on the left
+    const subs = cast.filter(c => c.kind === 'sub' && c.side === side), coach = cast.find(c => c.kind === 'coach' && c.side === side), sign = side ? 1 : -1;
+    assert.equal(subs.length, 7); for (const s of subs) { assert.ok(s.x * sign > 8 && s.x * sign < 19, 'in the dugout: ' + s.x); assert.ok(s.y > HY3 + 3 && s.y < HY3 + 4.4); near(Math.sin(s.face), -1, 0.01, 'he faces the pitch'); }
+    assert.equal(new Set(subs.map(s => Math.round(s.x * 10))).size, 7, 'each on a seat of his own');
+    assert.ok(coach.y < subs[0].y - 1 && coach.y > HY3 + 2, 'the coach stands in front of his bench, clear of the assistant referee\'s line'); assert.ok(coach.x * sign > 8 && coach.x * sign < 19);
+  }
+  for (const s of cast.filter(c => c.kind === 'steward')) { const out = Math.abs(s.x) > HX3 + 5 ? [Math.sign(s.x), 0] : [0, Math.sign(s.y)]; assert.ok(Math.cos(s.face) * out[0] + Math.sin(s.face) * out[1] > 0.9, 'a steward watches the stand, not the match'); }
+  for (const p of cast.filter(c => c.kind === 'photo')) { assert.ok(Math.abs(p.x) > HX3 + 2.5, 'photographers sit behind the goal lines'); assert.ok(Math.cos(p.face) * -Math.sign(p.x) > 0.5, 'and point their cameras at the pitch'); }
+  const far = cast.filter(c => c.y > HY3 + 1.8 && Math.abs(c.x) <= HX3 + 1.8); for (const c of far) assert.ok(c.y >= HY3 + 2.2, 'the far assistant runs along ' + (HY3 + 1) + ': ' + c.kind + ' is in his way at ' + c.y);
+});
+
+test('what each of them is doing: sitting, kneeling with a camera, standing with folded arms; and a goal gets one bench on its feet', () => {
+  need(); const cast = G.cast(), quiet = G.sideline(cast, 12, { goal: -1 }), byKind = (l, k, side) => l.filter(f => f.c.kind === k && (side === undefined || f.c.side === side));
+  assert.equal(quiet.length, cast.length); for (const f of quiet) { assert.ok(f.p && typeof f.p.x === 'number' && typeof f.p.face === 'number' && typeof f.kit === 'string', f.c.kind); assert.equal(f.p.state, 'run'); }
+  assert.ok(byKind(quiet, 'sub').every(f => f.p.act === 'sit')); assert.ok(byKind(quiet, 'photo').every(f => f.p.act === 'snap')); assert.ok(byKind(quiet, 'steward').every(f => f.p.act === 'wait')); assert.ok(byKind(quiet, 'coach').every(f => f.p.act === 'fold' || f.p.act === null));
+  assert.deepEqual([...new Set(quiet.map(f => f.kit))].sort(), ['bib0', 'bib1', 'coach0', 'coach1', 'crew', 'press', 'ref', 'steward']);
+  const goal = G.sideline(cast, 12, { goal: 0, t: 1.2 });
+  assert.ok(byKind(goal, 'sub', 0).every(f => f.p.act === 'cheer'), 'the scorers\' bench is up'); assert.ok(byKind(goal, 'coach', 0).every(f => f.p.act === 'cheer')); assert.ok(byKind(goal, 'warm', 0).every(f => f.p.act === 'cheer'));
+  assert.ok(byKind(goal, 'sub', 1).every(f => f.p.act === 'sit'), 'the other bench stays where it is'); assert.ok(byKind(goal, 'coach', 1).every(f => f.p.act === 'sad')); assert.ok(byKind(goal, 'steward').every(f => f.p.act === 'wait'), 'a steward does not turn round');
+  // the men warming up jog up and down their own stretch of the touchline and never come on
+  const at = t => byKind(G.sideline(cast, t, { goal: -1 }), 'warm').map(f => [f.p.x, f.p.y, f.p.face, f.p.anim]);
+  const a = at(20), b = at(21); let moved = 0;
+  for (let i = 0; i < a.length; i++) { const d = Math.hypot(b[i][0] - a[i][0], b[i][1] - a[i][1]); assert.ok(d < 3.6, 'nobody sprints: ' + d); if (d > 1) moved++; assert.notEqual(a[i][3], b[i][3], 'his legs go round'); }
+  assert.ok(moved >= 3, 'they are on the move: ' + moved);
+  for (let t = 0; t < 120; t += 0.7) for (const w of at(t)) { assert.ok(Math.abs(w[1]) >= HY3 + 2.2 && Math.abs(w[1]) < HY3 + 4.3, 'in his lane: ' + w[1]); assert.ok(Math.abs(w[0]) > 19 && Math.abs(w[0]) < HX3 - 2, 'between the bench and the corner: ' + w[0]); }
+});
+
+test('a seated man is folded at the hips and knees, a photographer is down on his knees with his hands at his face', () => {
+  need(); const up = G.skeleton(man({}), false).j, sat = G.skeleton(man({ act: 'sit' }), false).j, snap = G.skeleton(man({ act: 'snap' }), false).j;
+  near(sat.pelvis[2], 0.52, 0.06, 'on a seat'); assert.ok(sat.head[2] < up.head[2] - 0.3, 'so his head is lower'); assert.ok(sat.kneeL[0] > sat.hipL[0] + 0.28 && Math.abs(sat.kneeL[2] - sat.hipL[2]) < 0.2, 'thighs out in front'); assert.ok(sat.footL[2] < 0.15 && sat.footR[2] < 0.15, 'feet on the ground');
+  near(len(sat.hipL, sat.kneeL), 0.44, 0.02); near(len(sat.kneeL, sat.footL), 0.42, 0.02); assert.ok(sat.handL[2] < sat.shL[2] - 0.3, 'hands on his knees');
+  assert.ok(snap.pelvis[2] < 0.6, 'down low'); assert.ok(Math.abs(snap.handL[2] - snap.head[2]) < 0.16 && snap.handL[0] > snap.head[0] + 0.05, 'hands up in front of his face'); assert.ok(len(snap.handL, snap.handR) < 0.3, 'and together');
+  const fold = G.skeleton(man({ act: 'fold' }), false).j; assert.ok(fold.handL[1] * fold.handR[1] < 0 && Math.abs(fold.handL[2] - fold.shL[2]) < 0.35 && fold.handL[0] > 0.1, 'folded arms cross in front of the chest');
+});
+
+test('a figure for the touchline is drawn from a dozen shapes, with long sleeves and trousers where his clothes are long', () => {
+  need(); const m0 = man({ act: 'fold' }), sk = G.skeleton(m0, false), suit = { shirt: '#1c2233', trim: '#1c2233', shorts: '#1c2233', socks: '#1c2233', pattern: 'plain', long: true }, bib = { shirt: '#c8f03c', trim: '#c8f03c', shorts: '#16284f', socks: '#f4cf1f', pattern: 'plain' };
+  const lite = G.partsLite(sk, m0, suit), full = G.parts(sk, m0, bib, -1);
+  assert.ok(lite.length <= 13 && lite.length >= 10, String(lite.length)); assert.ok(lite.length < full.length - 6);
+  for (const kind of ['torso', 'head', 'hair', 'thigh', 'shin', 'upper', 'fore']) assert.ok(lite.some(q => q.kind === kind), kind);
+  const skin = lite.find(q => q.kind === 'head').col; for (const q of lite.filter(q => ['thigh', 'shin', 'upper', 'fore'].includes(q.kind))) assert.ok(q.col2 !== skin && (q.split >= 1 || q.col !== skin), 'a man in a suit shows no bare arm or leg: ' + q.kind);
+  const short = G.partsLite(sk, m0, bib); assert.ok(short.some(q => q.kind === 'thigh' && q.col === skin && q.split < 1), 'in shorts the knees are bare'); assert.ok(short.every(q => q.num === -1), 'nobody on the touchline has a number');
+  const cam = G.partsLite(G.skeleton(man({ act: 'snap' }), false), Object.assign(man({ act: 'snap' }), { cam: true }), suit); assert.ok(cam.some(q => q.kind === 'camera'), 'a photographer has his camera');
+});

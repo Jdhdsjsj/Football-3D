@@ -745,6 +745,9 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
 #comm .label{font-size:10px;color:#4fd8ff}#comm p{margin:2px 0 0;font:600 15px/1.25 var(--body);color:#eef2ff}
 @media (max-width:620px){#comm{max-width:86vw}#comm p{font-size:13px}}
 body.touch #comm{bottom:auto;top:calc(clamp(10px,2vw,22px) + 112px)}
+/* a goal's name strip sits where the commentator's box does: while it is on, his box goes above it */
+#comm{transition:bottom .22s}@media (orientation:landscape){body:not(.touch) #comm{max-width:calc(50vw - clamp(60px,8.5vw,105px) - clamp(10px,2vw,26px) - 14px)}      /* and it stops short of the radar in the middle */
+body:not(.touch) #lower.on ~ #comm{bottom:calc(clamp(84px,15vh,128px) + var(--lowh,76px) + 8px)}}
 #lineups{position:absolute;left:50%;top:clamp(150px,26vh,200px);transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(620px,94vw);pointer-events:none}
 .lu{background:rgba(9,14,32,.9);border-top:3px solid var(--amber);padding:8px 12px 10px;min-width:0}.lu h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:800 18px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
 .lu h3 .crest{width:24px;height:24px;flex:none}.lu h3 em{margin-left:auto;font:700 11px var(--body);font-style:normal;color:var(--muted);letter-spacing:.08em}
@@ -5008,6 +5011,97 @@ var Labels = {
   }
 };
 
+/* ---------------------------------------------------------------- the people in the stands
+   Sixteen different supporters, each drawn in five poses, on one sheet: a cell is FAN.W by FAN.H pixels and shows one of them from
+   the waist up (0.64 m by 1.28 m, so a hundred pixels to the metre), with room above the head for arms and scarves.
+   Poses: 0 standing, 1 arms up, 2 clapping overhead, 3 a scarf held up, 4 hands on the head. Columns are people, rows are poses.
+   The 3D stands put one of these in every seat and move each on its own; the classic picture is painted from them. */
+var FAN = { W: 64, H: 128, N: 16, POSES: 5 }, JACKETS = ['#1d2440', '#2a2f3a', '#3a3f52', '#4b3b34', '#26402f', '#59607a', '#d9dde8', '#6a2f37'];
+/* Who each of the sixteen is: decided once from the dice, so that both ends have the same mix of people in their own colours. */
+function fanLooks(rng) {
+  var out = [], i;
+  for (i = 0; i < FAN.N; i++) {
+    var top = rng(), hair = rng(), child = i === 5 || i === 12;
+    out.push({ skin: SKIN[Math.floor(rng() * SKIN.length)], hair: HAIR[Math.floor(rng() * HAIR.length)], style: hair < 0.36 ? 'short' : hair < 0.5 ? 'bald' : hair < 0.7 ? 'long' : hair < 0.84 ? 'cap' : 'beanie',
+      top: top < 0.46 ? 'shirt' : top < 0.6 ? 'trim' : top < 0.86 ? 'jacket' : 'hoodie', jacket: JACKETS[Math.floor(rng() * JACKETS.length)], scarf: rng() < 0.4, sleeves: rng() < 0.55,
+      wide: (child ? 0.8 : 0.92 + rng() * 0.2), tall: child ? 17 : Math.round((rng() - 0.5) * 9) });
+  }
+  return out;
+}
+/* One supporter in one pose, in a cell whose top left corner is the origin. kit: his club's shirt, trim and pattern. */
+function drawFan(g, L, pose, kit) {
+  var cx = FAN.W / 2, sh = 74 + L.tall, sw = 21 * L.wide, ww = 17.5 * L.wide, hy = sh - 17 * (L.tall > 12 ? 0.9 : 1), hr = L.tall > 12 ? 8.4 : 9.6, EDGE = 'rgba(6,9,22,0.6)', s, k;
+  var shirt = kit.shirt, trim = kit.trim, team = L.top === 'shirt' || L.top === 'trim', body = L.top === 'shirt' ? shirt : L.top === 'trim' ? trim : L.top === 'jacket' ? L.jacket : '#8d93a6';
+  var sleeve = team && !L.sleeves ? null : (L.top === 'shirt' ? kit.sleeve || shirt : body);      // null: short sleeves, the arm is bare below them
+  var torso = function () { g.beginPath(); g.moveTo(cx - sw, sh + 5); g.quadraticCurveTo(cx - sw, sh - 3, cx - sw + 7, sh - 4); g.lineTo(cx + sw - 7, sh - 4); g.quadraticCurveTo(cx + sw, sh - 3, cx + sw, sh + 5); g.lineTo(cx + ww, FAN.H); g.lineTo(cx - ww, FAN.H); g.closePath(); };
+  /* an arm: shoulder, elbow, hand; the sleeve to the elbow (or all the way), then skin, then the hand */
+  var arm = function (side, ex, ey, hx, hy2) {
+    var x0 = cx + side * (sw - 3), y0 = sh + 2, X1 = cx + side * ex, X2 = cx + side * hx;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = EDGE; g.lineWidth = 10.5; g.beginPath(); g.moveTo(x0, y0); g.lineTo(X1, ey); g.lineTo(X2, hy2); g.stroke();
+    g.strokeStyle = sleeve || L.skin; g.lineWidth = 8; g.beginPath(); g.moveTo(x0, y0); g.lineTo(X1, ey); g.lineTo(X2, hy2); g.stroke();
+    if (!sleeve) { g.strokeStyle = body === shirt ? kit.sleeve || shirt : body; g.lineWidth = 8.6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (X1 - x0) * 0.62, y0 + (ey - y0) * 0.62); g.stroke(); }
+    g.fillStyle = EDGE; g.beginPath(); g.arc(X2, hy2, 5.6, 0, 6.2832); g.fill(); g.fillStyle = L.skin; g.beginPath(); g.arc(X2, hy2, 4.4, 0, 6.2832); g.fill();
+  };
+  var up = pose === 1 || pose === 2 || pose === 3;
+  var reach = Math.min(sw + 6, 25);
+  if (up) for (s = -1; s <= 1; s += 2) { if (pose === 1) arm(s, Math.min(sw + 5, 25), sh - 20, reach, sh - 47); else if (pose === 2) arm(s, sw + 2, sh - 24, 4.5, sh - 52); else arm(s, sw + 1, sh - 22, Math.min(sw + 3, 25), sh - 49); }      // raised arms go behind the head
+  if (pose === 4) for (s = -1; s <= 1; s += 2) arm(s, Math.min(sw + 8, 26), sh - 15, 7, hy - hr * 0.95);      // hands on his head: the arms pass behind it
+  if (L.style === 'long') { g.fillStyle = EDGE; g.beginPath(); g.ellipse(cx, hy + 6, hr + 4.2, hr + 10, 0, 0, 6.2832); g.fill(); g.fillStyle = L.hair; g.beginPath(); g.ellipse(cx, hy + 6, hr + 3, hr + 8.8, 0, 0, 6.2832); g.fill(); }      // long hair falls behind the shoulders
+  // the body
+  g.fillStyle = EDGE; g.save(); g.translate(0, 0); torso(); g.lineWidth = 3; g.strokeStyle = EDGE; g.stroke(); g.restore();
+  g.save(); torso(); g.clip(); g.fillStyle = body; g.fillRect(0, 0, FAN.W, FAN.H);
+  if (L.top === 'shirt') {      // the club's own shirt, as the game draws it for the players
+    g.fillStyle = trim;
+    if (kit.pattern === 'stripes') for (k = -3; k <= 3; k += 2) g.fillRect(cx + k * 6.2 - 3.1, 0, 6.2, FAN.H);
+    else if (kit.pattern === 'hoops') for (k = 0; k < 5; k += 2) g.fillRect(0, sh + 4 + k * 9, FAN.W, 9);
+    else if (kit.pattern === 'halves') g.fillRect(cx, 0, FAN.W, FAN.H);
+    else if (kit.pattern === 'sash') { g.beginPath(); g.moveTo(cx - sw - 2, sh - 4); g.lineTo(cx - sw + 13, sh - 4); g.lineTo(cx + ww + 3, FAN.H); g.lineTo(cx + ww - 14, FAN.H); g.closePath(); g.fill(); }
+    g.strokeStyle = trim; g.lineWidth = 2.4; g.beginPath(); g.arc(cx, sh - 6, 7.5, 0.25, Math.PI - 0.25); g.stroke();      // the collar
+  } else if (L.top === 'jacket') { g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(cx, sh - 4); g.lineTo(cx, FAN.H); g.stroke(); g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.moveTo(cx - 8, sh - 4); g.lineTo(cx, sh + 9); g.lineTo(cx + 8, sh - 4); g.closePath(); g.fill(); }
+  else if (L.top === 'hoodie') { g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(cx, sh - 2, 13, 7, 0, 0, 6.2832); g.fill(); g.fillRect(cx - 9, sh + 26, 18, 12); }
+  g.restore();
+  if (pose === 0) for (s = -1; s <= 1; s += 2) arm(s, sw + 1, sh + 24, sw - 1, sh + 45);      // arms by his sides
+  // neck and head
+  g.fillStyle = EDGE; g.fillRect(cx - 5.2, sh - 9, 10.4, 8); g.fillStyle = L.skin; g.fillRect(cx - 4, sh - 10, 8, 9);
+  g.fillStyle = EDGE; g.beginPath(); g.ellipse(cx, hy, hr + 1.3, hr * 1.14 + 1.3, 0, 0, 6.2832); g.fill();
+  g.fillStyle = L.skin; g.beginPath(); g.ellipse(cx, hy, hr, hr * 1.14, 0, 0, 6.2832); g.fill();
+  g.fillStyle = 'rgba(20,12,10,0.78)'; g.fillRect(cx - 4.6, hy - 0.5, 2.2, 2.4); g.fillRect(cx + 2.4, hy - 0.5, 2.2, 2.4);      // eyes
+  g.strokeStyle = 'rgba(60,20,20,0.7)'; g.lineWidth = 1.3; g.beginPath(); if (up) g.ellipse(cx, hy + 5.6, 2.6, 2.1, 0, 0, 6.2832); else if (pose === 4) g.arc(cx, hy + 7.6, 2.6, Math.PI * 1.15, Math.PI * 1.85); else { g.moveTo(cx - 2.6, hy + 5.4); g.lineTo(cx + 2.6, hy + 5.4); }
+  if (up) { g.fillStyle = 'rgba(60,20,20,0.75)'; g.fill(); } else g.stroke();      // singing, mouths are open
+  // hair or a hat
+  if (L.style === 'short' || L.style === 'long') { g.fillStyle = L.hair; g.beginPath(); g.ellipse(cx, hy - 2.2, hr + 0.6, hr * 1.02, 0, Math.PI * 1.02, Math.PI * 1.98); g.quadraticCurveTo(cx, hy - hr * 0.42, cx - hr - 0.6, hy - 2.2); g.fill(); }
+  else if (L.style === 'cap') { g.fillStyle = team ? trim : shirt; g.beginPath(); g.ellipse(cx, hy - 3.4, hr + 0.9, hr * 0.98, 0, Math.PI, Math.PI * 2); g.fill(); g.fillRect(cx - hr - 2.5, hy - 4.6, 2 * hr + 5, 2.6); g.fillStyle = team ? shirt : trim; g.fillRect(cx - 2, hy - hr - 3.6, 4, 3); }
+  else if (L.style === 'beanie') { g.fillStyle = shirt; g.beginPath(); g.ellipse(cx, hy - 3, hr + 1.2, hr * 1.12, 0, Math.PI, Math.PI * 2); g.fill(); g.fillStyle = trim; g.fillRect(cx - hr - 1.2, hy - 6.2, 2 * hr + 2.4, 3.4); g.beginPath(); g.arc(cx, hy - hr * 1.12 - 3.6, 3, 0, 6.2832); g.fill(); }
+  if (pose === 4) for (s = -1; s <= 1; s += 2) { g.fillStyle = EDGE; g.beginPath(); g.arc(cx + s * 6.5, hy - hr * 0.98, 5.4, 0, 6.2832); g.fill(); g.fillStyle = L.skin; g.beginPath(); g.arc(cx + s * 6.5, hy - hr * 0.98, 4.2, 0, 6.2832); g.fill(); }      // and the hands lie on top
+  // a scarf round the neck, in the club's two colours
+  if (L.scarf && pose !== 3) {
+    for (k = 0; k < 5; k++) { g.fillStyle = k % 2 ? trim : shirt; g.fillRect(cx - 10 + k * 4, sh - 7, 4, 5.4); }
+    for (k = 0; k < 5; k++) { g.fillStyle = k % 2 ? shirt : trim; g.fillRect(cx + 3.5, sh - 2 + k * 4.4, 5.6, 4.4); }
+    g.strokeStyle = EDGE; g.lineWidth = 0.9; g.strokeRect(cx - 10, sh - 7, 20, 5.4); g.strokeRect(cx + 3.5, sh - 2, 5.6, 22);
+  }
+  if (pose === 3) {      // the scarf held out over his head: it fills the width of his place, so that a row of them is one long band
+    var y0 = sh - 56, n = 8, w = FAN.W / n;
+    g.fillStyle = EDGE; g.fillRect(0, y0 - 1.2, FAN.W, 12.4);
+    for (k = 0; k < n; k++) { g.fillStyle = k % 2 ? trim : shirt; g.fillRect(k * w, y0, w, 10); }
+    g.fillStyle = 'rgba(255,255,255,0.16)'; g.fillRect(0, y0, FAN.W, 2.4);
+    for (s = -1; s <= 1; s += 2) { g.fillStyle = EDGE; g.beginPath(); g.arc(cx + s * Math.min(sw + 3, 25), sh - 50, 5.6, 0, 6.2832); g.fill(); g.fillStyle = L.skin; g.beginPath(); g.arc(cx + s * Math.min(sw + 3, 25), sh - 50, 4.4, 0, 6.2832); g.fill(); }
+  }
+  // the floodlights come from above: lighter at the top, darker towards the waist
+  g.save(); g.globalCompositeOperation = 'source-atop'; var sheen = g.createLinearGradient(0, 0, 0, FAN.H); sheen.addColorStop(0, 'rgba(255,255,255,0.10)'); sheen.addColorStop(0.5, 'rgba(255,255,255,0)'); sheen.addColorStop(1, 'rgba(0,0,12,0.34)'); g.fillStyle = sheen; g.fillRect(0, 0, FAN.W, FAN.H); g.restore();
+}
+/* The whole sheet for one club: who by column, what he is doing by row. doc: where to make the canvas (a page). */
+function fansSheet(kit, seed, doc) {
+  var cv = (doc || document).createElement('canvas'), g = cv.getContext('2d'), looks = fanLooks(S.makeRng(seed || 31)), v, p;
+  cv.width = FAN.W * FAN.N; cv.height = FAN.H * FAN.POSES;
+  for (p = 0; p < FAN.POSES; p++) for (v = 0; v < FAN.N; v++) {
+    g.save(); g.translate(v * FAN.W, p * FAN.H); g.beginPath(); g.rect(0, 0, FAN.W, FAN.H); g.clip();      // nobody reaches into his neighbour's cell
+    var one = (doc || document).createElement('canvas'), og = one.getContext('2d'); one.width = FAN.W; one.height = FAN.H; drawFan(og, looks[v], p, kit); g.drawImage(one, 0, 0);
+    g.restore();
+  }
+  return cv;
+}
+
 class Renderer {
   constructor(canvas, opt) {
     this.cv = canvas; this.ctx = canvas.getContext('2d', { alpha: !!(opt && opt.overlay) }); this.is3d = false;
@@ -5018,7 +5112,8 @@ class Renderer {
     this.board = document.createElement('canvas');
     this.vig = null;
     // each end has its own fans: 0 is the home end (left), 1 the away end (right)
-    this.crowds = [this._texCrowd(['#3b4468', '#56607f'], 77), this._texCrowd(['#3b4468', '#56607f'], 78)];
+    this.fanKits = [{ shirt: '#3b4468', trim: '#56607f', pattern: 'plain' }, { shirt: '#3b4468', trim: '#56607f', pattern: 'plain' }]; this.fans = [fansSheet(this.fanKits[0], 31), fansSheet(this.fanKits[1], 31)]; this.tifo = 0;
+    this.crowds = [this._texCrowd(this.fans[0], 77), this._texCrowd(this.fans[1], 78)];
     this.banners = [null, null]; this.words = null; this.sing = [0, 0]; this.beat = 0; this.roarSide = -1; this.flags = this._flagSpots();
     this._texBoard();
     this.resize();
@@ -5035,7 +5130,9 @@ class Renderer {
   /* words: what each end has written on its banner, already in capitals */
   setMatch(m, words) {
     var k = this.kits = root.Teams.kitsFor(m.teams[0].data, m.teams[1].data);
-    this.crowds = [this._texCrowd([k[0].shirt, k[0].trim], 77), this._texCrowd([k[1].shirt, k[1].trim], 78)];
+    this.fanKits = [m.teams[0].data.kit || k[0], m.teams[1].data.kit || k[1]];      // the people in the stands wear their club's own colours, whatever shirt the team has had to change into
+    this.fans = [fansSheet(this.fanKits[0], 31), fansSheet(this.fanKits[1], 31)]; this.tifo = 1;      // and the home end holds up its cards until the match is under way
+    this.crowds = [this._texCrowd(this.fans[0], 77), this._texCrowd(this.fans[1], 78)];
     this.words = words || null; this._texBanners();
     this.sing = [0, 0]; this.beat = 0; this.roarSide = -1;
     this.cutNext = true; this.flash = 0; this.shake = 0; this.roar = 0; this.tags = {}; this.pops = []; this.paper = []; this.trail = [];
@@ -5117,25 +5214,19 @@ class Renderer {
   goal(side) { this.flash = 1; this.shake = 1; this.roar = 1; this.roarSide = side === undefined ? -1 : side; }
 
   /* ---------------------------------------------------------------- textures */
-  _texCrowd(teamCols, seed) {
-    var cv = document.createElement('canvas'), w = cv.width = 1024, h = cv.height = 256, g = cv.getContext('2d');
-    var rng = S.makeRng(seed), base = ['#232b47', '#2c3556', '#1c2340', '#39436a', '#444e73', '#262d49', '#5a6384', '#303a5e'];
+  /* The classic picture's crowd: eighteen rows of supporters from one end's sheet, painted once. Each stands in front of the row
+     behind, so only heads and shoulders show further back; a few have their arms or their scarves up. It wraps from side to side. */
+  _texCrowd(sheet, seed) {
+    var K = 2, cv = document.createElement('canvas'), w = cv.width = 1024 * K, h = cv.height = 256 * K, g = cv.getContext('2d');
+    var rng = S.makeRng(seed), rows = 18, rh = h / rows, fw = 10 * K, fh = fw * 2, r, x;
     g.fillStyle = '#0b1022'; g.fillRect(0, 0, w, h);
-    var rows = 18, rh = h / rows;
-    for (var r = 0; r < rows; r++) {
-      var y = r * rh, bright = 0.55 + 0.45 * (r / rows);
-      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, y + rh - 2, w, 2);
-      for (var x = (r % 2) * 5; x < w; x += 10) {
-        if (rng() < 0.07) continue;
-        var k = rng(), col = k < 0.34 ? teamCols[0] : k < 0.56 ? teamCols[1] : base[Math.floor(rng() * base.length)];
-        var jx = x + (rng() - 0.5) * 2, jy = y + rng() * 2;
-        g.globalAlpha = bright * (k < 0.56 ? 0.8 : 1);
-        g.fillStyle = col; g.fillRect(jx, jy + 5, 7, rh - 5);
-        g.fillStyle = SKIN[Math.floor(rng() * SKIN.length)]; g.beginPath(); g.arc(jx + 3.5, jy + 3.6, 2.7, 0, 6.3); g.fill();
-        if (rng() < 0.1) { g.fillStyle = k < 0.5 ? teamCols[0] : teamCols[1]; g.fillRect(jx - 2, jy - 1, 11, 3); }
-      }
+    for (r = 0; r < rows; r++) for (x = (r % 2) * fw / 2 - fw; x < w; x += fw) {
+      if (rng() < 0.05) continue;
+      var v = Math.floor(rng() * FAN.N), k = rng(), pose = k < 0.07 ? 1 : k < 0.11 ? 3 : 0, y = (r + 1) * rh - fh * 0.8;
+      g.drawImage(sheet, v * FAN.W, pose * FAN.H, FAN.W, FAN.H, x, y, fw, fh);
+      if (x + fw > w) g.drawImage(sheet, v * FAN.W, pose * FAN.H, FAN.W, FAN.H, x - w, y, fw, fh);      // the man on the seam is on both sides of it
     }
-    g.globalAlpha = 1;
+    var veil = g.createLinearGradient(0, 0, 0, h); veil.addColorStop(0, 'rgba(6,9,22,0.5)'); veil.addColorStop(1, 'rgba(6,9,22,0)'); g.fillStyle = veil; g.fillRect(0, 0, w, h);      // the rows at the back are further from the lights
     return cv;
   }
 
@@ -5224,6 +5315,7 @@ class Renderer {
     var ctx = this.ctx, W = this.W, H = this.H; o = o || {};
     this.t += dt;
     this.flash = Math.max(0, this.flash - dt * 1.6); this.shake = Math.max(0, this.shake - dt * 1.4); this.roar = Math.max(0, this.roar - dt * 0.28);
+    if (this.tifo > 0 && (m.state === 'play' || m.time > 1.5)) this.tifo = Math.max(0, this.tifo - dt / 3.2);      // the cards come down once the ball is rolling
     var bh = m.behind || null;
     if (!!bh !== !!this.bv) { this.cutNext = true; this.trail.length = 0; }
     if (bh) { this._drawBehind(m, dt, o, bh); return; }
@@ -5248,21 +5340,29 @@ class Renderer {
     if (o.hud) this._hud(m, o);
   }
 
+  /* What the people of one end are doing: sing (0 to 1, how loudly they are singing), cheer (their side has just scored), sad (the
+     other side has), tifo (the cards the home end holds up before kick-off: 1 all up, 0 all down). Nothing moves for a player who
+     has asked for less motion. */
+  mood(side) {
+    if (this.calm) return { sing: 0, cheer: 0, sad: 0, tifo: 0 };
+    var mine = this.roarSide < 0 || this.roarSide === side;
+    return { sing: this.sing[side], cheer: mine ? this.roar : 0, sad: mine ? 0 : this.roar, tifo: side === 0 ? this.tifo : 0 };
+  }
   /* How hard one end is jumping, 0 to 1. */
   _jump(side) { return Math.min(1, this.sing[side] * 0.85 + (this.roarSide < 0 || this.roarSide === side ? this.roar : 0)); }
 
   /* One tier of seats: rows row0 .. row0 + rows of the crowd picture. When an end sings, its rows bounce with the drum. */
   _tier(y, z0, z1, bright, row0, rows) {
-    var ctx = this.ctx, s = this.ps(y), tileM = 64, tw = tileM * s, sh = 256 / 18;
+    var ctx = this.ctx, s = this.ps(y), tileM = 64, tw = tileM * s, TW = this.crowds[0].width, sh = this.crowds[0].height / 18;
     var top = this.py(y, z1), bot = this.py(y, z0), rh = (bot - top) / rows;
     if (bot < 0 || top > this.H) return;
     for (var xm = -128; xm < 128; xm += tileM) {
       var X = this.px(xm, y), side = xm < 0 ? 0 : 1, amp = this._jump(side) * rh * 0.6, tex = this.crowds[side];
       if (X > this.W || X + tw < 0) continue;
-      if (amp < 0.5) { ctx.drawImage(tex, 0, row0 * sh, 1024, rows * sh, X, top, tw + 1, bot - top); continue; }
+      if (amp < 0.5) { ctx.drawImage(tex, 0, row0 * sh, TW, rows * sh, X, top, tw + 1, bot - top); continue; }
       for (var r = 0; r < rows; r++) {
         var off = Math.abs(Math.sin(Math.PI * this.beat + r * 0.5)) * amp, take = Math.min(1.6, 18 - row0 - r);
-        ctx.drawImage(tex, 0, (row0 + r) * sh, 1024, take * sh, X, top + r * rh - off, tw + 1, take * rh);
+        ctx.drawImage(tex, 0, (row0 + r) * sh, TW, take * sh, X, top + r * rh - off, tw + 1, take * rh);
       }
     }
     if (bright < 1) { ctx.fillStyle = 'rgba(5,8,20,' + (1 - bright).toFixed(2) + ')'; ctx.fillRect(0, top - rh, this.W, bot - top + rh); }
@@ -5431,7 +5531,7 @@ class Renderer {
       var xa = this.px(X, ya), xb = this.px(X, yb), l = Math.min(xa, xb), w = Math.abs(xb - xa) + 0.8;
       if (l > this.W || l + w < 0) continue;
       var top = this.py(ym, 19) - 2, bot = this.py(ym, 1.2);
-      ctx.drawImage(this.crowds[e < 0 ? 0 : 1], (i * 30) % 1000, 0, 24, 256, l, top, w, bot - top);
+      var ct = this.crowds[e < 0 ? 0 : 1], ck = ct.width / 1024; ctx.drawImage(ct, ((i * 30) % 1000) * ck, 0, 24 * ck, ct.height, l, top, w, bot - top);
       ctx.fillStyle = 'rgba(5,8,20,0.28)'; ctx.fillRect(l, top, w, bot - top);
     }
     ctx.restore();
@@ -5830,7 +5930,7 @@ class Renderer {
       if (l > this.W || l + w < 0) continue;
       var um = (ua + ub) / 2, top = c.hz + (c.z - 21) * um, mid = c.hz + (c.z - 1.3) * um, bot = c.hz + c.z * um;
       ctx.fillStyle = '#0a0f22'; ctx.fillRect(l, top - 9 * um, w, 9 * um + 1);      // the roof
-      ctx.drawImage(tex, (i * 37) % 1000, 0, 24, 256, l, top, w, mid - top);
+      ctx.drawImage(tex, ((i * 37) % 1000) * tex.width / 1024, 0, 24 * tex.width / 1024, tex.height, l, top, w, mid - top);
       ctx.fillStyle = 'rgba(5,8,20,' + dark + ')'; ctx.fillRect(l, top, w, mid - top);
       ctx.fillStyle = 'rgba(255,190,59,0.5)'; ctx.fillRect(l, c.hz + (c.z - 10.6) * um, w, Math.max(1, 0.28 * um));      // light ribbon on the tier front
       ctx.fillStyle = '#0b1124'; ctx.fillRect(l, mid, w, bot - mid + 1);
@@ -6008,6 +6108,7 @@ class Renderer {
     var w = clamp(W * 0.17, 120 * dpr, 210 * dpr), h = w * 0.62, x0 = (W - w) / 2, y0 = H - h - 12 * dpr;
     if (H < 420 * dpr) { w *= 0.8; h *= 0.8; x0 = (W - w) / 2; y0 = H - h - 6 * dpr; }
     if (H > W) { x0 = W - w - 14 * dpr; y0 = 70 * dpr; }   // portrait: the stands leave room up top
+    this.radarBox = [x0 - 4 * dpr, y0 - 4 * dpr, w + 8 * dpr, h + 8 * dpr];      // where it is, for whatever must keep clear of it
     ctx.fillStyle = 'rgba(8,13,30,0.84)'; ctx.fillRect(x0 - 4 * dpr, y0 - 4 * dpr, w + 8 * dpr, h + 8 * dpr);
     ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = dpr;
     ctx.strokeRect(x0, y0, w, h); ctx.beginPath(); ctx.moveTo(x0 + w / 2, y0); ctx.lineTo(x0 + w / 2, y0 + h); ctx.stroke();
@@ -6027,7 +6128,7 @@ class Renderer {
   }
 }
 
-Renderer.P2 = P2; Renderer.SKIN = SKIN; Renderer.HAIR = HAIR; Renderer.BOOT_PICK = BOOT_PICK; Renderer.SPONSORS = SPONSORS;      // the made-up names on the boards; the 3D shirts carry them too
+Renderer.FAN = FAN; Renderer.fansSheet = fansSheet; Renderer.fanLooks = fanLooks; Renderer.P2 = P2; Renderer.SKIN = SKIN; Renderer.HAIR = HAIR; Renderer.BOOT_PICK = BOOT_PICK; Renderer.SPONSORS = SPONSORS;      // the made-up names on the boards; the 3D shirts carry them too
 root.Renderer = Renderer; root.Labels = Labels;
 if (typeof module !== 'undefined' && module.exports) module.exports = { Renderer: Renderer, Labels: Labels };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -6132,6 +6233,10 @@ function pose3(p) {
   else if (p.act === 'plane') { a = 0.24 * Math.sin(t * 3.4); q.sway = a * 0.4; q.arms = [[0, -0.52, a * 0.5], [0, 0.52, -a * 0.5]]; }
   else if (p.act === 'cheer') { k = Math.abs(Math.sin(t * 6 + (p.id || 0))); q.lift = 0.16 * k; q.arms = [[0.05, -0.15, 0.48 + 0.04 * k], [0.05, 0.15, 0.48 + 0.04 * k]]; }
   else if (p.act === 'sad') { q.nod = 0.06; q.arms = [[0.16, 0.1, 0.2], [0.16, -0.1, 0.2]]; }
+  else if (p.act === 'sit') { q.hip = 0.5; q.still = true; q.legs = [[0.4, 0, 0], [0.4, 0, 0]]; q.arms = [[0.3, 0.04, -0.45], [0.3, -0.04, -0.45]]; }      // on a bench: thighs out in front, hands on his knees
+  else if (p.act === 'snap') { q.hip = 0.451; q.kneel = true; q.still = true; q.pitch = 0.1; q.arms = [[0.18, 0.14, 0.2], [0.18, -0.14, 0.2]]; }      // a photographer: down on his knees, the camera at his eye
+  else if (p.act === 'fold') { q.still = true; q.arms = [[0.17, 0.26, -0.22], [0.19, -0.26, -0.25]]; }      // arms folded across the chest
+  else if (p.act === 'wait') { q.still = true; q.arms = [[-0.14, 0.14, -0.44], [-0.14, -0.14, -0.44]]; }      // hands behind his back
   else if (p.kickT > 0) { k = 1 - p.kickT / 0.3; a = Math.sin(Math.min(1, k * 1.15) * Math.PI); q.pitch = -0.07 * a; q.legs = [null, [0.18 + 0.52 * a, 0, 0.42 * a]]; q.arms = [[0, -0.4, -0.12 + 0.2 * a], [-0.05, 0.38, -0.2]]; }
   else if (p.charging) { k = Math.min(1, 0.4 + (p.charge || 0) * 1.4); q.legs = [null, [-0.42 * k, 0, 0.3 * k]]; q.arms = [[0.08, -0.36, -0.08], [-0.05, 0.34, -0.16]]; }
   else if (p.skill) {
@@ -6247,7 +6352,66 @@ function parts(sk, p, kit, cell) {
   return out;
 }
 
-var api = { persp: persp, look: look, mul: mul, viewProj: viewProj, project: project, tvShot: tvShot, lockFocus: lockFocus, behindShot: behindShot, replayShot: replayShot, heroShot: heroShot, ik: ik, pose3: pose3, skeleton: skeleton, parts: parts, SKIN: SKIN, HAIR: HAIR, BOOT_PICK: BOOT_PICK, BODY: B, LIGHTS: LIGHTS };
+/* The same body from a dozen shapes instead of twenty-two, for the people round the pitch: they are small in the picture and there
+   are many of them. kit.long: long sleeves and trousers (a coach's suit, a steward's jacket). p.cam: he holds a camera. */
+function partsLite(sk, p, kit) {
+  var j = sk.j, skin = SKIN[(p.look || 0) % SKIN.length], hair = hairOf(p), long = !!kit.long, sleeve = kit.sleeve || kit.shirt, out = [], s, sd;
+  var add = function (kind, a, b, r0, r1, col, o) { var q = { kind: kind, a: a, b: b, r0: r0, r1: r1, col: col, col2: col, pattern: 0, num: -1, split: 0, flat: 1, ref: sk.R }; if (o) for (var k in o) q[k] = o[k]; out.push(q); };
+  var mid = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+  add('shorts', mid(j.pelvis, j.chest, -0.22), mid(j.pelvis, j.chest, 0.16), 0.15, 0.145, kit.shorts, { flat: 0.68 });
+  add('torso', mid(j.pelvis, j.chest, 0.12), mid(j.pelvis, j.chest, 0.97), 0.138, 0.168, kit.shirt, { flat: 0.62, col2: kit.trim, pattern: PATTERN[kit.pattern] || 0 });
+  add('head', j.head, j.head, B.headR, B.headR, skin, { pattern: 8 });
+  add('hair', [j.head[0] - sk.F[0] * 0.012, j.head[1] - sk.F[1] * 0.012, j.head[2] + 0.014], [j.head[0] - sk.F[0] * 0.012 + sk.up[0] * 0.002, j.head[1] - sk.F[1] * 0.012 + sk.up[1] * 0.002, j.head[2] + 0.014 + sk.up[2] * 0.002], 0.119, 0.119, hair, { pattern: 7 });
+  for (s = -1; s <= 1; s += 2) {
+    sd = s < 0 ? 'L' : 'R';
+    if (long) { add('thigh', j['hip' + sd], j['knee' + sd], 0.082, 0.06, kit.shorts, { split: 1.1 }); add('shin', j['knee' + sd], j['foot' + sd], 0.058, 0.05, kit.shorts); add('upper', j['sh' + sd], j['el' + sd], 0.052, 0.044, sleeve, { split: 1.1 }); add('fore', j['el' + sd], j['hand' + sd], 0.042, 0.036, sleeve); }
+    else { add('thigh', j['hip' + sd], j['knee' + sd], 0.082, 0.058, skin, { col2: kit.shorts, split: 0.46, pattern: 6 }); add('shin', j['knee' + sd], j['foot' + sd], 0.056, 0.046, kit.socks); add('upper', j['sh' + sd], j['el' + sd], 0.05, 0.041, skin, { col2: sleeve, split: 0.66, pattern: 6 }); add('fore', j['el' + sd], j['hand' + sd], 0.038, 0.034, skin); }
+  }
+  if (p.cam) { var h = mid(j.handL, j.handR, 0.5); add('camera', h, [h[0] + sk.F[0] * 0.22, h[1] + sk.F[1] * 0.22, h[2] - 0.01], 0.07, 0.055, '#10131c'); }
+  return out;
+}
+/* Who stands, sits and kneels round the pitch, and where: the two benches on the far touchline (the home side's on the left) with a
+   coach in front of each, the fourth official between them, photographers behind the goal lines, stewards with their backs to the
+   match, a ball crew, and two men of each side warming up. side: 0 or 1 for a team's own people, -1 for the rest. The same every
+   time: who they are does not depend on the match. */
+function cast() {
+  var out = [], n = 0, e, k, s, add = function (kind, side, x, y, face, o) { var c = { kind: kind, side: side, x: x, y: y, face: face, look: (n * 5 + 2) % 6, id: 40 + n, scale: 1 }; n++; if (o) for (var key in o) c[key] = o[key]; out.push(c); return c; };
+  var IN = -Math.PI / 2;      // facing the pitch from the far touchline
+  for (s = 0; s < 2; s++) {
+    var sign = s ? 1 : -1, mid = sign * 13;
+    for (k = 0; k < 7; k++) add('sub', s, mid + (k - 3) * 1.15, HY + 3.7, IN);
+    add('coach', s, sign * 11.5, HY + 2.35, IN);
+    add('warm', s, sign * 21, HY + 2.6, 0, { phase: s ? 0.25 : 0 }); add('warm', s, sign * 21, HY + 3.0, 0, { phase: s ? 0.75 : 0.5 });
+  }
+  add('fourth', -1, 0, HY + 2.6, IN);
+  for (e = -1; e <= 1; e += 2) for (s = -1; s <= 1; s += 2) for (k = 0; k < 4; k++) add('photo', -1, e * (HX + 3.3 + (k % 2) * 0.55), s * (10.5 + k * 5.2), (e > 0 ? Math.PI : 0) + s * e * 0.25);
+  for (k = 0; k < 8; k++) add('steward', -1, -49 + k * 14, HY + 7.2, Math.PI / 2);
+  for (e = -1; e <= 1; e += 2) for (k = 0; k < 4; k++) add('steward', -1, e * (HX + 8.6), -27 + k * 18, e > 0 ? 0 : Math.PI);
+  [-47, -33, 33, 47].forEach(function (x) { add('crew', -1, x, HY + 3.75, IN, { scale: 0.84 }); });
+  for (e = -1; e <= 1; e += 2) add('crew', -1, e * (HX + 2.3), 30.5, e > 0 ? Math.PI : 0, { scale: 0.84 });
+  return out;
+}
+var KIT_OF = { sub: 'bib', warm: 'bib', coach: 'coach', fourth: 'ref', photo: 'press', steward: 'steward', crew: 'crew' }, ACT_OF = { sub: 'sit', photo: 'snap', steward: 'wait', crew: 'wait', fourth: 'wait' };
+/* What each of them is doing at time t (seconds). now.goal: the side that has just scored (-1: nobody), now.t: how long ago.
+   Gives, for each, { c: who, p: a figure the skeleton can pose, kit: which clothes ('bib0', 'coach1', 'steward', ...) }. */
+function sideline(people, t, now) {
+  var goal = now && now.goal >= 0 && !(now.t > 6) ? now.goal : -1;
+  return people.map(function (c) {
+    var p = { id: c.id, x: c.x, y: c.y, face: c.face, vx: 0, vy: 0, anim: 0, state: 'run', stateT: 0, act: ACT_OF[c.kind] || null, actT: t, kickT: 0, charging: false, charge: 0, skill: null, diveDir: 1, role: 'MID', look: c.look, team: c.side < 0 ? 3 : c.side, idx: 0, cam: c.kind === 'photo' };
+    var mine = c.side >= 0 && goal === c.side, theirs = c.side >= 0 && goal >= 0 && goal !== c.side;
+    if (c.kind === 'coach') { p.x = c.x + 1.2 * Math.sin(t * 0.21 + c.side * 2); p.act = mine ? 'cheer' : theirs ? 'sad' : Math.sin(t * 0.11 + c.side) > 0 ? 'fold' : null; }
+    else if (c.kind === 'warm') {
+      if (mine) p.act = 'cheer';
+      else {      // up and down his stretch of the touchline, between his bench and the corner
+        var span = 25, u = t * 2.6 / span + c.phase, k = u - Math.floor(u / 2) * 2, back = k > 1, sign = c.side ? 1 : -1, along = back ? 2 - k : k;
+        p.x = c.x + sign * along * span; p.vx = sign * (back ? -2.6 : 2.6); p.face = p.vx > 0 ? 0 : Math.PI; p.anim = t * 2.6 * 2.5;
+      }
+    }
+    else if (c.kind === 'sub' && mine) p.act = 'cheer';
+    return { c: c, p: p, kit: KIT_OF[c.kind] + (c.side >= 0 ? c.side : '') };
+  });
+}
+var api = { persp: persp, look: look, mul: mul, viewProj: viewProj, project: project, tvShot: tvShot, lockFocus: lockFocus, cast: cast, sideline: sideline, partsLite: partsLite, behindShot: behindShot, replayShot: replayShot, heroShot: heroShot, ik: ik, pose3: pose3, skeleton: skeleton, parts: parts, SKIN: SKIN, HAIR: HAIR, BOOT_PICK: BOOT_PICK, BODY: B, LIGHTS: LIGHTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Scene3D = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -6269,6 +6433,7 @@ function rgb(h) {      // '#rrggbb' or '#rgb' to three numbers from 0 to 1; anyt
   return (cols[h] = c);
 }
 var DIMS = 'const float HX=' + f3(HX) + ',HY=' + f3(HY) + ',BOXX=' + f3(C.BOX_X) + ',BOXY=' + f3(C.BOX_HY) + ',SIXX=' + f3(C.SIX_X) + ',SIXY=' + f3(GH + 5.5) + ',PEN=' + f3(C.PEN) + ',CIR=' + f3(C.CIRCLE) + ';\n';
+var SEATW = 0.64, ROWS1 = 11, ROWS2 = 12, WAIST = 0.9, HEADROOM = 1.18;      // in the stands a place is 64 cm wide; eleven rows below and twelve above; a person is drawn from the waist up, with room over his head to jump into
 var FIG = 1.12, BALL_R = 0.125;      // figures are drawn a little larger than life, as the classic picture draws them, so they read from the stand
 var SHADOW_LIGHTS = [[-(HX + 16), HY + 22, 60], [HX + 16, HY + 22, 60], [-(HX + 16), -(HY + 22), 60], [HX + 16, -(HY + 22), 60]];
 
@@ -6375,19 +6540,36 @@ var FS_MESH = '#version 300 es\nprecision highp float;\n' + [
 /* Flat things: stands, walls, boards, nets and lamps. uMode: 0 plain colour, 1 the crowd, 2 a lit board, 3 a see-through picture, 4 a colour that glows, 5 a picture with holes in it. */
 var VS_STATIC = '#version 300 es\nlayout(location=0) in vec3 aP; layout(location=1) in vec2 aUV; layout(location=2) in vec3 aC; uniform mat4 uVP; out vec2 vUV; out vec3 vC; void main(){ vUV = aUV; vC = aC; gl_Position = uVP * vec4(aP, 1.); }';
 var FS_STATIC = '#version 300 es\nprecision highp float;\n' + [
-  'in vec2 vUV; in vec3 vC; out vec4 o; uniform sampler2D uTex; uniform int uMode; uniform float uT, uJump, uRoar, uAlpha;',
+  'in vec2 vUV; in vec3 vC; out vec4 o; uniform sampler2D uTex; uniform int uMode, uPat; uniform float uT, uBeat, uSing, uCheer, uSad, uTifo, uRoar, uAlpha; uniform vec3 uColA, uColB;',
+  'const float FAN_N=' + f3(Base.FAN.N) + ',FAN_P=' + f3(Base.FAN.POSES) + ',FAN_TW=' + f3(Base.FAN.N * Base.FAN.W) + ',FAN_TH=' + f3(Base.FAN.POSES * Base.FAN.H) + ',SEATW=' + f3(SEATW) + ';',
   'float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }',
   'void main(){',
   '  if (uMode == 0) { o = vec4(vC, 1.); return; }',
   '  if (uMode == 4) { o = vec4(vC, uAlpha); return; }',
   '  vec2 uv = vUV;',
-  '  if (uMode == 1) {',      // fans: each seat hops on its own beat when its end sings, and now and then a camera flashes
-  '    float seat = floor(uv.x * 102.4), hop = max(0., sin(uT * 9.4 + hash(vec2(seat, 3.)) * 6.2832));',
-  '    uv.y += uJump * hop * 0.014;',
-  '    vec3 t = texture(uTex, uv).rgb * vC * 1.5;',
-  '    vec2 cu = vUV * vec2(204.8, 36.), cf = fract(cu) - 0.5;',
-  '    float fl = step(0.99992 - uRoar * 0.0006, hash(floor(cu) + floor(uT * 13.))) * exp(-dot(cf, cf) * 16.);',
-  '    o = vec4(t + fl * 2.4, 1.); return;',
+  '  if (uMode == 1) {',      // the people, one upright strip to a row: uv.x counts places along it, uv.y is 0 at the waist and 1 at the top of a person's cell (the strip has headroom above that for jumping)
+  '    float row = floor(vC.r * 64. + 0.5), seat = floor(uv.x), fx = uv.x - seat, along = (uv.x - mod(row, 2.) * 0.5) * SEATW;',
+  '    if (abs(mod(along + 6.5, 13.) - 6.5) < 0.6) discard;',      // the stairways, and the strip that keeps the two ends apart
+  '    float h1 = hash(vec2(seat, row)), h2 = hash(vec2(seat * 1.31 + 17.3, row * 1.7 + 5.2));',
+  '    if (h1 < 0.035) discard;',      // an empty place
+  '    float ph = h1 * 6.2832, pose = 0., hop = 0.;',
+  '    bool card = uTifo > 0.12 + h1 * 0.75;',
+  '    if (card) pose = 2.;',
+  '    else if (uCheer > 0.12 && h2 > 0.1) { pose = h1 > 0.7 ? 2. : 1.; hop = uCheer * (0.05 + 0.1 * max(0., sin(uT * 10.5 + ph))); }',      // their side has scored: arms up, and up and down they go
+  '    else if (uSing * (0.7 + h2 * 0.5) > 0.22) { float b = sin(uBeat * 3.14159 + ph * 0.3); pose = h1 > 0.84 ? 3. : (b > 0.15 ? (h2 > 0.5 ? 2. : 1.) : 0.); hop = uSing * 0.09 * max(0., b); }',      // singing: clapping and bouncing nearly together, some with their scarves held up
+  '    else if (uSad > 0.25 && h2 > 0.55) pose = 4.;',      // the other end has scored
+  '    vec2 c = vec2(fx, uv.y - hop);',
+  '    if (c.y < 0.004 || c.y > 0.996) discard;',
+  '    if (card && c.x > 0.05 && c.x < 0.95 && c.y > 0.42 && c.y < 0.985) {',      // a coloured card held up before kick-off: together they make the club's pattern across the whole end
+  '      float sx = seat + 1000., k = uPat == 1 ? mod(floor(sx / 5.), 2.) : uPat == 2 ? mod(floor(row / 2.), 2.) : uPat == 3 ? mod(floor(sx / 22.), 2.) : uPat == 4 ? mod(floor((sx + row * 2.) / 9.), 2.) : step(0.5, 1. - abs(mod(floor(row / 3.), 4.) - 1.));',
+  '      o = vec4(mix(uColA, uColB, k) * (0.84 + 0.16 * hash(vec2(seat, row + 9.))) * vC.g * 1.08, 1.); return;',
+  '    }',
+  '    vec2 grid = vec2(FAN_N, FAN_P), tuv = (vec2(floor(h2 * FAN_N), pose) + vec2(clamp(c.x, 0.012, 0.988), 1. - c.y)) / grid, dx = dFdx(uv) / grid, dy = dFdy(uv) / grid, tx = vec2(FAN_TW, FAN_TH);',
+  '    vec4 t = textureGrad(uTex, tuv, dx, dy);',
+  '    float lod = 0.5 * log2(max(dot(dx * tx, dx * tx), dot(dy * tx, dy * tx)) + 1e-8);',
+  '    if (t.a < mix(0.5, 0.3, clamp((lod - 1.5) / 2.5, 0., 1.))) discard;',      // far away a person is a few dots: let more of him through, so that a row does not flicker in and out
+  '    float fl = step(0.99986 - uRoar * 0.0011, hash(vec2(seat, row) + floor(uT * 13.))) * step(0.5, c.y) * step(c.y, 0.75);',      // now and then a camera flashes
+  '    o = vec4(t.rgb / max(t.a, 0.35) * vC.g * (0.84 + 0.22 * h1) + fl * 2.2, 1.); return;',
   '  }',
   '  if (uMode == 2) { uv.x += uT * 0.006; o = vec4(texture(uTex, uv).rgb * 1.3, 1.); return; }',
   '  vec4 t4 = texture(uTex, uv);',
@@ -6418,21 +6600,36 @@ function capsule(N) {
    Each stand is two banked tiers of crowd with a wall between them, a back wall and a roof with lamps under its edge. */
 var TIER = { f1: 8, b1: 17, f2: 17.5, b2: 27, z0: 1.3, z1: 7.2, z2: 9.9, z3: 16.9, roof0: 22.6, roof1: 25 };      // metres out from the touchline, and up
 function stadium() {
-  var B = {}, order = ['flat', 'crowd0', 'crowd1', 'board', 'lamp', 'net'], glow = [], T = TIER;
+  var B = {}, order = ['flat', 'fans0', 'fans1', 'board', 'lamp', 'net'], glow = [], T = TIER;
   var quad = function (name, a, b, c, d, u0, v0, u1, v1, col) {      // a b c d go round; a is (u0, v0), b (u1, v0), c (u1, v1), d (u0, v1)
     var L = B[name] || (B[name] = []), P = [[a, u0, v0], [b, u1, v0], [c, u1, v1], [a, u0, v0], [c, u1, v1], [d, u0, v1]];
     for (var i = 0; i < 6; i++) L.push(P[i][0][0], P[i][0][1], P[i][0][2], P[i][1], P[i][2], col[0], col[1], col[2]);
   };
-  var DARK = [0.035, 0.05, 0.1], WALL = [0.045, 0.065, 0.13], ROOF = [0.05, 0.07, 0.14], STEP = [0.06, 0.075, 0.13], AMBER = [0.62, 0.46, 0.14], LAMP = [0.96, 0.97, 1], SEAT = 0.55 * 102.4;
+  var DARK = [0.035, 0.05, 0.1], WALL = [0.045, 0.065, 0.13], ROOF = [0.05, 0.07, 0.14], STEP = [0.06, 0.075, 0.13], AMBER = [0.62, 0.46, 0.14], LAMP = [0.96, 0.97, 1], BANK = [0.03, 0.042, 0.09], RAIL = [0.36, 0.4, 0.52];
   var bank = function (x, y, z, s) { glow.push([x, y, z, s]); };
   /* One stand. at(u, out, z) turns "u metres along it, out metres back from the pitch, z up" into the world; u runs from u0 to u1.
      tex(u) says which end's fans sit there. */
   var stand = function (at, u0, u1, halves, lamps, roofed) {
     var k, a, b, e = 0.03;
+    /* The people of one tier: an upright strip for every row, standing on the bank. Each strip carries its row's number and how
+       well lit it is; the shader puts a person in every place along it. Odd rows stand half a place along, as seats do. */
+    var rows = function (h, f, b, za, zb, n, lit, first) {
+      var name = h[2] === 'crowd0' ? 'fans0' : 'fans1', d = (b - f) / n, rise = (zb - za) / n, r;
+      for (r = 0; r < n; r++) {
+        var out = f + (r + 0.5) * d, z = za + (r + 0.5) * rise + WAIST, st = (r % 2) * 0.5, top = z + HEADROOM * 1.28;
+        quad(name, at(h[0], out, z), at(h[1], out, z), at(h[1], out, top), at(h[0], out, top), h[0] / SEATW + st, 0, h[1] / SEATW + st, HEADROOM, [(first + r) / 64, lit * (1 - 0.34 * r / n), 0]);
+      }
+    };
     halves.forEach(function (h) {
-      quad(h[2], at(h[0], T.f1, T.z0), at(h[1], T.f1, T.z0), at(h[1], T.b1, T.z1), at(h[0], T.b1, T.z1), h[0] / SEAT, 1, h[1] / SEAT, 0.5, [1, 1, 1]);
-      quad(h[2], at(h[0], T.f2, T.z2), at(h[1], T.f2, T.z2), at(h[1], T.b2, T.z3), at(h[0], T.b2, T.z3), h[0] / SEAT + 0.37, 0.5, h[1] / SEAT + 0.37, 0, [0.8, 0.82, 0.88]);
+      quad('flat', at(h[0], T.f1, T.z0), at(h[1], T.f1, T.z0), at(h[1], T.b1, T.z1), at(h[0], T.b1, T.z1), 0, 0, 1, 1, BANK);
+      quad('flat', at(h[0], T.f2, T.z2), at(h[1], T.f2, T.z2), at(h[1], T.b2, T.z3), at(h[0], T.b2, T.z3), 0, 0, 1, 1, BANK);
+      rows(h, T.f1, T.b1, T.z0, T.z1, ROWS1, 1, 0); rows(h, T.f2, T.b2, T.z2, T.z3, ROWS2, 0.8, 32);
     });
+    // a wall in front of each tier's first row, with a rail along the top: nobody's legs show
+    quad('flat', at(u0, T.f1 + e, T.z0), at(u1, T.f1 + e, T.z0), at(u1, T.f1 + e, T.z0 + 1.12), at(u0, T.f1 + e, T.z0 + 1.12), 0, 0, 1, 1, WALL);
+    quad('lamp', at(u0, T.f1, T.z0 + 1.12), at(u1, T.f1, T.z0 + 1.12), at(u1, T.f1, T.z0 + 1.19), at(u0, T.f1, T.z0 + 1.19), 0, 0, 1, 1, RAIL);
+    quad('flat', at(u0, T.f2 + e, T.z2), at(u1, T.f2 + e, T.z2), at(u1, T.f2 + e, T.z2 + 1.12), at(u0, T.f2 + e, T.z2 + 1.12), 0, 0, 1, 1, WALL);
+    quad('lamp', at(u0, T.f2, T.z2 + 1.12), at(u1, T.f2, T.z2 + 1.12), at(u1, T.f2, T.z2 + 1.19), at(u0, T.f2, T.z2 + 1.19), 0, 0, 1, 1, RAIL);
     for (k = Math.ceil(u0 / 13) * 13; k <= u1; k += 13) {      // stairways up through the seats
       if (Math.abs(k) < 1 && halves.length > 1) continue;
       quad('flat', at(k - 0.45, T.f1, T.z0 + 0.05), at(k + 0.45, T.f1, T.z0 + 0.05), at(k + 0.45, T.b1, T.z1 + 0.05), at(k - 0.45, T.b1, T.z1 + 0.05), 0, 0, 1, 1, STEP);
@@ -6471,6 +6668,16 @@ function stadium() {
   // boards along the far touchline (lit) and the near one (seen from behind)
   quad('board', [-(HX + 4), HY + 4.6, 0], [HX + 4, HY + 4.6, 0], [HX + 4, HY + 4.6, 0.95], [-(HX + 4), HY + 4.6, 0.95], 0, 1, 2.8, 0, [1, 1, 1]);
   quad('flat', [-(HX + 4), -(HY + 4.6), 0], [HX + 4, -(HY + 4.6), 0], [HX + 4, -(HY + 4.6), 0.95], [-(HX + 4), -(HY + 4.6), 0.95], 0, 0, 1, 1, [0.03, 0.04, 0.08]);
+  // the two benches on the far touchline, each under a shelter: a back, a roof that leans out over the seats, two ends, and the seat itself
+  [-1, 1].forEach(function (sg) {
+    var x0 = sg * 13 - 4.7, x1 = sg * 13 + 4.7, yb = HY + 4.32, yf = HY + 2.95, GLASS = [0.085, 0.11, 0.19], TOP = [0.12, 0.15, 0.25], SEATC = [0.17, 0.21, 0.34];
+    quad('flat', [x0, yb, 0], [x1, yb, 0], [x1, yb, 2.15], [x0, yb, 2.15], 0, 0, 1, 1, GLASS);
+    quad('flat', [x0, yb, 2.15], [x1, yb, 2.15], [x1, yf, 2.32], [x0, yf, 2.32], 0, 0, 1, 1, TOP);
+    quad('lamp', [x0, yf, 2.32], [x1, yf, 2.32], [x1, yf, 2.39], [x0, yf, 2.39], 0, 0, 1, 1, [0.7, 0.75, 0.86]);
+    [x0, x1].forEach(function (x) { quad('flat', [x, yf + 0.35, 0], [x, yb, 0], [x, yb, 2.15], [x, yf + 0.35, 2.28], 0, 0, 1, 1, GLASS); });
+    quad('flat', [x0 + 0.25, HY + 3.5, 0.5], [x1 - 0.25, HY + 3.5, 0.5], [x1 - 0.25, HY + 4.1, 0.5], [x0 + 0.25, HY + 4.1, 0.5], 0, 0, 1, 1, SEATC);
+    quad('flat', [x0 + 0.25, HY + 3.5, 0], [x1 - 0.25, HY + 3.5, 0], [x1 - 0.25, HY + 3.5, 0.5], [x0 + 0.25, HY + 3.5, 0.5], 0, 0, 1, 1, [0.1, 0.125, 0.21]);
+  });
   // corner flags, and a floodlight mast with its lamps in each corner
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
     var x = c[0] * HX, y = c[1] * HY; quad('lamp', [x, y, 1.5], [x - c[0] * 0.42, y - c[1] * 0.1, 1.34], [x, y, 1.16], [x, y, 1.16], 0, 0, 1, 1, [1, 0.745, 0.23]);
@@ -6483,7 +6690,7 @@ function stadium() {
   return { data: new Float32Array(data), batches: batches, glow: glow };
 }
 var CLOTH_N = 24;      // strips a banner is cut into, so that it can ripple
-var MAXI = 900;      // limbs, posts, poles and flags drawn in one go
+var MAXI = 2200;      // limbs, posts, poles and flags drawn in one go: the players and officials, and the people round the pitch
 /* Where fans wave flags: the classic picture's places in the far stand, and some more behind each goal. base is the foot of the pole,
    along the way the stand runs. */
 function flagSpots(far) {
@@ -6502,7 +6709,7 @@ class Renderer3D extends Base {
     var self = this; glCanvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); self.lost = true; });
     glCanvas.addEventListener('webglcontextrestored', function () { try { self._init(); self.fresh = true; self.lost = false; } catch (e) {} });      // everything on the card is gone: make it again
     this.shotKind = ''; this.eye = [0, -(HY + 36), 26]; this.tgt = [0, -7, 0]; this.fov = 0.53; this.vp = null; this.ballQ = [0, 0, 0, 1]; this.fresh = true; this.frames = 0; this.frameMs = 0; this.close = 0; this.star = null; this.spy = null; this.clothOn = [false, false]; this.grow = 1; this.growX = 0; this.growY = 0; this.ballR = BALL_R;
-    this.idata = new Float32Array(MAXI * 20); this.icount = 0; this.spots = flagSpots(this.flags);
+    this.idata = new Float32Array(MAXI * 20); this.icount = 0; this.liteFrom = 0; this.spots = flagSpots(this.flags); this.cast = G.cast(); this.sideKits = null; this.sideSeen = 0;
     this._init(); this.resize();
   }
 
@@ -6518,6 +6725,11 @@ class Renderer3D extends Base {
     buf(gl.ARRAY_BUFFER, cap.v); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
     buf(gl.ELEMENT_ARRAY_BUFFER, cap.ix); this.capN = cap.ix.length;
     this.ibuf = buf(gl.ARRAY_BUFFER, this.idata, gl.DYNAMIC_DRAW);
+    for (i = 0; i < 5; i++) { gl.enableVertexAttribArray(1 + i); gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, 80, i * 16); gl.vertexAttribDivisor(1 + i, 1); }
+    // the same limb from fewer corners, for the people round the pitch: they are small in the picture and there are many of them
+    var lo = capsule(6); this.vaoLite = gl.createVertexArray(); gl.bindVertexArray(this.vaoLite);
+    buf(gl.ARRAY_BUFFER, lo.v); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+    buf(gl.ELEMENT_ARRAY_BUFFER, lo.ix); this.capLoN = lo.ix.length; gl.bindBuffer(gl.ARRAY_BUFFER, this.ibuf);
     for (i = 0; i < 5; i++) { gl.enableVertexAttribArray(1 + i); gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, 80, i * 16); gl.vertexAttribDivisor(1 + i, 1); }
     // the stadium
     var stat = function (data) { var v = gl.createVertexArray(); gl.bindVertexArray(v); var b = buf(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 32, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 32, 20); return { vao: v, buf: b }; };
@@ -6545,7 +6757,7 @@ class Renderer3D extends Base {
   /* Pictures made by the classic renderer are reused here: the crowd, the boards and the banners. The numbers are new. */
   _pictures(m) {
     var gl = this.gl, i, k;
-    this._tex('crowd0', this.crowds[0]); this._tex('crowd1', this.crowds[1]); this._tex('board', this.board);
+    this._tex('fans0', this.fans[0]); this._tex('fans1', this.fans[1]); this._tex('board', this.board);
     // the back of every shirt: the name over the number. Drawn white with a black edge; the shader turns that into ink and its border
     var CW = 128, CH = 160, nc = document.createElement('canvas'), g = nc.getContext('2d'), SP = Base.SPONSORS || [], all = root.Teams ? root.Teams.TEAMS : [], t, word;
     nc.width = 11 * CW; nc.height = 2 * CH; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -6561,6 +6773,14 @@ class Renderer3D extends Base {
       if (root.Crests && data) root.Crests.draw(g, data, t * 512 + 256 + 146, 26, 66);
     }
     this._tex('front', fc);
+    /* What the people round the pitch wear: each side's substitutes a bib that neither team's shirt can be taken for, the coaches
+       dark suits, stewards bright jackets with a silver band, photographers grey, the ball crew purple. */
+    var kk = this.kits, BIBS = ['#c8f03c', '#ff8a3c', '#58c8ff', '#ff6fb5'], far = function (a, b) { var d = 0, j; for (j = 1; j < 6; j += 2) { var x = parseInt(a.substr(j, 2), 16) - parseInt(b.substr(j, 2), 16); d += x * x; } return Math.sqrt(d); };
+    var bibFor = function (not) { for (var j = 0; j < BIBS.length; j++) if (BIBS[j] !== not && far(BIBS[j], kk[0].shirt) > 120 && far(BIBS[j], kk[1].shirt) > 120) return BIBS[j]; return BIBS[0] === not ? BIBS[1] : BIBS[0]; };
+    var b0 = bibFor(''), b1 = bibFor(b0), plain = function (shirt, legs, more) { var o = { shirt: shirt, trim: shirt, shorts: legs, socks: legs, pattern: 'plain', sleeve: shirt }; for (var key in more || {}) o[key] = more[key]; return o; };
+    this.sideKits = { bib0: plain(b0, kk[0].shorts, { socks: kk[0].socks, sleeve: kk[0].sleeve || kk[0].shirt }), bib1: plain(b1, kk[1].shorts, { socks: kk[1].socks, sleeve: kk[1].sleeve || kk[1].shirt }),
+      coach0: plain('#1b2030', '#1b2030', { long: true }), coach1: plain('#3a3f4c', '#22252e', { long: true }), ref: plain((kk[2] || kk[0]).shirt, (kk[2] || kk[0]).shorts, { socks: (kk[2] || kk[0]).socks }),
+      press: plain('#8d96ab', '#23283a', { long: true }), steward: plain('#e6f52a', '#14161d', { long: true, trim: '#c3c9d2', pattern: 'hoops' }), crew: plain('#7b5cff', '#14161d', { socks: '#f1f3f8' }) };
     this.clothOn = [false, false];      // a banner for each end's cheer hangs on the far stand, on the wall between the tiers
     for (k = 0; k < 2; k++) { var cv = this.banners && this.banners[k]; if (cv) { this._tex('cloth' + k, cv); this.clothOn[k] = cv.width / cv.height; } }
     this.fresh = false;
@@ -6682,21 +6902,39 @@ class Renderer3D extends Base {
         this._inst(a0, a1, h * 0.25, h * 0.25, [0, 0, 1], 0.08, k === f.c ? kit.shirt : kit.trim, 10, kit.shirt, -1);
       }
     }
+    /* The people round the pitch, each from a dozen simple limbs: only those in the picture are worked out. They come last, and
+       are drawn from a lighter shape than the players. */
+    this.liteFrom = this.icount; this.sideSeen = 0;
+    if (this.sideKits && this.vp) {
+      var cast = G.sideline(this.cast, this.t, { goal: m.state === 'goal' && m.party ? m.party.team : -1, t: m.stateT || 0 }), W = this.W, H = this.H;
+      for (i = 0; i < cast.length; i++) {
+        var fg = cast[i], sp = fg.p, on = this.at(sp.x, sp.y, 1);
+        if (!(on[2] > 0) || on[0] < -90 || on[0] > W + 90 || on[1] < -140 || on[1] > H + 90) continue;
+        L = G.partsLite(G.skeleton(sp, false), sp, this.sideKits[fg.kit]); this.grow = FIG * fg.c.scale; this.growX = sp.x; this.growY = sp.y; this.sideSeen++;
+        for (k = 0; k < L.length; k++) { q = L[k]; this._inst(q.a, q.b, q.r0, q.r1, q.ref, q.flat, q.col, q.pattern, q.col2, q.pattern === 6 ? q.split : q.num); }
+      }
+      this.grow = 1; this.growX = this.growY = 0;
+    }
   }
 
   _world(m, dt, o) {
     var gl = this.gl, pg = this.pg, vp = this.vp, i, bt, u, self = this;
-    if (this.fresh || !this.tex.crowd0) this._pictures(m);
+    if (this.fresh || !this.tex.fans0) this._pictures(m);
     this._fill(m, dt);
     gl.viewport(0, 0, this.W, this.H); gl.clearColor(0.016, 0.024, 0.055, 1); gl.clearStencil(0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST);
     // the stadium first, so that the grass, which costs the most to work out, is skipped wherever a stand covers it
     u = pg.stat.u; gl.useProgram(pg.stat.p); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform1f(u.uT, this.t); gl.uniform1f(u.uRoar, this.calm ? 0 : this.roar); gl.uniform1i(u.uTex, 0); gl.uniform1f(u.uAlpha, 1); gl.activeTexture(gl.TEXTURE0);
     gl.bindVertexArray(this.vaoStatic);
-    var MODE = { flat: 0, crowd0: 1, crowd1: 1, board: 2, lamp: 4, net: 3 }, draw = function (name) { for (var k = 0; k < self.batches.length; k++) { bt = self.batches[k]; if (bt.name === name && bt.count) { gl.uniform1i(u.uMode, MODE[name]); gl.drawArrays(gl.TRIANGLES, bt.first, bt.count); } } };
+    var MODE = { flat: 0, fans0: 1, fans1: 1, board: 2, lamp: 4, net: 3 }, draw = function (name) { for (var k = 0; k < self.batches.length; k++) { bt = self.batches[k]; if (bt.name === name && bt.count) { gl.uniform1i(u.uMode, MODE[name]); gl.drawArrays(gl.TRIANGLES, bt.first, bt.count); } } };
     draw('flat');
-    gl.bindTexture(gl.TEXTURE_2D, this.tex.crowd0); gl.uniform1f(u.uJump, this.calm ? 0 : this._jump(0)); draw('crowd0');
-    gl.bindTexture(gl.TEXTURE_2D, this.tex.crowd1); gl.uniform1f(u.uJump, this.calm ? 0 : this._jump(1)); draw('crowd1');
+    gl.uniform1f(u.uBeat, this.beat);
+    for (i = 0; i < 2; i++) {      // the people of each end: what they are doing depends on whether they are singing, celebrating or have just been scored against
+      var mood = this.mood(i), fk = this.fanKits[i], ca = rgb(fk.shirt), cb = rgb(fk.trim);
+      gl.bindTexture(gl.TEXTURE_2D, this.tex['fans' + i]); gl.uniform1f(u.uSing, mood.sing); gl.uniform1f(u.uCheer, mood.cheer); gl.uniform1f(u.uSad, mood.sad); gl.uniform1f(u.uTifo, mood.tifo);
+      gl.uniform3f(u.uColA, ca[0], ca[1], ca[2]); gl.uniform3f(u.uColB, cb[0], cb[1], cb[2]); gl.uniform1i(u.uPat, Math.max(0, ['plain', 'stripes', 'hoops', 'halves', 'sash'].indexOf(fk.pattern)));
+      draw('fans' + i);
+    }
     gl.bindTexture(gl.TEXTURE_2D, this.tex.board); draw('board'); draw('lamp');
     this._cloth(); gl.bindVertexArray(this.cloth.vao); gl.uniform1i(u.uMode, 5);
     for (i = 0; i < 2; i++) if (this.clothOn[i]) { gl.bindTexture(gl.TEXTURE_2D, this.tex['cloth' + i]); gl.drawArrays(gl.TRIANGLES, i * CLOTH_N * 6, CLOTH_N * 6); }
@@ -6719,7 +6957,12 @@ class Renderer3D extends Base {
       gl.drawElementsInstanced(gl.TRIANGLES, this.capN, gl.UNSIGNED_SHORT, 0, this.shadowN);
     }
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(u.uShadow, 0);
-    gl.drawElementsInstanced(gl.TRIANGLES, this.capN, gl.UNSIGNED_SHORT, 0, this.icount);
+    gl.drawElementsInstanced(gl.TRIANGLES, this.capN, gl.UNSIGNED_SHORT, 0, this.liteFrom);
+    if (this.icount > this.liteFrom) {      // the people round the pitch: the same instances from where the players' end, drawn with the lighter limb
+      gl.bindVertexArray(this.vaoLite); gl.bindBuffer(gl.ARRAY_BUFFER, this.ibuf);
+      for (i = 0; i < 5; i++) gl.vertexAttribPointer(1 + i, 4, gl.FLOAT, false, 80, this.liteFrom * 80 + i * 16);
+      gl.drawElementsInstanced(gl.TRIANGLES, this.capLoN, gl.UNSIGNED_SHORT, 0, this.icount - this.liteFrom);
+    }
     // see-through things last: the nets, then the glare of the lamps
     u = pg.stat.u; gl.useProgram(pg.stat.p); gl.bindVertexArray(this.vaoStatic); gl.enable(gl.BLEND); gl.depthMask(false);
     gl.bindTexture(gl.TEXTURE_2D, this.tex.net); gl.uniform1f(u.uAlpha, 0.62); draw('net'); gl.uniform1f(u.uAlpha, 1);
@@ -6748,6 +6991,7 @@ class Renderer3D extends Base {
   draw(m, dt, o) {
     var ctx = this.ctx, W = this.W, H = this.H, t0 = performance.now(); o = o || {};
     this.t += dt; this.flash = Math.max(0, this.flash - dt * 1.6); this.shake = Math.max(0, this.shake - dt * 1.4); this.roar = Math.max(0, this.roar - dt * 0.28);
+    if (this.tifo > 0 && (m.state === 'play' || m.time > 1.5)) this.tifo = Math.max(0, this.tifo - dt / 3.2);      // the cards come down once the ball is rolling
     var bh = m.behind || null, ball = m.ball;
     if (!!bh !== !!this.bv) { this.cutNext = true; this.trail.length = 0; }
     this.bv = bh ? { x: bh.x, y: bh.y, ux: bh.ux, uy: bh.uy, rx: bh.uy, ry: -bh.ux } : null;
@@ -8366,7 +8610,7 @@ function banner(text, sub, dur, isHtml) {
 }
 function lower(tag, name, sub, dur) {
   $('lw-tag').textContent = tag; $('lw-name').textContent = name; $('lw-sub').textContent = sub;
-  $('lower').classList.add('on'); lowerT = dur || 3.8;
+  $('lower').classList.add('on'); lowerT = dur || 3.8; $('hud').style.setProperty('--lowh', $('lower').offsetHeight + 'px');
 }
 
 var KIND = { throwin: 'Throw-in', corner: 'Corner', goalkick: 'Goal kick', freekick: 'Free kick', penalty: 'Penalty' };

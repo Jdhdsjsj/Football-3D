@@ -97,6 +97,10 @@ function pose3(p) {
   else if (p.act === 'plane') { a = 0.24 * Math.sin(t * 3.4); q.sway = a * 0.4; q.arms = [[0, -0.52, a * 0.5], [0, 0.52, -a * 0.5]]; }
   else if (p.act === 'cheer') { k = Math.abs(Math.sin(t * 6 + (p.id || 0))); q.lift = 0.16 * k; q.arms = [[0.05, -0.15, 0.48 + 0.04 * k], [0.05, 0.15, 0.48 + 0.04 * k]]; }
   else if (p.act === 'sad') { q.nod = 0.06; q.arms = [[0.16, 0.1, 0.2], [0.16, -0.1, 0.2]]; }
+  else if (p.act === 'sit') { q.hip = 0.5; q.still = true; q.legs = [[0.4, 0, 0], [0.4, 0, 0]]; q.arms = [[0.3, 0.04, -0.45], [0.3, -0.04, -0.45]]; }      // on a bench: thighs out in front, hands on his knees
+  else if (p.act === 'snap') { q.hip = 0.451; q.kneel = true; q.still = true; q.pitch = 0.1; q.arms = [[0.18, 0.14, 0.2], [0.18, -0.14, 0.2]]; }      // a photographer: down on his knees, the camera at his eye
+  else if (p.act === 'fold') { q.still = true; q.arms = [[0.17, 0.26, -0.22], [0.19, -0.26, -0.25]]; }      // arms folded across the chest
+  else if (p.act === 'wait') { q.still = true; q.arms = [[-0.14, 0.14, -0.44], [-0.14, -0.14, -0.44]]; }      // hands behind his back
   else if (p.kickT > 0) { k = 1 - p.kickT / 0.3; a = Math.sin(Math.min(1, k * 1.15) * Math.PI); q.pitch = -0.07 * a; q.legs = [null, [0.18 + 0.52 * a, 0, 0.42 * a]]; q.arms = [[0, -0.4, -0.12 + 0.2 * a], [-0.05, 0.38, -0.2]]; }
   else if (p.charging) { k = Math.min(1, 0.4 + (p.charge || 0) * 1.4); q.legs = [null, [-0.42 * k, 0, 0.3 * k]]; q.arms = [[0.08, -0.36, -0.08], [-0.05, 0.34, -0.16]]; }
   else if (p.skill) {
@@ -212,7 +216,66 @@ function parts(sk, p, kit, cell) {
   return out;
 }
 
-var api = { persp: persp, look: look, mul: mul, viewProj: viewProj, project: project, tvShot: tvShot, lockFocus: lockFocus, behindShot: behindShot, replayShot: replayShot, heroShot: heroShot, ik: ik, pose3: pose3, skeleton: skeleton, parts: parts, SKIN: SKIN, HAIR: HAIR, BOOT_PICK: BOOT_PICK, BODY: B, LIGHTS: LIGHTS };
+/* The same body from a dozen shapes instead of twenty-two, for the people round the pitch: they are small in the picture and there
+   are many of them. kit.long: long sleeves and trousers (a coach's suit, a steward's jacket). p.cam: he holds a camera. */
+function partsLite(sk, p, kit) {
+  var j = sk.j, skin = SKIN[(p.look || 0) % SKIN.length], hair = hairOf(p), long = !!kit.long, sleeve = kit.sleeve || kit.shirt, out = [], s, sd;
+  var add = function (kind, a, b, r0, r1, col, o) { var q = { kind: kind, a: a, b: b, r0: r0, r1: r1, col: col, col2: col, pattern: 0, num: -1, split: 0, flat: 1, ref: sk.R }; if (o) for (var k in o) q[k] = o[k]; out.push(q); };
+  var mid = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+  add('shorts', mid(j.pelvis, j.chest, -0.22), mid(j.pelvis, j.chest, 0.16), 0.15, 0.145, kit.shorts, { flat: 0.68 });
+  add('torso', mid(j.pelvis, j.chest, 0.12), mid(j.pelvis, j.chest, 0.97), 0.138, 0.168, kit.shirt, { flat: 0.62, col2: kit.trim, pattern: PATTERN[kit.pattern] || 0 });
+  add('head', j.head, j.head, B.headR, B.headR, skin, { pattern: 8 });
+  add('hair', [j.head[0] - sk.F[0] * 0.012, j.head[1] - sk.F[1] * 0.012, j.head[2] + 0.014], [j.head[0] - sk.F[0] * 0.012 + sk.up[0] * 0.002, j.head[1] - sk.F[1] * 0.012 + sk.up[1] * 0.002, j.head[2] + 0.014 + sk.up[2] * 0.002], 0.119, 0.119, hair, { pattern: 7 });
+  for (s = -1; s <= 1; s += 2) {
+    sd = s < 0 ? 'L' : 'R';
+    if (long) { add('thigh', j['hip' + sd], j['knee' + sd], 0.082, 0.06, kit.shorts, { split: 1.1 }); add('shin', j['knee' + sd], j['foot' + sd], 0.058, 0.05, kit.shorts); add('upper', j['sh' + sd], j['el' + sd], 0.052, 0.044, sleeve, { split: 1.1 }); add('fore', j['el' + sd], j['hand' + sd], 0.042, 0.036, sleeve); }
+    else { add('thigh', j['hip' + sd], j['knee' + sd], 0.082, 0.058, skin, { col2: kit.shorts, split: 0.46, pattern: 6 }); add('shin', j['knee' + sd], j['foot' + sd], 0.056, 0.046, kit.socks); add('upper', j['sh' + sd], j['el' + sd], 0.05, 0.041, skin, { col2: sleeve, split: 0.66, pattern: 6 }); add('fore', j['el' + sd], j['hand' + sd], 0.038, 0.034, skin); }
+  }
+  if (p.cam) { var h = mid(j.handL, j.handR, 0.5); add('camera', h, [h[0] + sk.F[0] * 0.22, h[1] + sk.F[1] * 0.22, h[2] - 0.01], 0.07, 0.055, '#10131c'); }
+  return out;
+}
+/* Who stands, sits and kneels round the pitch, and where: the two benches on the far touchline (the home side's on the left) with a
+   coach in front of each, the fourth official between them, photographers behind the goal lines, stewards with their backs to the
+   match, a ball crew, and two men of each side warming up. side: 0 or 1 for a team's own people, -1 for the rest. The same every
+   time: who they are does not depend on the match. */
+function cast() {
+  var out = [], n = 0, e, k, s, add = function (kind, side, x, y, face, o) { var c = { kind: kind, side: side, x: x, y: y, face: face, look: (n * 5 + 2) % 6, id: 40 + n, scale: 1 }; n++; if (o) for (var key in o) c[key] = o[key]; out.push(c); return c; };
+  var IN = -Math.PI / 2;      // facing the pitch from the far touchline
+  for (s = 0; s < 2; s++) {
+    var sign = s ? 1 : -1, mid = sign * 13;
+    for (k = 0; k < 7; k++) add('sub', s, mid + (k - 3) * 1.15, HY + 3.7, IN);
+    add('coach', s, sign * 11.5, HY + 2.35, IN);
+    add('warm', s, sign * 21, HY + 2.6, 0, { phase: s ? 0.25 : 0 }); add('warm', s, sign * 21, HY + 3.0, 0, { phase: s ? 0.75 : 0.5 });
+  }
+  add('fourth', -1, 0, HY + 2.6, IN);
+  for (e = -1; e <= 1; e += 2) for (s = -1; s <= 1; s += 2) for (k = 0; k < 4; k++) add('photo', -1, e * (HX + 3.3 + (k % 2) * 0.55), s * (10.5 + k * 5.2), (e > 0 ? Math.PI : 0) + s * e * 0.25);
+  for (k = 0; k < 8; k++) add('steward', -1, -49 + k * 14, HY + 7.2, Math.PI / 2);
+  for (e = -1; e <= 1; e += 2) for (k = 0; k < 4; k++) add('steward', -1, e * (HX + 8.6), -27 + k * 18, e > 0 ? 0 : Math.PI);
+  [-47, -33, 33, 47].forEach(function (x) { add('crew', -1, x, HY + 3.75, IN, { scale: 0.84 }); });
+  for (e = -1; e <= 1; e += 2) add('crew', -1, e * (HX + 2.3), 30.5, e > 0 ? Math.PI : 0, { scale: 0.84 });
+  return out;
+}
+var KIT_OF = { sub: 'bib', warm: 'bib', coach: 'coach', fourth: 'ref', photo: 'press', steward: 'steward', crew: 'crew' }, ACT_OF = { sub: 'sit', photo: 'snap', steward: 'wait', crew: 'wait', fourth: 'wait' };
+/* What each of them is doing at time t (seconds). now.goal: the side that has just scored (-1: nobody), now.t: how long ago.
+   Gives, for each, { c: who, p: a figure the skeleton can pose, kit: which clothes ('bib0', 'coach1', 'steward', ...) }. */
+function sideline(people, t, now) {
+  var goal = now && now.goal >= 0 && !(now.t > 6) ? now.goal : -1;
+  return people.map(function (c) {
+    var p = { id: c.id, x: c.x, y: c.y, face: c.face, vx: 0, vy: 0, anim: 0, state: 'run', stateT: 0, act: ACT_OF[c.kind] || null, actT: t, kickT: 0, charging: false, charge: 0, skill: null, diveDir: 1, role: 'MID', look: c.look, team: c.side < 0 ? 3 : c.side, idx: 0, cam: c.kind === 'photo' };
+    var mine = c.side >= 0 && goal === c.side, theirs = c.side >= 0 && goal >= 0 && goal !== c.side;
+    if (c.kind === 'coach') { p.x = c.x + 1.2 * Math.sin(t * 0.21 + c.side * 2); p.act = mine ? 'cheer' : theirs ? 'sad' : Math.sin(t * 0.11 + c.side) > 0 ? 'fold' : null; }
+    else if (c.kind === 'warm') {
+      if (mine) p.act = 'cheer';
+      else {      // up and down his stretch of the touchline, between his bench and the corner
+        var span = 25, u = t * 2.6 / span + c.phase, k = u - Math.floor(u / 2) * 2, back = k > 1, sign = c.side ? 1 : -1, along = back ? 2 - k : k;
+        p.x = c.x + sign * along * span; p.vx = sign * (back ? -2.6 : 2.6); p.face = p.vx > 0 ? 0 : Math.PI; p.anim = t * 2.6 * 2.5;
+      }
+    }
+    else if (c.kind === 'sub' && mine) p.act = 'cheer';
+    return { c: c, p: p, kit: KIT_OF[c.kind] + (c.side >= 0 ? c.side : '') };
+  });
+}
+var api = { persp: persp, look: look, mul: mul, viewProj: viewProj, project: project, tvShot: tvShot, lockFocus: lockFocus, cast: cast, sideline: sideline, partsLite: partsLite, behindShot: behindShot, replayShot: replayShot, heroShot: heroShot, ik: ik, pose3: pose3, skeleton: skeleton, parts: parts, SKIN: SKIN, HAIR: HAIR, BOOT_PICK: BOOT_PICK, BODY: B, LIGHTS: LIGHTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Scene3D = api;
 })(typeof window !== 'undefined' ? window : globalThis);

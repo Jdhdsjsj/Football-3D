@@ -364,11 +364,19 @@ const tests = {
     check('before kick-off both elevens are shown, with numbers and the shape they line up in', await p.ev(() => { const l = document.getElementById('lineups'), m = __fc.match; return !l.hidden && [0, 1].every(k => { const b = document.getElementById('lu-' + k); return b.querySelectorAll('li').length === 11 && b.querySelector('h3 span').textContent === m.teams[k].data.name && /^\d-\d/.test(b.querySelector('h3 em').textContent) && b.querySelector('li').textContent === m.teams[k].players[0].num + m.teams[k].players[0].name; }); }));
     let sp = await said(p);
     check('the commentator opens the match in English, on the screen and aloud, whatever other voices the device has', (await p.vis('#comm')) && /Fenerbahçe/.test(await p.txt('#comm-text')) && /Galatasaray/.test(await p.txt('#comm-text')) && /under way|first whistle|stands are full/.test(await p.txt('#comm-text')) && sp.length === 1 && sp[0].lang === 'en-US' && sp[0].voice === 'Test English' && sp[0].text === (await p.txt('#comm-text')), (await p.txt('#comm-text')) + ' ' + JSON.stringify(sp));
+    const LONG = 'The stands are full and the teams are ready. Borussia Mönchengladbach against Wolverhampton Wanderers begins, and what an evening this could turn out to be!';
+    const radar = async pg => pg.ev(text => { const R = __fc.R, cv = (R.cv || R.canvas || document.querySelector('canvas')).getBoundingClientRect(), k = cv.width / R.W, rb = R.radarBox, r = [cv.left + rb[0] * k, cv.top + rb[1] * k, cv.left + (rb[0] + rb[2]) * k, cv.top + (rb[1] + rb[3]) * k].map(Math.round);
+      const t = document.getElementById('comm-text'), was = t.textContent; t.textContent = text; const e = document.getElementById('comm').getBoundingClientRect(), c = [e.left, e.top, e.right, e.bottom].map(Math.round), lines = Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)); t.textContent = was;
+      return { r, c, lines, over: c[0] < r[2] && r[0] < c[2] && c[1] < r[3] && r[1] < c[3], top: c[1] }; }, LONG);
+    const rd = await radar(p); check('a long line of his is folded before it reaches the radar', !rd.over && rd.r[2] - rd.r[0] > 100 && rd.lines >= 2 && rd.lines <= 5 && rd.top > 160, rd);
     check('his box is labelled in English too', (await p.txt('#comm .label')) === 'Commentary' && (await p.ev(() => document.getElementById('comm').lang)) === 'en');
     await kickOff(p); await p.waitForTimeout(150); check('the line-ups go when the ball is kicked off', !(await p.vis('#lineups')));
     await score(p, 'me'); await p.waitForTimeout(120); sp = await said(p); const g = await p.ev(() => __fc.match.goals[0].name);
     check('a goal is called with the scorer and the score, in English, and read out over whatever he was saying', new RegExp(g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(await p.txt('#comm-text')) && /1-0|Fenerbahçe 1/.test(await p.txt('#comm-text')) && /goal|net|It is in/i.test(await p.txt('#comm-text')) && !/GOOOL|Skor|dakika|Asist/.test(await p.txt('#comm-text')) && sp[sp.length - 1].text === (await p.txt('#comm-text')) && await p.ev(() => { const s = window.spoken, k = s.map(x => !!x.cancel).lastIndexOf(true); return k >= 0 && k === s.length - 2; }), (await p.txt('#comm-text')) + ' | ' + JSON.stringify(sp.slice(-1)));
-    await p.waitForTimeout(6600); check('the line leaves the screen after a few seconds', !(await p.vis('#comm')));
+    await p.waitForTimeout(500); const strip = await p.ev(() => { const r = id => { const e = document.getElementById(id).getBoundingClientRect(); return [e.left, e.top, e.right, e.bottom].map(Math.round); }, hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], l = r('lower'), c = r('comm'), me = r('me');
+      return { on: document.getElementById('lower').classList.contains('on') && !document.getElementById('comm').hidden, l, c, me, over: hit(l, c), overMe: hit(c, me) || hit(l, me), inside: [l, c].every(q => q[0] >= 0 && q[1] >= 0 && q[2] <= innerWidth && q[3] <= innerHeight), who: document.getElementById('lw-name').textContent }; });
+    check('the scorer\'s name strip and the commentator\'s box are both on the screen, and neither covers the other', strip.on && strip.who === g && !strip.over && !strip.overMe && strip.inside, strip);
+    await p.waitForTimeout(6100); check('the line leaves the screen after a few seconds', !(await p.vis('#comm')));
     await p.ev(() => { __fc.until(m => m.state === 'play', 40); }); await p.keyboard.press('Escape'); await p.waitForTimeout(80);
     check('the pause menu has the commentary setting, on Voice to begin with', (await p.ev(() => [...document.querySelectorAll('#o-pcomm .chip')].map(c => c.textContent + ':' + c.getAttribute('aria-pressed')).join('|'))) === 'Voice:true|Text:false|Off:false');
     await chip(p, '#o-pcomm', 'Text'); await p.keyboard.press('Escape'); const n1 = (await said(p)).length; await goal(p, 'me'); await p.waitForTimeout(120);
@@ -390,6 +398,8 @@ const tests = {
     await kickOff(q); await q.keyboard.press('Escape'); await q.waitForTimeout(80); check('and the setting says why', /^Voice \(no English voice here\)$/.test(await q.ev(() => document.querySelector('#o-pcomm .chip').textContent)));
     await q.keyboard.press('Escape'); await fullTime(q); check('a match with no goals has none to show again', !(await q.vis('#b-br-hl')));
     await q.done('booth without a voice');
+    const sm = await derby({ voice: 'tr', size: { width: 900, height: 520 } }); await sm.click('#b-start'); await sm.waitForTimeout(350); const rs = await radar(sm);
+    check('in a smaller window too', !rs.over && rs.lines >= 2 && rs.lines <= 6 && rs.top > 120, rs); await sm.done('booth in a small window');
     const b = await derby({ voice: 'gb' }); await b.click('#b-start'); await b.waitForTimeout(350); const first2 = (await b.ev(() => window.spoken.filter(x => !x.cancel)))[0];
     check('of several English voices the British one is taken', !!first2 && first2.voice === 'Test British' && first2.lang === 'en_GB', first2); await b.done('booth: a British voice');
   },
@@ -592,6 +602,83 @@ const tests = {
     const s2 = JSON.parse(JSON.stringify(save)); s2.career.league = 'gone'; s2.settings.half = 240; const t = await open({ save: s2 });
     check('a broken career in the save is left behind; the rest of the save is kept and the game starts', (await t.ev(() => __fc.screen())) === 'title' && (await t.txt('#b-career')) === 'Career' && (await t.ev(() => __fc.st.settings.half)) === 240 && (await ca(t)) === null);
     await t.done('career: a broken save');
+  },
+  /* The people in the stands of the 3D picture: who they are, what they wear and what they do. Looked at from close by with a
+     camera of the test's own, a block of the picture at a time. */
+  async crowd3d() {
+    const p = await open({ gfx: '3d' }); await p.click('#b-quick'); await pick(p, 'Liverpool', 'Chelsea'); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p); await p.ev(() => __fc.advance(1));
+    const v = await p.ev(() => {
+      const R = __fc.R, m = __fc.match, gl = R.gl, bw = 440, bh = 230, x0 = Math.round(R.W / 2 - bw / 2), y0 = Math.round(R.H / 2 - bh / 2), buf = new Uint8Array(bw * bh * 4), hexv = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+      const like = (c, k) => { const lc = Math.hypot(c[0], c[1], c[2]), lk = Math.hypot(k[0], k[1], k[2]); return lc > 60 && (c[0] * k[0] + c[1] * k[1] + c[2] * k[2]) / (lc * lk) > 0.985; };      // the same colour, in whatever light
+      const ends = [{ eye: [-30, 22, 6], tgt: [-30, 47, 4.8], fov: 0.5 }, { eye: [30, 22, 6], tgt: [30, 47, 4.8], fov: 0.5 }];      // the home half of the far stand, and the away half
+      const snap = e => { R.spy = ends[e]; R.cut(); R.draw(m, 0, { names: 'off', hud: false }); gl.readPixels(x0, y0, bw, bh, gl.RGBA, gl.UNSIGNED_BYTE, buf); return buf.slice(); };
+      const share = (b, k) => { let n = 0; for (let i = 0; i < b.length; i += 4) if (like([b[i], b[i + 1], b[i + 2]], k)) n++; return n / (b.length / 4); };
+      const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n / (a.length / 4); };
+      const set = o => { R.calm = !!o.calm; R.sing = o.sing || [0, 0]; R.beat = o.beat || 0; R.roar = o.roar || 0; R.roarSide = o.side === undefined ? -1 : o.side; R.tifo = o.tifo || 0; R.t = o.t || 10; };
+      const own = [m.teams[0].data.kit, m.teams[1].data.kit], K = [hexv(own[0].shirt), hexv(own[1].shirt)], out = { kits: [own[0].shirt, own[1].shirt], worn: [R.fanKits[0].shirt, R.fanKits[1].shirt] }, r3 = x => Math.round(x * 1000) / 1000;
+      const spots = R.spots; R.spots = [];      // the big flags are put away while the people are looked at: they wave whatever anybody else does
+      set({}); const idle = [snap(0), snap(1)];
+      out.colours = [[share(idle[0], K[0]), share(idle[0], K[1])], [share(idle[1], K[0]), share(idle[1], K[1])]].map(a => a.map(r3));
+      out.dark = r3((() => { let n = 0; for (let i = 0; i < idle[0].length; i += 4) if (idle[0][i] + idle[0][i + 1] + idle[0][i + 2] < 110) n++; return n / (idle[0].length / 4); })());
+      set({ t: 10.37 }); out.still = [diff(idle[0], snap(0)), diff(idle[1], snap(1))].map(r3);
+      set({ sing: [1, 0], beat: 0.5 }); const s1 = [snap(0), snap(1)]; set({ sing: [1, 0], beat: 1.5 }); const s2 = snap(0);
+      out.sing = [diff(idle[0], s1[0]), diff(s1[0], s2), diff(idle[1], s1[1])].map(r3);
+      set({ roar: 1, side: 0 }); out.goal = [diff(idle[0], snap(0)), diff(idle[1], snap(1))].map(r3); set({ roar: 1, side: 0, t: 10.2 }); out.bounce = r3(diff(snap(0), (set({ roar: 1, side: 0 }), snap(0))));
+      set({ tifo: 1 }); const tf = [snap(0), snap(1)]; out.tifo = [share(tf[0], K[0]) + share(tf[0], hexv(R.fanKits[0].trim)), diff(idle[1], tf[1]), share(idle[0], K[0]) + share(idle[0], hexv(R.fanKits[0].trim))].map(r3);
+      set({ calm: true, sing: [1, 1], beat: 0.5, roar: 1, tifo: 1 }); out.calm = [diff(idle[0], snap(0)), diff(idle[1], snap(1))].map(r3);
+      R.spots = spots; set({ sing: [1, 0], beat: 0.5 }); out.flags = r3(diff(s1[0], snap(0)));
+      set({}); R.spy = null; out.err = gl.getError(); out.rows = R.batches.filter(b => /^fans/.test(b.name)).map(b => b.name + ':' + b.count / 6).join(); out.sheet = [R.fans[0].width, R.fans[0].height, R.fans.length];
+      R.cut(); R.draw(m, 0, { names: 'all', hud: true }); out.kind = R.shotKind;
+      return out; });
+    check('each end of the stands has its own sheet of sixteen supporters in five poses, and a strip of them for every row', v.sheet.join() === '1024,640,2' && v.rows === 'fans0:69,fans1:69' && v.err === 0, [v.sheet, v.rows, v.err]);
+    check('the home end is in the home club\'s colours and the away end in the visitors\'', v.colours[0][0] > 0.08 && v.colours[0][0] > 6 * v.colours[0][1] && v.colours[1][1] > 0.08 && v.colours[1][1] > 6 * v.colours[1][0] && v.worn.join() === v.kits.join(), [v.kits, v.worn, v.colours]);
+    check('there is dark between them: people stand in rows with gaps, they are not a painted wall', v.dark > 0.08 && v.dark < 0.6, v.dark);
+    check('nobody moves while nothing is happening', v.still[0] < 0.01 && v.still[1] < 0.01, v.still);
+    check('the end that sings is on the move, arms up and down with the drum, and the other end is not', v.sing[0] > 0.12 && v.sing[1] > 0.1 && v.sing[2] < 0.01, v.sing);
+    check('a goal has the scorers\' end jumping with its arms in the air, and hands go to heads at the other', v.goal[0] > 0.15 && v.goal[1] > 0.03 && v.goal[1] < v.goal[0] && v.bounce > 0.05, [v.goal, v.bounce]);
+    check('when an end sings its big flags come out as well', v.flags > 0.02, v.flags);
+    check('before kick-off the home end holds up cards in the club\'s colours; the away end does not', v.tifo[0] > 0.6 && v.tifo[0] > v.tifo[2] + 0.25 && v.tifo[1] < 0.01, v.tifo);
+    check('for a player who has asked for less motion, nobody sings, jumps or holds anything up', v.calm[0] < 0.01 && v.calm[1] < 0.01, v.calm);
+    check('and the match is back on the TV camera afterwards', v.kind === 'tv', v.kind);
+    // the people round the pitch: benches, coaches, photographers, stewards, a ball crew
+    const side = await p.ev(() => {
+      const R = __fc.R, m = __fc.match, gl = R.gl, px = new Uint8Array(4), hexv = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), out = {};
+      const like = (c, k) => { const lc = Math.hypot(c[0], c[1], c[2]), lk = Math.hypot(k[0], k[1], k[2]); return lc > 60 && (c[0] * k[0] + c[1] * k[1] + c[2] * k[2]) / (lc * lk) > 0.97; };
+      const shot = () => { R.cut(); R.draw(m, 0, { names: 'off', hud: false }); };
+      /* is there something of this colour within a few pixels of where that point of the world is drawn? */
+      const seen = (x, y, z, hex) => { const q = R.at(x, y, z), k = hexv(hex); let n = 0; for (let dx = -4; dx <= 4; dx += 2) for (let dy = -4; dy <= 4; dy += 2) { gl.readPixels(Math.round(q[0]) + dx, Math.round(R.H - q[1]) + dy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (like([px[0], px[1], px[2]], k)) n++; } return n; };
+      const cast = R.cast, by = k => cast.filter(c => c.kind === k), kits = R.sideKits, was = { state: m.state, party: m.party, stateT: m.stateT };
+      out.cast = cast.length; out.bibs = [kits.bib0.shirt, kits.bib1.shirt, R.kits[0].shirt, R.kits[1].shirt];
+      R.spy = null; shot(); out.tv = [R.sideSeen, R.icount - R.liteFrom, R.liteFrom];      // the TV camera sees the far touchline
+      R.spy = { eye: [-13, 24, 2.6], tgt: [-13, 37.7, 1.1], fov: 0.7 }; shot();      // close on the home bench
+      const sub = by('sub').filter(c => c.side === 0)[3], coach = by('coach')[0], F = 1.12;
+      out.bench = [seen(sub.x, sub.y - 0.12, 0.92 * F, kits.bib0.shirt), seen(sub.x, sub.y - 0.12, 1.42 * F, kits.bib0.shirt)];      // his chest is where a seated man's is, not where a standing man's would be
+      const sk = Scene3D.sideline(cast, R.t, { goal: -1 }).find(f => f.c === coach).p; out.coach = seen(sk.x, sk.y - 0.1, 1.25 * F, kits.coach0.shirt); out.close = R.sideSeen;
+      m.state = 'goal'; m.party = { team: 0, star: m.players[9], auto: true, idle: 0, n: 1, x: 0, y: 0 }; m.stateT = 1.5; R.t = 20.26; shot();      // a goal for the home side: the bench is up (R.t is chosen so that nobody is in the air)
+      out.up = [seen(sub.x, sub.y - 0.12, 0.92 * F, kits.bib0.shirt), seen(sub.x, sub.y - 0.1, 1.5 * F, kits.bib0.shirt)];
+      m.state = was.state; m.party = was.party; m.stateT = was.stateT;
+      const st = by('steward')[2]; R.spy = { eye: [st.x, st.y - 9, 2.4], tgt: [st.x, st.y, 1.2], fov: 0.6 }; shot(); out.steward = seen(st.x, st.y - 0.14, 1.3 * F, kits.steward.shirt);
+      const ph = by('photo').find(c => c.x > 0 && c.y > 0); R.spy = { eye: [ph.x - 8, ph.y, 2], tgt: [ph.x, ph.y, 0.8], fov: 0.6 }; shot(); out.photo = seen(ph.x - 0.13, ph.y, 0.85 * F, kits.press.shirt);
+      R.spy = { eye: [0, 0, 3], tgt: [0, -60, 6], fov: 0.6 }; shot(); out.away = R.sideSeen;      // looking the other way, hardly anybody is worked out
+      R.spy = null; out.err = gl.getError(); shot(); return out; });
+    const apart = (a, b) => Math.hypot(...[1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)));
+    check('fifty-nine people stand, sit and kneel round the pitch, and the TV camera has the far touchline\'s in view', side.cast === 59 && side.tv[0] >= 12 && side.tv[0] <= 59 && side.tv[1] >= side.tv[0] * 12 && side.tv[1] <= side.tv[0] * 13 && side.err === 0, [side.cast, side.tv, side.err]);
+    check('each bench wears a bib that cannot be taken for either team\'s shirt, or for the other bench', side.bibs[0] !== side.bibs[1] && [0, 1].every(b => [2, 3].every(k => apart(side.bibs[b], side.bibs[k]) > 110)), side.bibs);
+    check('the substitutes sit on their bench, and the coach stands in front of it in a dark suit', side.bench[0] >= 4 && side.bench[1] === 0 && side.coach >= 3 && side.close >= 8, [side.bench, side.coach, side.close]);
+    check('a goal for their side has them on their feet', side.up[1] >= 3, side.up);
+    check('a steward in a bright jacket stands by the stand, and a photographer kneels behind the goal line', side.steward >= 3 && side.photo >= 2, [side.steward, side.photo]);
+    check('people who are not in the picture are not worked out', side.away <= 6, side.away);
+    // the cards come down by themselves once the ball is rolling
+    await p.ev(() => { __fc.R.tifo = 1; }); const fell = await p.waitForFunction(() => __fc.R.tifo < 0.93, null, { timeout: 12000 }).then(() => true, () => false);      // (the picture is drawn slowly here, and the cards go by the picture's clock)
+    check('the cards come down once the match is under way', fell && (await p.ev(() => __fc.R.tifo)) >= 0, await p.ev(() => __fc.R.tifo));
+    await p.ev(() => { const R = __fc.R; R.tifo = 0.5; __fc.match.state = 'intro'; __fc.match.time = 0; }); await p.waitForTimeout(900);
+    check('and stay up until it is', (await p.ev(() => __fc.R.tifo)) === 0.5, await p.ev(() => __fc.R.tifo));
+    await p.done('crowd3d');
+    // two clubs in the same colour: the visitors play in their change shirt, but their people in the stand have come in the club's own
+    const c = await open({ gfx: '3d' }); await c.click('#b-quick'); await pick(c, 'Liverpool', 'Manchester United'); await c.click('#b-start'); await c.waitForTimeout(400);
+    const clash = await c.ev(() => { const R = __fc.R, m = __fc.match; return { own: m.teams[1].data.kit.shirt, home: m.teams[0].data.kit.shirt, played: R.kits[1].shirt, fans: R.fanKits[1].shirt, homeFans: R.fanKits[0].shirt }; });
+    check('a side that has to change its shirt still has its own colours in the stand', clash.played !== clash.own && clash.fans === clash.own && clash.homeFans === clash.home, clash);
+    await c.done('crowd3d: a clash of colours');
   },
   /* A player's career: one man of my own, from seventeen to the day he stops. */
   async pro() {
