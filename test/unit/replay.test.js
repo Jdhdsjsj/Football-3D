@@ -26,3 +26,16 @@ test('a goal replay runs from five seconds before the goal to just after it, slo
 });
 test('early in a match the replay is simply shorter', () => { need(); const [m, rec] = fresh(); play(m, rec, 2); rec.mark(); play(m, rec, 2); const clip = rec.goalClip(); assert.ok(clip.t0 >= 0 && clip.t1 - clip.t0 < 3.3); clip.at(clip.t0); });
 test('a new goal replaces the old one, and a goal that has scrolled out of memory is forgotten', () => { need(); const [m, rec] = fresh(); play(m, rec, 3); rec.mark(); play(m, rec, 20); assert.equal(rec.goalClip(), null); rec.mark(); assert.ok(rec.goalClip()); });
+
+test('a replay shows the referee and his assistants where they were, signalling what they signalled', () => {
+  need(); const [m, rec] = fresh(), truth = []; assert.ok(m.officials, 'the match has officials');
+  play(m, rec, 4); const q = m.teams[1].players[5], c = m.teams[0].players[9]; put(q, 5, 5); put(c, 5.5, 5); m._foul(q, c, true);      // a yellow card, two seconds in
+  const tCard = m.time; play(m, rec, 6, () => truth.push([m.time, m.officials[0].x, m.officials[0].y, m.officials[1].x]));
+  const clip = rec.lastClip(9), v0 = clip.at(clip.t0);
+  assert.equal(v0.officials.length, 3); assert.equal(v0.officials[0].role, 'REF'); assert.equal(v0.officials[0].team, 2); assert.equal(v0.officials[1].role, 'AR');
+  for (const [t, rx, ry, ax] of truth.filter(r => r[0] > clip.t0 + 0.1 && r[0] < clip.t1 - 0.1 && Math.abs(r[0] - tCard - 0.9) > 0.2)) {      // not at the cut, where everyone is moved at once
+    const v = clip.at(t); assert.ok(Math.abs(v.officials[0].x - rx) < 0.6 && Math.abs(v.officials[0].y - ry) < 0.6, 'referee off by ' + (v.officials[0].x - rx).toFixed(2) + ' at ' + t.toFixed(2)); assert.ok(Math.abs(v.officials[1].x - ax) < 0.6, 'assistant off at ' + t.toFixed(2));
+  }
+  assert.equal(clip.at(tCard + 0.5).officials[0].sign, 'card', 'the card is in the replay'); assert.equal(clip.at(tCard + 4).officials[0].sign, null, 'and so is putting it away');
+  assert.equal(m.officials[0].sign, null); const before = JSON.stringify(m.officials); clip.at(tCard + 0.5); assert.equal(JSON.stringify(m.officials), before, 'looking at a replay does not move the real officials');
+});

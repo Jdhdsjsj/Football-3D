@@ -20,7 +20,8 @@ Recorder.prototype = {
       ps.push({ x: p.x, y: p.y, vx: p.vx, vy: p.vy, face: p.face, anim: p.anim, state: p.state, stateT: p.stateT, act: p.act, actT: p.actT, kickT: p.kickT, diveDir: p.diveDir,
         skill: p.skill ? { type: p.skill.type, t: p.skill.t, dur: p.skill.dur, side: p.skill.side } : null });
     }
-    this.frames.push({ t: m.time, p: ps, b: { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, owner: b.owner ? b.owner.id : -1, held: b.held, kind: b.kind } });
+    var os = (m.officials || []).map(function (o) { return { x: o.x, y: o.y, vx: o.vx, vy: o.vy, face: o.face, anim: o.anim, sign: o.sign, signT: o.signT, ux: o.ux, uy: o.uy }; });
+    this.frames.push({ t: m.time, p: ps, o: os, b: { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, owner: b.owner ? b.owner.id : -1, held: b.held, kind: b.kind } });
     if (this.frames.length > this.cap) this.frames.shift();
   },
   /* A goal has just gone in. */
@@ -41,6 +42,7 @@ function Clip(rec, t0, t1, slowFrom, rate) {
   this.t0 = this.frames[0].t; this.t1 = this.frames[this.frames.length - 1].t; this.t = this.t0; this.slowFrom = slowFrom; this.rate = rate || 0; this.done = false; this.i = 0;
   this.view = { players: [], ball: { passTarget: null, offside: [] }, state: 'play', stateT: 0, time: this.t0, teams: m.teams, human: m.human, goals: m.goals, assist: m.assist, restart: null, so: null, party: null, replay: true };
   for (i = 0; i < 22; i++) { var p = m.players[i]; this.view.players.push({ id: p.id, idx: p.idx, team: p.team, role: p.role, look: p.look, name: p.name, num: p.num, stamina: 1, charging: false, charge: 0, shotKind: null }); }
+  this.view.officials = (m.officials || []).map(function (o) { return { id: o.id, idx: o.idx, team: o.team, role: o.role, look: o.look, name: o.name, num: 0, state: 'run', stateT: 0, act: null, actT: 0, kickT: 0, diveDir: 0, stamina: 1, charging: false, charge: 0, skill: null, shotKind: null }; });
   this.at(this.t0);
 }
 Clip.prototype = {
@@ -58,6 +60,11 @@ Clip.prototype = {
       var jump = Math.abs(pb.x - pa.x) + Math.abs(pb.y - pa.y) > 3, kk = jump ? 0 : k;      // players are moved for a restart: do not slide them across the pitch
       q.x = pa.x + (pb.x - pa.x) * kk; q.y = pa.y + (pb.y - pa.y) * kk; q.vx = pa.vx; q.vy = pa.vy; q.face = turn(pa.face, pb.face, kk); q.anim = pa.anim + (pb.anim - pa.anim) * kk;
       q.state = pa.state; q.stateT = pa.stateT; q.act = pa.act; q.actT = pa.actT; q.kickT = pa.kickT; q.diveDir = pa.diveDir; q.skill = pa.skill;
+    }
+    for (j = 0; j < v.officials.length && a.o && a.o[j]; j++) {      // the referee and his assistants, the same way
+      pa = a.o[j]; pb = (b.o && b.o[j]) || pa; q = v.officials[j]; var oj = Math.abs(pb.x - pa.x) + Math.abs(pb.y - pa.y) > 3 ? 0 : k;
+      q.x = pa.x + (pb.x - pa.x) * oj; q.y = pa.y + (pb.y - pa.y) * oj; q.vx = pa.vx; q.vy = pa.vy; q.face = turn(pa.face, pb.face, oj); q.anim = pa.anim + (pb.anim - pa.anim) * oj;
+      q.sign = pa.sign; q.signT = pa.signT; q.ux = pa.ux; q.uy = pa.uy;
     }
     var ba = a.b, bb = b.b, far = Math.abs(bb.x - ba.x) + Math.abs(bb.y - ba.y) > 4, bk = far ? 0 : k, ball = v.ball;
     ball.x = ba.x + (bb.x - ba.x) * bk; ball.y = ba.y + (bb.y - ba.y) * bk; ball.z = ba.z + (bb.z - ba.z) * bk; ball.vx = ba.vx; ball.vy = ba.vy; ball.vz = ba.vz;

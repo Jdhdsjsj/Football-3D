@@ -404,6 +404,7 @@ function inLeague(id) {
 function rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
 function dist(a, b) { var x = rgb(a), y = rgb(b); return Math.sqrt((x[0] - y[0]) * (x[0] - y[0]) + (x[1] - y[1]) * (x[1] - y[1]) + (x[2] - y[2]) * (x[2] - y[2])); }
 
+var REF_COLS = ['#17191f', '#f4ee3c', '#2fd3c0', '#7a3cff', '#ff5fa2', '#ff7a1a', '#f1f3f8'];      // what the officials may wear, in order of preference
 var GK_COLS = ['#ff7a1a', '#b8f02a', '#35d0ff', '#f04fa0', '#ffd21a', '#9b5cff', '#3ee08a', '#ff4d3d', '#e9edf5', '#20232c'];
 
 /* Two patterned shirts made of the same two colours look alike whichever colour comes first (black and white v white and black). */
@@ -431,6 +432,15 @@ function kitsFor(home, away) {
     var k = best[t];
     out.push({ shirt: k.shirt, trim: k.trim, shorts: k.shorts, socks: k.socks, pattern: k.pattern, sleeve: k.sleeve || k.shirt, gk: pick });
   }
+  // the referee and his assistants: black if nobody on the pitch is near it, otherwise the colour furthest from every shirt and keeper
+  var rc = REF_COLS[0], rb = -1;
+  for (var c = 0; c < REF_COLS.length; c++) {
+    var md = 1e9, tr = 1e9; for (t = 0; t < 2; t++) md = Math.min(md, dist(REF_COLS[c], out[t].shirt), dist(REF_COLS[c], out[t].gk));
+    for (t = 0; t < 2; t++) if (best[t].pattern !== 'plain') tr = Math.min(tr, dist(REF_COLS[c], best[t].trim));      // the second colour of a striped shirt counts too, a little less
+    if (md >= 135 && tr >= 75) { rc = REF_COLS[c]; break; }
+    if (md > rb) { rb = md; rc = REF_COLS[c]; }
+  }
+  out.push({ shirt: rc, trim: rc === '#17191f' ? '#f4ee3c' : '#17191f', shorts: '#15161c', socks: '#15161c', pattern: 'plain', sleeve: rc, gk: rc });
   return out;
 }
 

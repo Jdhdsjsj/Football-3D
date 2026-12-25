@@ -74,7 +74,13 @@ function ik(a, c, l1, l2, pole) {
    sway: sideways; flip: turned over backwards by this angle; lift: off the ground. */
 function pose3(p) {
   var q = { lift: 0, hip: B.hip, pitch: 0, sway: 0, flip: 0, still: false, kneel: false, legs: [null, null], arms: [null, null], nod: 0 }, t = p.actT || 0, k, a, s, u, w, out;
-  if (p.act === 'knees') { a = 0.03 * Math.sin(t * 20); q.hip = 0.451; q.kneel = true; q.still = true; q.pitch = -0.14; q.arms = [[0.05, -0.48, 0.3 + a], [0.05, 0.48, 0.3 - a]]; }
+  if (p.sign === 'card') { q.still = true; q.arms = [null, [0.04, 0.03, 0.53]]; }      // a referee: the card straight up in his right hand
+  else if (p.sign === 'flag') q.arms = [null, [0.03, 0.02, 0.53]];      // an assistant: the flag straight up
+  else if (p.sign === 'point') {      // an arm held out level toward (ux, uy), with whichever arm is on that side
+    var fx = Math.cos(p.face), fy = Math.sin(p.face), pf = (p.ux || 0) * fx + (p.uy || 0) * fy, pr = (p.ux || 0) * fy - (p.uy || 0) * fx;
+    q.arms[pr >= 0 ? 1 : 0] = [0.5 * pf, 0.5 * pr, 0.03];
+  }
+  else if (p.act === 'knees') { a = 0.03 * Math.sin(t * 20); q.hip = 0.451; q.kneel = true; q.still = true; q.pitch = -0.14; q.arms = [[0.05, -0.48, 0.3 + a], [0.05, 0.48, 0.3 - a]]; }
   else if (p.act === 'pump') { k = Math.abs(Math.sin(t * 5.6)); q.lift = 0.42 * k; q.still = true; q.legs = [[-0.12 * k, 0, 0.12 * k], [0.16 * k, 0, 0.24 * k]]; q.arms = [[0.05, -0.2, -0.3], [0.12, 0.1, 0.5]]; }
   else if (p.act === 'flip') { k = Math.min(1, t / 0.95); a = 4 * k * (1 - k); q.lift = 1.05 * a; q.flip = 6.2832 * k * k * (3 - 2 * k); q.still = true; q.legs = [[0.16 * a, 0, 0.36 * a], [0.24 * a, 0, 0.36 * a]]; q.arms = [[0.1, -0.24, 0.26 + 0.2 * a], [0.1, 0.24, 0.26 + 0.2 * a]]; }
   else if (p.act === 'plane') { a = 0.24 * Math.sin(t * 3.4); q.sway = a * 0.4; q.arms = [[0, -0.52, a * 0.5], [0, 0.52, -a * 0.5]]; }
@@ -151,26 +157,46 @@ function skeleton(p, held) {
   return { j: j, F: F, R: R, up: up };
 }
 var PATTERN = { plain: 0, stripes: 1, hoops: 2, halves: 3, sash: 4 };
+function apart(a, b) { var d = 0, i; for (i = 1; i < 6; i += 2) { var x = parseInt(a.substr(i, 2), 16) - parseInt(b.substr(i, 2), 16); d += x * x; } return Math.sqrt(d); }
+/* The colour a kit is trimmed in on a garment of colour base: the first of the candidates that stands out from it, else near-black or near-white. */
+function trimFor(base, cands) {
+  for (var i = 0; i < cands.length; i++) if (cands[i] && apart(cands[i], base) > 90) return cands[i];
+  return apart(base, '#15161c') > 200 ? '#15161c' : '#f1f3f8';
+}
 /* The shapes that make up one player: each a rounded limb from a to b, r0 thick at a and r1 at b. kind says what it is;
    pattern and num are for the shirt; col2 with split: the limb is col2 for that share of its length from a (a sleeve, the leg of the shorts). */
 function parts(sk, p, kit, cell) {
   var j = sk.j, gk = p.role === 'GK', shirt = gk ? kit.gk : kit.shirt, shorts = gk ? '#15161c' : kit.shorts, socks = gk ? kit.gk : kit.socks, sleeve = gk ? shirt : kit.sleeve || shirt;
-  var skin = SKIN[(p.look || 0) % SKIN.length], hair = HAIR[((p.look || 0) * 7 + (p.id || 0)) % HAIR.length], boots = BOOTS[((p.look || 0) + (p.id || 0)) % BOOTS.length], out = [], s, sd;
+  var skin = SKIN[(p.look || 0) % SKIN.length], hair = HAIR[((p.look || 0) * 7 + (p.id || 0)) % HAIR.length], boots = p.team === 2 ? '#15161c' : BOOTS[((p.look || 0) + (p.id || 0)) % BOOTS.length], out = [], s, sd;
+  var edge = gk ? trimFor(shirt, []) : trimFor(shirt, [kit.trim, kit.shorts]), sockEdge = gk ? trimFor(socks, []) : trimFor(socks, [kit.trim, kit.shorts, kit.shirt]);      // collar and cuffs; sock tops
   var add = function (kind, a, b, r0, r1, col, o) { var q = { kind: kind, a: a, b: b, r0: r0, r1: r1, col: col, col2: col, pattern: 0, num: -1, split: 0, flat: 1, ref: sk.R }; if (o) for (var k in o) q[k] = o[k]; out.push(q); };
   var mid = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
   add('shorts', mid(j.pelvis, j.chest, -0.22), mid(j.pelvis, j.chest, 0.16), 0.15, 0.145, shorts, { flat: 0.68 });
   add('torso', mid(j.pelvis, j.chest, 0.12), mid(j.pelvis, j.chest, 0.93), 0.138, 0.168, shirt, { flat: 0.62, col2: gk ? shirt : kit.trim, pattern: gk ? 0 : PATTERN[kit.pattern] || 0, num: cell });
   add('neck', j.chest, j.neck, 0.052, 0.05, skin);
+  add('collar', mid(j.chest, j.neck, 0.05), mid(j.chest, j.neck, 0.5), 0.07, 0.061, edge, { flat: 0.9 });
   add('head', j.head, j.head, B.headR, B.headR, skin, { pattern: 8 });
   add('hair', [j.head[0] - sk.F[0] * 0.012, j.head[1] - sk.F[1] * 0.012, j.head[2] + 0.014], [j.head[0] - sk.F[0] * 0.012 + sk.up[0] * 0.002, j.head[1] - sk.F[1] * 0.012 + sk.up[1] * 0.002, j.head[2] + 0.014 + sk.up[2] * 0.002], 0.119, 0.119, hair, { pattern: 7 });
   for (s = -1; s <= 1; s += 2) {
     sd = s < 0 ? 'L' : 'R';
     add('thigh', j['hip' + sd], j['knee' + sd], 0.082, 0.058, skin, { col2: shorts, split: 0.46, pattern: 6 });
     add('shin', j['knee' + sd], j['foot' + sd], 0.056, 0.043, socks);
+    add('socktop', mid(j['knee' + sd], j['foot' + sd], 0.08), mid(j['knee' + sd], j['foot' + sd], 0.2), 0.0585, 0.057, sockEdge);
     add('boot', j['foot' + sd], j['toe' + sd], 0.05, 0.04, boots);
     add('upper', j['sh' + sd], j['el' + sd], 0.05, 0.041, skin, { col2: sleeve, split: gk ? 1.1 : 0.66, pattern: 6 });
+    if (gk) add('cuff', mid(j['el' + sd], j['hand' + sd], 0.66), mid(j['el' + sd], j['hand' + sd], 0.8), 0.039, 0.038, edge);      // a keeper's sleeves are long: the cuff is at the wrist
+    else add('cuff', mid(j['sh' + sd], j['el' + sd], 0.56), mid(j['sh' + sd], j['el' + sd], 0.68), 0.0485, 0.0475, edge);
     add('fore', j['el' + sd], j['hand' + sd], 0.038, 0.031, gk ? sleeve : skin);
     add('hand', j['hand' + sd], j['hand' + sd], gk ? 0.052 : 0.038, gk ? 0.052 : 0.038, gk ? '#f2f4fb' : skin);
+  }
+  if (p.team === 2) {      // an official: what he has in his right hand
+    var h = j.handR, F = sk.F, R = sk.R, along = function (a, v, d) { return [a[0] + v[0] * d, a[1] + v[1] * d, a[2] + v[2] * d]; };
+    if (p.sign === 'card') add('card', [h[0], h[1], h[2] + 0.02], [h[0], h[1], h[2] + 0.15], 0.05, 0.05, '#ffd21f', { pattern: 10, flat: 0.12 });
+    if (p.role === 'AR') {      // a flag on a short pole: up when he signals, otherwise pointing at the grass ahead of him with the cloth lying along it
+      var up = p.sign === 'flag', dir = up ? [0, 0, 1] : [F[0] * 0.45, F[1] * 0.45, -0.893], c0 = along(h, dir, up ? 0.47 : 0.3);
+      add('pole', h, along(h, dir, 0.6), 0.014, 0.012, '#e9edf7');
+      add('cloth', c0, up ? along(c0, R, 0.3) : along(h, dir, 0.56), up ? 0.12 : 0.06, up ? 0.12 : 0.06, '#ffd21f', { col2: '#e5342b', split: 0.5, pattern: 6, flat: up ? 0.1 : 0.5, ref: [0, 0, 1] });
+    }
   }
   return out;
 }

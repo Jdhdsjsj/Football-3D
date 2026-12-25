@@ -87,3 +87,15 @@ test('two striped sides that share both colours do not both wear them', () => {
   const both = c => same(c, k[1].shirt) || (k[1].pattern !== 'plain' && same(c, k[1].trim));
   assert.ok(!(both(k[0].shirt) && both(k[0].trim)), 'both sides are in black and white');
 });
+
+test('the referee and his assistants wear a colour unlike both shirts and both keepers, whoever is playing', () => {
+  let worst = 1e9, who = '';
+  for (const a of TEAMS) for (const b of TEAMS) {
+    if (a === b) continue; const k = kitsFor(a, b), r = k[2]; assert.ok(r && /^#[0-9a-f]{6}$/i.test(r.shirt), 'no officials kit for ' + a.name + ' v ' + b.name);
+    for (const c of [k[0].shirt, k[1].shirt, k[0].gk, k[1].gk]) { const d = dist(r.shirt, c); if (d < worst) { worst = d; who = a.name + ' v ' + b.name + ': ' + r.shirt + ' against ' + c; } }
+    assert.equal(r.pattern, 'plain'); assert.equal(k.length, 3);
+  }
+  assert.ok(worst >= 100, 'closest is ' + worst.toFixed(0) + ' in ' + who);
+  const T = n => TEAMS.find(t => t.name === n); assert.equal(kitsFor(T('Germany'), T('Türkiye'))[2].shirt, '#17191f', 'black when nobody else is in it');
+  assert.notEqual(kitsFor(T('Juventus'), T('Beşiktaş'))[2].shirt, '#17191f', 'and something else when a side plays in black');
+});

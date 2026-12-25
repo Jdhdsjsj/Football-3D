@@ -120,7 +120,7 @@ test('a body becomes shapes to draw: shirt, shorts, socks, boots, skin and hair,
   need();
   const kit = { shirt: '#ff0000', trim: '#ffffff', shorts: '#0000ff', socks: '#00ff00', pattern: 'stripes', sleeve: '#ff0000', gk: '#ffff00' };
   const parts = G.parts(G.skeleton(man({})), man({}), kit, 5);
-  assert.ok(parts.length >= 15 && parts.length <= 20, parts.length + ' parts');
+  assert.ok(parts.length >= 20 && parts.length <= 26, parts.length + ' parts');
   const torso = parts.find(q => q.kind === 'torso'); assert.equal(torso.col, '#ff0000'); assert.equal(torso.col2, '#ffffff'); assert.equal(torso.pattern, 1); assert.equal(torso.num, 5);
   assert.ok(parts.some(q => q.col === '#0000ff') && parts.some(q => q.col === '#00ff00'), 'shorts and socks are in their own colours');
   for (const q of parts) { assert.ok(q.a.length === 3 && q.b.length === 3 && q.r0 > 0.02 && q.r0 < 0.25 && q.r1 > 0.02 && q.r1 < 0.25, q.kind); assert.ok(/^#[0-9a-f]{6}$/i.test(q.col), q.kind + ' ' + q.col); }
@@ -136,5 +136,56 @@ test('the close-up of a scorer keeps him in the middle of the picture, feet to h
     assert.ok(head[1] > H * 0.08 && feet[1] < H * 0.92 && head[1] < feet[1], 'and all of him is on the screen: ' + [head[1] / H, feet[1] / H]);
     assert.ok(feet[1] - head[1] > H * 0.16, 'big enough to watch him celebrate: ' + (feet[1] - head[1]) / H);
     assert.ok(s.eye[2] > 1 && s.eye[2] < 5 && s.eye[1] < h.y - 6, 'the camera is low, on the near side of him: ' + s.eye);
+  }
+});
+
+const ref = o => man(Object.assign({ id: 100, team: 2, role: 'REF', sign: null, signT: 0, ux: 0, uy: 0 }, o));
+const REFKIT = { shirt: '#17191f', trim: '#f4ee3c', shorts: '#15161c', socks: '#15161c', pattern: 'plain', sleeve: '#17191f', gk: '#17191f' };
+test('a referee showing a card holds it straight up over his head, and it is yellow', () => {
+  need(); const p = ref({ sign: 'card', signT: 2, ux: 1, uy: 0 }), sk = G.skeleton(p, false), parts = G.parts(sk, p, REFKIT, -1), card = parts.find(q => q.kind === 'card');
+  assert.ok(sk.j.handR[2] > sk.j.head[2] + 0.15, 'his right hand is above his head: ' + sk.j.handR[2].toFixed(2) + ' v ' + sk.j.head[2].toFixed(2));
+  assert.ok(card, 'there is a card among the shapes: ' + parts.map(q => q.kind).join()); assert.ok(Math.min(card.a[2], card.b[2]) > sk.j.head[2], 'above the head');
+  assert.ok(len(card.a, sk.j.handR) < 0.1, 'it is in his hand'); assert.equal(card.col.toLowerCase(), '#ffd21f'); assert.equal(card.pattern, 10, 'it is drawn at full brightness');
+  assert.ok(!G.parts(G.skeleton(ref({}), false), ref({}), REFKIT, -1).some(q => q.kind === 'card'), 'no card when he is not showing one');
+  assert.equal(parts.find(q => q.kind === 'torso').num, -1, 'officials wear no number');
+});
+test('a referee pointing holds an arm out level in that direction, whichever way he is facing', () => {
+  need();
+  for (const [face, ux, uy] of [[0, 1, 0], [0, 0, 1], [Math.PI / 2, -1, 0], [2.2, 0.6, -0.8], [-1, -0.7, -0.7]]) {
+    const p = ref({ face, sign: 'point', signT: 1, ux, uy }), sk = G.skeleton(p, false), hands = [sk.j.handL, sk.j.handR], shs = [sk.j.shL, sk.j.shR];
+    const reach = hands.map((h, i) => (h[0] - shs[i][0]) * ux + (h[1] - shs[i][1]) * uy), best = Math.max(reach[0], reach[1]), i = reach[0] > reach[1] ? 0 : 1;
+    assert.ok(best > 0.4, 'one hand is well out that way: ' + reach.map(r => r.toFixed(2)) + ' facing ' + face);
+    assert.ok(Math.abs(hands[i][2] - shs[i][2]) < 0.2, 'and about level with the shoulder: ' + (hands[i][2] - shs[i][2]).toFixed(2));
+  }
+});
+test('an assistant carries a flag: by his side as he runs, straight up when he signals', () => {
+  need(); const ar = o => ref(Object.assign({ id: 101, role: 'AR', face: Math.PI / 2 }, o));
+  const down = ar({}), skD = G.skeleton(down, false), pD = G.parts(skD, down, REFKIT, -1), up = ar({ sign: 'flag', signT: 2 }), skU = G.skeleton(up, false), pU = G.parts(skU, up, REFKIT, -1);
+  const cloth = L => L.find(q => q.kind === 'cloth'), pole = L => L.find(q => q.kind === 'pole');
+  assert.ok(cloth(pD) && pole(pD) && cloth(pU) && pole(pU), 'both have a pole and a cloth: ' + pD.map(q => q.kind).join());
+  assert.ok(Math.max(cloth(pD).a[2], cloth(pD).b[2]) < skD.j.shR[2], 'lowered, the cloth is below his shoulder: ' + cloth(pD).a[2].toFixed(2));
+  assert.ok(Math.min(cloth(pU).a[2], cloth(pU).b[2]) > skU.j.head[2] + 0.2, 'raised, it is well above his head: ' + cloth(pU).a[2].toFixed(2));
+  assert.ok(skU.j.handR[2] > skU.j.head[2], 'and so is his hand'); assert.ok(len(pole(pU).a, skU.j.handR) < 0.1, 'the pole starts in his hand');
+  assert.ok(!G.parts(G.skeleton(ref({}), false), ref({}), REFKIT, -1).some(q => q.kind === 'cloth'), 'the referee has no flag');
+  assert.ok(!G.parts(G.skeleton(man({}), false), man({ team: 0 }), REFKIT, 5).some(q => q.kind === 'cloth' || q.kind === 'card'), 'and nor has a player');
+});
+
+test('a kit is trimmed: a collar, a cuff on each sleeve and a turn-over on each sock, in a colour that stands out', () => {
+  need(); const dist = (a, b) => { const x = [1, 3, 5].map(i => parseInt(a.substr(i, 2), 16)), y = [1, 3, 5].map(i => parseInt(b.substr(i, 2), 16)); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  const kits = [{ shirt: '#ff0000', trim: '#ffffff', shorts: '#0000ff', socks: '#ff0000', pattern: 'plain', sleeve: '#ff0000', gk: '#ffff00' },
+    { shirt: '#f5f7fb', trim: '#f5f7fb', shorts: '#f5f7fb', socks: '#f5f7fb', pattern: 'plain', sleeve: '#f5f7fb', gk: '#20232c' },      // all white: the trim has to be found elsewhere
+    { shirt: '#121318', trim: '#f5f7fb', shorts: '#121318', socks: '#121318', pattern: 'stripes', sleeve: '#121318', gk: '#ff7a1a' }];
+  for (const kit of kits) for (const role of ['MID', 'GK']) {
+    const p = man({ role }), sk = G.skeleton(p), parts = G.parts(sk, p, kit, 5), shirt = role === 'GK' ? kit.gk : kit.shirt, socks = role === 'GK' ? kit.gk : kit.socks;
+    const collar = parts.filter(q => q.kind === 'collar'), cuffs = parts.filter(q => q.kind === 'cuff'), tops = parts.filter(q => q.kind === 'socktop');
+    assert.equal(collar.length, 1, 'one collar'); assert.equal(cuffs.length, 2, 'two cuffs'); assert.equal(tops.length, 2, 'two sock tops');
+    assert.ok(dist(collar[0].col, shirt) > 80 && dist(cuffs[0].col, shirt) > 80, 'collar and cuffs stand out from the shirt: ' + collar[0].col + ' on ' + shirt);
+    assert.ok(dist(tops[0].col, socks) > 80, 'the sock tops stand out from the socks: ' + tops[0].col + ' on ' + socks);
+    assert.ok(Math.abs(collar[0].a[2] - sk.j.chest[2]) < 0.12 && collar[0].a[2] < sk.j.head[2], 'the collar sits at the base of the neck');
+    for (const c of cuffs) {      // short sleeves end above the elbow; a keeper's long ones at the wrist
+      if (role === 'GK') assert.ok(c.a[2] < sk.j.elL[2] + 0.02 && c.a[2] > sk.j.handL[2] - 0.05, 'a keeper\'s cuff is at the wrist: ' + c.a[2].toFixed(2));
+      else assert.ok(c.a[2] < sk.j.shL[2] + 0.02 && c.a[2] > sk.j.elL[2] - 0.05, 'a cuff is on the upper arm: ' + c.a[2].toFixed(2));
+    }
+    for (const t of tops) assert.ok(t.a[2] < sk.j.kneeL[2] + 0.02 && t.b[2] > sk.j.footL[2] + 0.15, 'a sock top is just under the knee: ' + t.a[2].toFixed(2));
   }
 });

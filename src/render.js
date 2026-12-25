@@ -497,8 +497,9 @@ class Renderer {
   /* Four floodlight masts throw four shadows from every player. */
   _shadows(m) {
     var ctx = this.ctx, c = this.cam, i, q, W2 = this.W * 0.5;
-    for (i = 0; i < 22; i++) {
-      var p = m.players[i], D = p.y - c.y; if (D < 1.5) continue;      // behind the camera
+    var all = m.officials ? m.players.concat(m.officials) : m.players;
+    for (i = 0; i < all.length; i++) {
+      var p = all[i], D = p.y - c.y; if (D < 1.5) continue;      // behind the camera
       var u = c.f / D, X = W2 + (p.x - c.x) * u, Y = c.hz + c.z * u, K = c.z / D;
       if (X < -60 || X > this.W + 60) continue;
       var low = p.state === 'down' || p.state === 'slide' || p.state === 'dive', up = p.act === 'flip' ? 0.5 : p.act === 'pump' || p.act === 'cheer' ? 0.2 : 0, h = low ? 0.5 : 1.75, fade = 1 - up;
@@ -523,6 +524,7 @@ class Renderer {
   _sprites(m, o) {
     var L = this.list, i; L.length = 0;
     for (i = 0; i < 22; i++) L.push({ y: m.players[i].y, k: 0, r: m.players[i] });
+    for (i = 0; m.officials && i < m.officials.length; i++) L.push({ y: m.officials[i].y, k: 0, r: m.officials[i] });      // the referee and his assistants
     L.push({ y: m.ball.y - 0.02, k: 1, r: m.ball });
     for (var e = -1; e <= 1; e += 2) {
       L.push({ y: GH, k: 2, r: e }); L.push({ y: 0.01, k: 3, r: e }); L.push({ y: -GH, k: 4, r: e });
@@ -671,6 +673,7 @@ class Renderer {
       ctx.strokeStyle = out; ctx.lineWidth = armW + 2; ctx.beginPath(); ctx.moveTo(sX, shY); ctx.lineTo(hX2, hY2); ctx.stroke();
       ctx.strokeStyle = sleeve; ctx.lineWidth = armW; ctx.beginPath(); ctx.moveTo(sX, shY); ctx.lineTo((sX + hX2) / 2, (shY + hY2) / 2); ctx.stroke();
       ctx.strokeStyle = skin; ctx.beginPath(); ctx.moveTo((sX + hX2) / 2, (shY + hY2) / 2); ctx.lineTo(hX2, hY2); ctx.stroke();
+      if (s > 0 && p.team === 2) this._held(p, hX2, hY2, u);
     }
     // shorts and shirt
     ctx.fillStyle = out; ctx.fillRect(X - tw * 0.5 - 1, hipY - 0.16 * u - 1, tw + 2, 0.34 * u + 2);
@@ -721,8 +724,21 @@ class Renderer {
 
   /* What the body is doing besides running. lift: metres off the ground; hip: hip height; roll: turned over; legs: each foot as
      [forward, up, sideways, knee]; arms: each hand from its shoulder as [right, up]; lean, head: small shifts. */
+  /* What an official has in his hand: the referee a card while he shows one, an assistant his flag, up to signal and down otherwise. */
+  _held(p, x, y, u) {
+    var ctx = this.ctx, out = 'rgba(8,12,26,0.9)';
+    if (p.sign === 'card') { var w = Math.max(3, 0.13 * u), h = Math.max(4, 0.19 * u); ctx.fillStyle = out; ctx.fillRect(x - w / 2 - 1, y - h - 1, w + 2, h + 2); ctx.fillStyle = '#ffd21f'; ctx.fillRect(x - w / 2, y - h, w, h); }
+    if (p.role !== 'AR') return;
+    var up = p.sign === 'flag', L = 0.6 * u, tx = x + (up ? 0 : 0.2 * u), ty = y + (up ? -L : L * 0.75), fw = Math.max(4, 0.3 * u), fh = Math.max(3, 0.24 * u);
+    ctx.strokeStyle = '#e9edf7'; ctx.lineWidth = Math.max(1, 0.03 * u); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke();
+    if (up) { ctx.fillStyle = out; ctx.fillRect(tx - 1, ty - 1, fw + 2, fh + 2); ctx.fillStyle = '#e5342b'; ctx.fillRect(tx, ty, fw / 2, fh); ctx.fillStyle = '#ffd21f'; ctx.fillRect(tx + fw / 2, ty, fw / 2, fh); }
+    else { ctx.strokeStyle = '#ffd21f'; ctx.lineWidth = Math.max(2, 0.1 * u); ctx.beginPath(); ctx.moveTo(x + (tx - x) * 0.5, y + (ty - y) * 0.5); ctx.lineTo(tx, ty); ctx.stroke(); }
+  }
+
   _pose(p) {
     var t = p.actT, k, a, fx = Math.cos(p.face), side = fx >= 0 ? 1 : -1;
+    if (p.sign === 'card' || p.sign === 'flag') return { still: p.sign === 'card', arms: [null, [0.1, 0.56]] };      // an official: card or flag straight up
+    if (p.sign === 'point') return { arms: (p.ux || 0) >= 0 ? [null, [0.56, 0.1]] : [[-0.56, 0.1], null] };      // an arm held out the way the free kick goes
     if (p.act === 'knees') { a = 0.03 * Math.sin(t * 20); return { hip: 0.5, lean: -0.12 * side * Math.abs(fx), knees: true, still: true, legs: [[-0.34, 0.05], [-0.34, 0.05]], arms: [[-0.5, 0.34 + a], [0.5, 0.34 - a]], head: 0.02 }; }
     if (p.act === 'pump') { k = Math.abs(Math.sin(t * 5.6)); return { lift: 0.42 * k, still: true, legs: [[-0.12 * k, 0.12 * k], [0.16 * k, 0.24 * k, 0, 0.14 * k]], arms: side > 0 ? [[-0.24, -0.3], [0.1, 0.56]] : [[-0.1, 0.56], [0.24, -0.3]] }; }
     if (p.act === 'flip') { k = Math.min(1, t / 0.95); a = 4 * k * (1 - k); return { lift: 1.05 * a, roll: -side * 6.283185307 * k * k * (3 - 2 * k), still: true, legs: [[0.16 * a, 0.42 * a], [0.24 * a, 0.42 * a]], arms: [[-0.26, 0.3 + 0.2 * a], [0.26, 0.3 + 0.2 * a]] }; }
@@ -917,9 +933,16 @@ class Renderer {
       t = this._turn(p.x, p.y); q.x = t[0]; q.y = t[1]; q.vx = p.vx * v.rx + p.vy * v.ry; q.vy = p.vx * v.ux + p.vy * v.uy;
       var cx = Math.cos(p.face), sy = Math.sin(p.face); q.face = Math.atan2(cx * v.ux + sy * v.uy, cx * v.rx + sy * v.ry);
     }
+    var O = this.bvO || (this.bvO = []), n = m.officials ? m.officials.length : 0; O.length = n;
+    for (i = 0; i < n; i++) {
+      p = m.officials[i]; q = O[i]; if (!q || Object.getPrototypeOf(q) !== p) q = O[i] = Object.create(p);
+      t = this._turn(p.x, p.y); q.x = t[0]; q.y = t[1]; q.vx = p.vx * v.rx + p.vy * v.ry; q.vy = p.vx * v.ux + p.vy * v.uy;
+      cx = Math.cos(p.face); sy = Math.sin(p.face); q.face = Math.atan2(cx * v.ux + sy * v.uy, cx * v.rx + sy * v.ry);
+      var px0 = p.ux || 0, py0 = p.uy || 0; q.ux = px0 * v.rx + py0 * v.ry; q.uy = px0 * v.ux + py0 * v.uy;
+    }
     var b = m.ball, B = Object.create(b), mv = Object.create(m), pick = function (x) { return x ? P[x.id] : x; };
     t = this._turn(b.x, b.y); B.x = t[0]; B.y = t[1]; B.vx = b.vx * v.rx + b.vy * v.ry; B.vy = b.vx * v.ux + b.vy * v.uy; B.owner = pick(b.owner); B.passTarget = pick(b.passTarget);
-    mv.players = P; mv.ball = B;
+    mv.players = P; mv.ball = B; mv.officials = O;
     if (m.restart) { mv.restart = Object.create(m.restart); mv.restart.taker = pick(m.restart.taker); }
     if (m.so) { mv.so = Object.create(m.so); mv.so.taker = pick(m.so.taker); mv.so.gk = pick(m.so.gk); }
     if (m.party) { mv.party = Object.create(m.party); mv.party.star = pick(m.party.star); }
@@ -942,6 +965,7 @@ class Renderer {
     this._goalBehind(g, 0);
     var L = this.list, line = this._turn(gx, 0)[1]; L.length = 0;
     for (i = 0; i < 22; i++) if (P[i].y > c.y + 1.5) L.push({ y: P[i].y, k: 0, r: P[i] });
+    for (i = 0; i < mv.officials.length; i++) if (mv.officials[i].y > c.y + 1.5) L.push({ y: mv.officials[i].y, k: 0, r: mv.officials[i] });
     L.push({ y: ball.y - 0.02, k: 1, r: ball }); L.push({ y: line + 0.05, k: 2, r: null });
     L.sort(function (a, b2) { return b2.y - a.y; });
     for (i = 0; i < L.length; i++) {
@@ -1014,6 +1038,7 @@ class Renderer {
   }
 }
 
+Renderer.SPONSORS = SPONSORS;      // the made-up names on the boards; the 3D shirts carry them too
 root.Renderer = Renderer; root.Labels = Labels;
 if (typeof module !== 'undefined' && module.exports) module.exports = { Renderer: Renderer, Labels: Labels };
 })(typeof window !== 'undefined' ? window : globalThis);

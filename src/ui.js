@@ -402,7 +402,7 @@ var KIND = { throwin: 'Throw-in', corner: 'Corner', goalkick: 'Goal kick', freek
 function drain() {
   var m = match, ev = m.events;
   if (!ev.length) return;
-  var list = ev.slice(); ev.length = 0;
+  var list = ev.slice(), said = false; ev.length = 0;      // said: this step has already put up why the whistle went, which the name of the restart must not replace
   for (var i = 0; i < list.length; i++) {
     var e = list[i];
     if (e.type === 'cut') { R.cut(); continue; }
@@ -435,11 +435,11 @@ function drain() {
         lower('Goal', e.og ? e.name + ' (own goal)' : e.name, m.teams[e.team].data.name + ' · ' + e.minute + "'" + '  ' + m.teams[0].score + '-' + m.teams[1].score);
         break;
       case 'restart':
-        banner(KIND[e.kind], m.teams[e.team].data.name, e.kind === 'penalty' ? 2.6 : 1.5);
+        if (!said) banner(KIND[e.kind], m.teams[e.team].data.name, e.kind === 'penalty' ? 2.6 : 1.5);
         if ((e.kind === 'corner' || e.kind === 'penalty') && fans.on < 0 && !fans.queue && fans.wait < 14) fans.queue = { side: e.team, level: 0.75, rounds: 1, t: 0.3 };
         break;
-      case 'offside': banner('Offside', e.name + ' strayed beyond the last defender', 2.2); break;
-      case 'foul': if (e.onMe) buzz(0.9, 0.4, 220, 3); banner(e.pen ? 'Penalty' : 'Foul', e.card ? 'Yellow card: ' + e.name : 'By ' + e.name, 2.2); break;
+      case 'offside': banner('Offside', e.name + ' strayed beyond the last defender', 2.2); said = true; break;
+      case 'foul': if (e.onMe) buzz(0.9, 0.4, 220, 3); banner(e.pen ? 'Penalty' : 'Foul', e.card ? 'Yellow card: ' + e.name : 'By ' + e.name, e.pen ? 2.6 : 2.2); said = true; break;
       case 'half': fullT = 1.2; break;
       case 'pens': fullT = 1.2; break;
       case 'full': fullT = 1.6; stopSinging(); fans.queue = m.winner >= 0 ? { side: m.winner, level: 1, rounds: 3, t: 0.9 } : null; fans.wait = 999; break;

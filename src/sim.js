@@ -132,6 +132,7 @@ class Match {
     this.players = this.teams[0].players.concat(this.teams[1].players);
     this.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, owner: null, held: false, lastTouch: null, lastTeam: -1, passTarget: null, kickTime: -9, offside: [], shot: false, wasPass: false, inNet: 0, shooter: null, shotTime: -9, flicked: null, curl: 0, kind: null, read: 0 };
     this.restart = null; this.so = null; this.behind = null; this.winner = -1; this.pens = null; this.breakKind = '';
+    this._newOfficials();
     this.kickoffTeam = 0; this.autoSwitchT = 0; this.goalSide = 0;
     this.state = 'intro';
     this._placeKickoff(0);
@@ -211,6 +212,7 @@ class Match {
     }
     var inp = this.input;
     inp.pass = inp.shootDown = inp.shootUp = inp.through = inp.lob = inp.switchP = inp.slide = inp.skill = inp.skip = false; inp.flick = null;
+    this._officials(dt);
   }
 
   _idle(dt) {
@@ -1151,6 +1153,8 @@ class Match {
     b.owner = null; b.held = false; b.vx *= 0.3; b.vy *= 0.3;
     this.ev('whistle', { n: 1 });
     this.ev('foul', { card: card, name: q.name, pen: pen, team: q.team, onMe: this._who(q, c).onMe });
+    var ref = this.officials[0];      // a card is held up toward the man who earned it; otherwise an arm goes out the way the free kick will go
+    if (card) this._signal(ref, 'card', 2.4, q.x - ref.x, q.y - ref.y); else this._signal(ref, 'point', 1.4, this.teams[c.team].dir, 0);
     if (pen) this.startRestart('penalty', c.team, ownGx + t.dir * PEN, 0);
     else this.startRestart('freekick', c.team, clamp(c.x, -HX + 1, HX - 1), clamp(c.y, -HY + 1, HY - 1));
     this.restart.fouled = c;
@@ -1341,6 +1345,7 @@ class Match {
     var t = this.teams[p.team];
     t.stats.offsides++;
     this.ev('whistle', { n: 1 }); this.ev('offside', { name: p.name, team: p.team });
+    this._signal(this.officials[p.x >= 0 ? 1 : 2], 'flag', 2.4, 0, 0);      // the assistant in that half puts his flag up
     this.startRestart('freekick', 1 - p.team, clamp(p.x, -HX + 1, HX - 1), clamp(p.y, -HY + 1, HY - 1));
   }
 
@@ -1354,6 +1359,7 @@ class Match {
     var g = { team: sc.i, name: lt ? lt.name : '', og: !!og, minute: this.minute(), scorer: lt };
     this.goals.push(g);
     this.state = 'goal'; this.stateT = 0; this.goalSide = side; b.inNet = side; b.owner = null; b.held = false; b.passTarget = null; b.offside = [];
+    this._signal(this.officials[0], 'point', 1.8, -this.officials[0].x, -this.officials[0].y);      // the referee points to the centre spot
     this.kickoffTeam = 1 - sc.i;
     // who celebrates: the scorer, or after an own goal the nearest attacker
     var star = g.og || !lt ? this._closestTo(sc, b.x, b.y, null) : lt;
@@ -1808,6 +1814,75 @@ class Match {
     else if (r.type === 'goalkick') taker.face = d > 0 ? 0 : Math.PI;
     if (t.isHuman) this.setCtrl(t, taker);
     else if (opp.isHuman) this.setCtrl(opp, this._closestTo(opp, b.x, b.y, null));
+    this._officialsTo();
+  }
+
+  /* ------------------------------------------------------------------ officials
+     A referee and two assistants. They follow the match and signal what was given. Nothing in the match looks at them and they use
+     none of its dice, so a match plays out exactly the same with them or without. Each is shaped like a player so that he can be
+     drawn like one: sign is what he is signalling ('card', 'point', 'flag' or null), signT how much longer, (ux, uy) where to. */
+  _newOfficials() {
+    var mk = function (i, role, x, y, face) {
+      return { id: 100 + i, team: 2, idx: i, role: role, name: role === 'REF' ? 'Referee' : 'Assistant', num: 0, look: 2 + i * 3, x: x, y: y, vx: 0, vy: 0, face: face, anim: i * 2.1,
+        state: 'run', stateT: 0, act: null, actT: 0, kickT: 0, stamina: 1, charging: false, charge: 0, skill: null, diveDir: 0, sign: null, signT: 0, ux: 0, uy: 0 };
+    };
+    this.officials = [mk(0, 'REF', -3, -9.5, 1.2), mk(1, 'AR', 18, -(HY + 1), Math.PI / 2), mk(2, 'AR', -18, HY + 1, -Math.PI / 2)];
+    this.refSide = 1;      // which side of the ball the referee runs on: +1 toward the far touchline
+  }
+  _signal(o, sign, sec, ux, uy) { var l = hyp(ux || 0, uy || 0) || 1; o.sign = sign; o.signT = sec; o.ux = (ux || 0) / l; o.uy = (uy || 0) / l; }
+
+  /* Where the referee wants to stand. In open play he runs a diagonal: on the far side of the ball in the right half and the near side
+     in the left, so that play stays between him and the assistant in that half; at a set piece he stands off it, toward the middle. */
+  _refSpot() {
+    var b = this.ball, r = this.restart, x, y, sx = b.x >= 0 ? 1 : -1, sy = b.y >= 0 ? 1 : -1;
+    if (this.state === 'shootout' && this.so) { x = this.so.end * (HX - PEN + 7); y = -8.8; }      // for a penalty: inside the area, off to one side and nearer the goal line than the ball, where the picture from behind the taker still shows him
+    else if (this.state === 'restart' && r && r.type === 'penalty') { x = r.x + (r.x >= 0 ? 1 : -1) * 7; y = -8.8; }
+    else if (this.state === 'restart' && r && r.type === 'corner') { x = (r.x >= 0 ? 1 : -1) * (HX - 13); y = (r.y >= 0 ? 1 : -1) * 12; }
+    else if (this.state === 'restart' && r && r.type === 'goalkick') { x = (r.x >= 0 ? 1 : -1) * 20; y = -(r.y >= 0 ? 1 : -1) * 7; }
+    else if (this.state === 'restart' && r && r.type === 'throwin') { x = r.x - sx * 3; y = r.y - (r.y >= 0 ? 1 : -1) * 13; }
+    else if (this.state === 'restart' && r && r.type === 'freekick') { x = r.x - (r.x >= 0 ? 1 : -1) * 4; y = r.y + (Math.abs(r.y + 9) < HY - 4 ? 9 : -9); }
+    else if (this.state === 'intro' || this.state === 'goal' || this.state === 'break' || (this.state === 'restart' && r && r.type === 'kickoff')) { x = -3; y = -9.5; }      // beside the centre circle
+    else {
+      if (b.x > 7) this.refSide = 1; else if (b.x < -7) this.refSide = -1;
+      var side = this.refSide; if (Math.abs(b.y + side * 9) > HY - 3) side = -side;      // no room on that side: take the other
+      x = b.x - 4 * clamp(b.vx / 8, -1, 1); y = b.y + side * 9;
+    }
+    var dx = x - b.x, dy = y - b.y, d = hyp(dx, dy);      // never under the ball
+    if (d < 7) { if (d < 0.01) { dx = 0; dy = -sy; d = 1; } x = b.x + dx / d * 7; y = b.y + dy / d * 7; }
+    return [clamp(x, -HX + 4, HX - 4), clamp(y, -HY + 3, HY - 3)];
+  }
+  /* How far up his touchline an assistant should be: level with the second-last defender of the side defending his half, or with the
+     ball if that is nearer the goal line. The near assistant has the right-hand half, the far one the left. */
+  _lineSpot(i) {
+    var right = i === 1, t = this.teams[0].dir < 0 ? this.teams[right ? 0 : 1] : this.teams[right ? 1 : 0], a = -1e9, c = -1e9, k, v, b = this.ball;
+    if (this.state === 'shootout' && this.so) return (right ? 1 : -1) * (this.so.end === (right ? 1 : -1) ? HX : 2);
+    for (k = 0; k < 11; k++) { v = t.players[k].x * (right ? 1 : -1); if (v > a) { c = a; a = v; } else if (v > c) c = v; }      // c: the second-nearest to his own goal line
+    return (right ? 1 : -1) * clamp(Math.max(c, b.x * (right ? 1 : -1)), 0, HX);
+  }
+  /* Put them where they want to be at once: the players have just been placed for a set piece. */
+  _officialsTo() {
+    var o = this.officials, s = this._refSpot(), b = this.ball, i;
+    o[0].x = s[0]; o[0].y = s[1]; o[0].vx = o[0].vy = 0; o[0].face = Math.atan2(b.y - s[1], b.x - s[0]);
+    for (i = 1; i < 3; i++) { o[i].x = this._lineSpot(i); o[i].vx = o[i].vy = 0; }
+  }
+  _officials(dt) {
+    var o = this.officials, ref = o[0], b = this.ball, i, k = Math.min(1, dt * 4);
+    for (i = 0; i < 3; i++) if (o[i].signT > 0) { o[i].signT -= dt; if (o[i].signT <= 0) { o[i].signT = 0; o[i].sign = null; } }
+    // the referee
+    var s = ref.sign === 'card' ? [ref.x, ref.y] : this._refSpot(), dx = s[0] - ref.x, dy = s[1] - ref.y, d = hyp(dx, dy), top = d > 22 ? 7.6 : 6.6, want = Math.min(top, d * 1.7);
+    if (d < 0.25) want = 0;
+    ref.vx += ((d > 0.01 ? dx / d * want : 0) - ref.vx) * k; ref.vy += ((d > 0.01 ? dy / d * want : 0) - ref.vy) * k;
+    ref.x = clamp(ref.x + ref.vx * dt, -HX + 1, HX - 1); ref.y = clamp(ref.y + ref.vy * dt, -HY + 1, HY - 1);
+    var v = hyp(ref.vx, ref.vy), look = ref.sign === 'card' ? Math.atan2(ref.uy, ref.ux) : v > 3.2 ? Math.atan2(ref.vy, ref.vx) : Math.atan2(b.y - ref.y, b.x - ref.x), da = look - ref.face;
+    while (da > Math.PI) da -= 6.283185307; while (da < -Math.PI) da += 6.283185307;
+    ref.face += da * Math.min(1, dt * 7); ref.anim += v * dt * 2.5;
+    // the assistants: along the line only, always facing the pitch
+    for (i = 1; i < 3; i++) {
+      var a = o[i], tx = this._lineSpot(i), ax = tx - a.x, aw = clamp(ax * 2.2, -6.4, 6.4);
+      if (Math.abs(ax) < 0.15) aw = 0;
+      a.vx += (aw - a.vx) * k; a.vy = 0; a.x = clamp(a.x + a.vx * dt, i === 1 ? 0 : -HX, i === 1 ? HX : 0); a.y = (i === 1 ? -1 : 1) * (HY + 1);
+      a.face = i === 1 ? Math.PI / 2 : -Math.PI / 2; a.anim += Math.abs(a.vx) * dt * 2.5;
+    }
   }
 
   /* ------------------------------------------------------------------ penalty shootout */
@@ -1832,6 +1907,7 @@ class Match {
     so.taker = taker; so.gk = gk; so.phase = 'aim'; so.t = 0; so.result = null; so.aiDelay = 1.9 + this.rng() * 0.9; gk.rootT = 0;
     so.pen = this._newPen(so.end, taker, gk); this.behind = { type: 'penalty', x: b.x, y: 0, ux: so.end, uy: 0, taker: taker, after: 0 };
     if (k.isHuman) this.setCtrl(k, taker);
+    this._officialsTo();
     this.ev('cut');
   }
 

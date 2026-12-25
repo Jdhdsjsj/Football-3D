@@ -80,7 +80,7 @@ const tests = {
     await p.click('#t-pause'); const pressed = () => p.ev(() => [...document.querySelectorAll('#o-pgfx .chip')].filter(c => c.getAttribute('aria-pressed') === 'true').map(c => c.textContent).join());
     check('the pause menu shows 3D is on', (await pressed()) === '3D', await pressed()); await chip(p, '#o-pgfx', 'Classic'); await p.waitForTimeout(80);
     check('Classic brings back the 2D picture', (await state()).join() === 'false,true,true' && (await pressed()) === 'Classic' && (await p.ev(() => __fc.st.settings.gfx)) === 'classic', await state());
-    check('and it knows the match', await p.ev(() => __fc.R.kits.length === 2 && !!__fc.R.crowds[0]));
+    check('and it knows the match', await p.ev(() => __fc.R.kits.length === 3 && !!__fc.R.crowds[0]));
     await chip(p, '#o-pgfx', '3D'); await p.waitForTimeout(80); check('3D comes back', (await state()).join() === 'true,false,false' && (await p.ev(() => __fc.st.settings.gfx)) === '3d', await state());
     await p.click('#b-resume'); await p.setViewportSize({ width: 900, height: 620 }); await p.waitForTimeout(250);
     check('the picture follows the size of the window', await p.ev(() => __fc.R.glcv.width === __fc.R.W && __fc.R.glcv.height === __fc.R.H && Math.abs(__fc.R.W / __fc.R.H - 900 / 620) < 0.02), await p.ev(() => [__fc.R.glcv.width, __fc.R.W, __fc.R.H]));
@@ -121,6 +121,40 @@ const tests = {
     check('when 3D is too slow the classic picture takes over, says so and is remembered', (await w.ev(() => [__fc.R.is3d === true, __fc.st.settings.gfx].join())) === 'false,classic' && /too slow/.test(await w.txt('#toast')), [await w.ev(() => [__fc.R.is3d, __fc.st.settings.gfx]), await w.txt('#toast')]);
     await w.click('#t-pause'); await chip(w, '#o-pgfx', '3D'); await w.waitForTimeout(100); await w.click('#b-resume'); await w.waitForTimeout(7000);
     check('but a player who asks for 3D again keeps it', await w.ev(() => __fc.R.is3d === true && __fc.st.settings.gfx === '3d'), await w.ev(() => [__fc.R.is3d, __fc.st.settings.gfx])); await w.done('slow device');
+  },
+  /* The referee and his assistants, in both pictures. */
+  async officials() {
+    for (const gfx of ['classic', '3d']) {
+      const p = await derby({ gfx }), tag = gfx === '3d' ? '3D: ' : 'classic: '; await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p); await p.ev(() => __fc.advance(2));
+      // stand the referee somewhere clear, draw one frame and read the picture where he is; then again with him gone
+      const look = () => p.ev(() => {
+        const R = __fc.R, m = __fc.match, o = m.officials, ref = o[0], hex = R.kits[2].shirt, want = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16)), px = new Uint8Array(4);
+        const read = (x, y) => { if (R.is3d) { R.gl.readPixels(Math.round(x), Math.round(R.H - y), 1, 1, R.gl.RGBA, R.gl.UNSIGNED_BYTE, px); return [px[0], px[1], px[2]]; } const d = R.ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data; return [d[0], d[1], d[2]]; };
+        const shot = () => { R.cut(); R.draw(m, 0, { names: 'off' }); };
+        let spot = null; shot(); for (const c of [[R.cam.fx + 2, -24], [R.cam.fx - 6, -26], [R.cam.fx + 9, -21], [R.cam.fx - 12, -23]]) if (!spot && m.players.every(q => Math.hypot(q.x - c[0], q.y - c[1]) > 4)) spot = c;
+        if (!spot) return { err: 'nowhere clear' }; const was = [ref.x, ref.y]; ref.x = spot[0]; ref.y = spot[1]; ref.sign = null; shot();
+        // his shirt, at several heights: the nearest any of them comes to his colour, and to the colour's own mix of red, green and blue
+        const chest = [1.15, 1.25, 1.35, 1.45].map(z => { const q = R.at(ref.x, ref.y, z); return read(q[0], q[1]); }), mixOf = c => { const s = c[0] + c[1] + c[2] + 1; return c.map(v => v / s); }, wm = mixOf(want);
+        const best = Math.min(...chest.map(c => { const cm = mixOf(c); return Math.hypot(cm[0] - wm[0], cm[1] - wm[1], cm[2] - wm[2]); }));
+        const cards = () => { let n = 0; const top = R.at(ref.x, ref.y, 2.75), bot = R.at(ref.x, ref.y, 1.85), w = Math.max(10, Math.round(bot[2] * 0.7)); for (let y = Math.round(top[1]); y <= bot[1]; y += 1) for (let x = Math.round(bot[0] - w); x <= bot[0] + w; x += 1) { const c = read(x, y); if (c[0] > 215 && c[1] > 165 && c[1] < 235 && c[2] < 90) n++; } return n; };
+        const none = cards(); ref.sign = 'card'; ref.signT = 2; ref.ux = 0; ref.uy = -1; ref.face = -1.57; shot(); const up = cards(); ref.sign = null; ref.signT = 0;
+        ref.x = spot[0] + 9; shot(); const q0 = R.at(spot[0], spot[1], 1.3), gone = read(q0[0], q0[1]); ref.x = was[0]; ref.y = was[1];
+        return { n: o.length, roles: o.map(q => q.role).join(), hex, chest, best, none, up, gone, lines: [o[1].y, o[2].y], is3d: !!R.is3d };
+      });
+      const v = await look(), green = c => c[1] > c[0] * 1.3 && c[1] > c[2] * 1.3;
+      check(tag + 'there is a referee with an assistant on each touchline', v.n === 3 && v.roles === 'REF,AR,AR' && v.lines[0] < -34 && v.lines[1] > 34 && v.is3d === (gfx === '3d'), v);
+      check(tag + 'the referee is drawn where the match has him, in the officials\' colour', v.best < 0.12 && green(v.gone), [v.hex, v.chest, v.best, v.gone]);
+      check(tag + 'a card shows in his raised hand only while he holds it up', v.none === 0 && v.up >= 4, [v.none, v.up]);
+      // a real booking: the whistle, the banner and the card
+      const foul = await p.ev(() => { const m = __fc.match, q = m.teams[1 - m.human].players[5], c = m.teams[m.human].players[8]; q.x = 5; q.y = 5; c.x = 5.5; c.y = 5; m._foul(q, c, true); __fc.advance(0.1); return [m.officials[0].sign, q.name]; });
+      await p.waitForTimeout(200); check(tag + 'a slide-tackle foul is a yellow card, shown by the referee and named on the screen', foul[0] === 'card' && (await p.txt('#banner')).includes('Yellow card: ' + foul[1]), [foul, await p.txt('#banner')]);
+      const off = await p.ev(() => { const m = __fc.match; __fc.until(m => m.state === 'play', 20); const q = m.teams[m.human].players[9]; q.x = 30 * m.teams[m.human].dir; m._offside(q); __fc.advance(0.1); return m.officials[q.x >= 0 ? 1 : 2].sign === 'flag'; });
+      await p.waitForTimeout(150); check(tag + 'the assistant flags an offside, and the screen says so', off && /^Offside/.test(await p.txt('#banner')), [off, await p.txt('#banner')]);
+      await p.ev(() => { __fc.until(m => m.state === 'play', 20); __fc.advance(1); }); check(tag + 'a goal goes in', (await score(p, 'me')) === 'goal');
+      await p.ev(() => __fc.until(m => m.state !== 'goal' || !!__fc.replay, 12)); await p.waitForFunction(() => !!__fc.replay, null, { timeout: 8000 }).catch(() => {});
+      check(tag + 'the officials are in the replay too', await p.ev(() => { const r = __fc.replay, v = r && r.clip.at(r.clip.t0 + 1); return !!v && v.officials.length === 3 && isFinite(v.officials[0].x) && v.officials[0].role === 'REF'; }));
+      await p.done('officials ' + gfx);
+    }
   },
   async replays() {
     const p = await derby(); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p); await p.ev(() => __fc.advance(6));

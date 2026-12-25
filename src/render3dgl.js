@@ -73,15 +73,16 @@ var VS_MESH = '#version 300 es\n' + [
   '}'].join('\n');
 var FS_MESH = '#version 300 es\nprecision highp float;\n' + [
   'in vec3 vN; in vec3 vP; in vec4 vCol; in vec4 vCol2; in vec3 vS; in float vA;',
-  'uniform vec3 uEye; uniform sampler2D uNum; uniform mat3 uBall; uniform vec3 uLight[4]; uniform float uShadow, uDark;',
+  'uniform vec3 uEye; uniform sampler2D uNum, uFront; uniform mat3 uBall; uniform vec3 uLight[4]; uniform float uShadow, uDark;',
   'out vec4 o;',
   'void main(){',
   '  if (uShadow > 0.5) { o = vec4(0.01, 0.03, 0.025, uDark * vA); return; }',
   '  vec3 N = normalize(vN), base = vCol.rgb; int pat = int(vCol.a + 0.5);',
   '  float ls = max(length(vS.xy), 1e-4), bx = vS.x / ls, by = vS.y / ls;',
   // the number on a shirt's back is looked up for every pixel, before anything can leave early: a lookup that only some pixels make can come back blurred or sharp at random
-  '  float nu = 0.5 + bx * 0.62, nv = (vA - 0.36) / 0.5, cell = max(vCol2.a, 0.);',
-  '  vec4 n4 = texture(uNum, vec2((mod(cell, 11.) + clamp(nu, 0., 1.)) / 11., (floor(cell / 11.) + 1. - clamp(nv, 0., 1.)) / 2.));',
+  '  float nu = 0.5 + bx * 0.62, nv = (vA - 0.3) / 0.62, cell = max(vCol2.a, 0.), side = floor(cell / 11.), fu = 1. - nu, tv = 1. - clamp(nv, 0., 1.);',      // across and up the shirt; which team
+  '  vec4 n4 = texture(uNum, vec2((mod(cell, 11.) + clamp(nu, 0., 1.)) / 11., (side + tv) / 2.));',
+  '  vec4 f4 = texture(uFront, vec2((side * 2. + clamp(fu, 0., 1.)) / 4., tv)), b4 = texture(uFront, vec2((side * 2. + 1. + clamp(fu, 0., 1.)) / 4., tv));',
   '  if (pat == 10) { o = vec4(base, 1.); return; }',
   '  vec3 cloth = pat >= 1 && pat <= 4 ? mix(vCol.rgb, vCol2.rgb, 0.5) : vCol.rgb;',
   '  if (pat >= 1 && pat <= 4) {',      // the shirt: stripes, hoops, halves or a sash in the second colour
@@ -92,9 +93,10 @@ var FS_MESH = '#version 300 es\nprecision highp float;\n' + [
   '    else t = 1. - step(0.2, abs(bx * 0.7 + (vA - 0.5) * 1.5));',
   '    base = mix(base, vCol2.rgb, t);',
   '  }',
-  '  if (pat <= 4 && vCol2.a > -0.5 && by < -0.3 && nu > 0. && nu < 1. && nv > 0. && nv < 1.) {',      // his number, on the back
+  '  if (pat <= 4 && vCol2.a > -0.5 && nu > 0. && nu < 1. && nv > 0. && nv < 1.) {',      // on a shirt: name and number on the back, sponsor and badge on the front
   '    bool pale = dot(cloth, vec3(0.3, 0.59, 0.11)) > 0.5; vec3 dk = vec3(0.05, 0.07, 0.13), lt = vec3(0.97, 0.98, 1.);',
-  '    base = mix(base, mix(pale ? lt : dk, pale ? dk : lt, n4.r), n4.a);',
+  '    if (by < -0.3) base = mix(base, mix(pale ? lt : dk, pale ? dk : lt, n4.r), n4.a);',
+  '    else if (by > 0.3) { base = mix(base, mix(pale ? lt : dk, pale ? dk : lt, f4.r), f4.a * 0.92); base = mix(base, b4.rgb, b4.a); }',
   '  }',
   '  if (pat == 6 && vA < vCol2.a) base = vCol2.rgb;',      // a sleeve, or the leg of the shorts
   '  if (pat == 7 && vS.z < 0.3 - 0.75 * max(0., -vS.y)) discard;',      // hair: the top and back of the head only
@@ -224,7 +226,7 @@ function stadium() {
   return { data: new Float32Array(data), batches: batches, glow: glow };
 }
 var CLOTH_N = 24;      // strips a banner is cut into, so that it can ripple
-var MAXI = 600;      // limbs, posts, poles and flags drawn in one go
+var MAXI = 900;      // limbs, posts, poles and flags drawn in one go
 /* Where fans wave flags: the classic picture's places in the far stand, and some more behind each goal. base is the foot of the pole,
    along the way the stand runs. */
 function flagSpots(far) {
@@ -287,9 +289,21 @@ class Renderer3D extends Base {
   _pictures(m) {
     var gl = this.gl, i, k;
     this._tex('crowd0', this.crowds[0]); this._tex('crowd1', this.crowds[1]); this._tex('board', this.board);
-    var nc = document.createElement('canvas'), g = nc.getContext('2d'); nc.width = 11 * 96; nc.height = 2 * 96; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 11; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 66px ' + this.font;
-    if (m) for (i = 0; i < m.players.length; i++) { var p = m.players[i], nx = (p.idx + 0.5) * 96, ny = (p.team + 0.5) * 96 + 4, nt = String(p.num || ''); g.strokeText(nt, nx, ny, 80); g.fillText(nt, nx, ny, 80); }      // white with a black edge: the shader turns that into ink and its border
+    // the back of every shirt: the name over the number. Drawn white with a black edge; the shader turns that into ink and its border
+    var CW = 128, CH = 160, nc = document.createElement('canvas'), g = nc.getContext('2d'), SP = Base.SPONSORS || [], all = root.Teams ? root.Teams.TEAMS : [], t, word;
+    nc.width = 11 * CW; nc.height = 2 * CH; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    var ink = function (text, x, y, max, px, edge) { g.font = '900 ' + px + 'px ' + (this.font || 'sans-serif'); g.lineWidth = edge; g.strokeText(text, x, y, max); g.fillText(text, x, y, max); }.bind(this);
+    if (m) for (i = 0; i < m.players.length; i++) { var p = m.players[i], nx = (p.idx + 0.5) * CW, ny = p.team * CH; ink(String(p.name || ''), nx, ny + 24, CW - 14, 25, 6); ink(String(p.num || ''), nx, ny + 100, CW - 16, 92, 11); }
     this._tex('num', nc);
+    // the front: for each side, the made-up sponsor across the chest (drawn the same way as the numbers) and, beside it, the club's badge in colour over the heart
+    var fc = document.createElement('canvas'); fc.width = 4 * 256; fc.height = 256; g = fc.getContext('2d'); g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (m) for (t = 0; t < 2; t++) {
+      var data = m.teams[t].data, at = Math.max(0, all.indexOf(data)); word = SP.length > 1 ? SP[1 + at % (SP.length - 1)] : '';
+      var cut = word.length > 10 ? word.lastIndexOf(' ', Math.ceil(word.length * 0.62)) : -1;      // a long name goes on two lines, as sponsors' names do
+      if (cut > 0) { ink(word.slice(0, cut), t * 512 + 128, 118, 200, 46, 8); ink(word.slice(cut + 1), t * 512 + 128, 164, 200, 46, 8); } else ink(word, t * 512 + 128, 136, 200, 54, 8);
+      if (root.Crests && data) root.Crests.draw(g, data, t * 512 + 256 + 146, 26, 66);
+    }
+    this._tex('front', fc);
     this.clothOn = [false, false];      // a banner for each end's cheer hangs on the far stand, on the wall between the tiers
     for (k = 0; k < 2; k++) { var cv = this.banners && this.banners[k]; if (cv) { this._tex('cloth' + k, cv); this.clothOn[k] = cv.width / cv.height; } }
     this.fresh = false;
@@ -372,6 +386,11 @@ class Renderer3D extends Base {
       this.growX = p.x; this.growY = p.y;      // each figure is enlarged about the spot he stands on
       for (k = 0; k < L.length; k++) { var q = L[k]; this._inst(q.a, q.b, q.r0, q.r1, q.ref, q.flat, q.col, q.pattern, q.col2, q.pattern === 6 ? q.split : q.num); }
     }
+    var O = m.officials || [], rk = this.kits[2] || this.kits[0];      // the referee and his assistants are built like players, in their own colour and with no number
+    for (i = 0; i < O.length; i++) {
+      p = O[i]; L = G.parts(G.skeleton(p, false), p, rk, -1); this.growX = p.x; this.growY = p.y;
+      for (k = 0; k < L.length; k++) { q = L[k]; this._inst(q.a, q.b, q.r0, q.r1, q.ref, q.flat, q.col, q.pattern, q.col2, q.pattern === 6 ? q.split : q.num); }
+    }
     this.grow = 1; this.growX = this.growY = 0;
     var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
     if (dt > 0 && sp > 0.05) {      // roll the ball about the axis across its path
@@ -430,7 +449,7 @@ class Renderer3D extends Base {
     var q = this.ballQ, x = q[0], y = q[1], z = q[2], w = q[3];
     gl.uniformMatrix3fv(u.uBall, false, [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]);
     var Lf = []; for (i = 0; i < 4; i++) Lf.push(G.LIGHTS[i][0], G.LIGHTS[i][1], G.LIGHTS[i][2]); gl.uniform3fv(u.uLight, Lf);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.num); gl.uniform1i(u.uNum, 1); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.num); gl.uniform1i(u.uNum, 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tex.front); gl.uniform1i(u.uFront, 2); gl.activeTexture(gl.TEXTURE0);
     gl.bindVertexArray(this.vaoMesh); gl.bindBuffer(gl.ARRAY_BUFFER, this.ibuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.idata, 0, this.icount * 20);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.STENCIL_TEST); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.uniform1f(u.uShadow, 1);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -4);      // shadows lie on the grass: nudge them toward the camera so they never flicker into it
