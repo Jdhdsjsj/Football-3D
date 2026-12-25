@@ -104,9 +104,8 @@ function starsHtml(n) {
 }
 function setStars(el, n) { el.innerHTML = starsHtml(n); el.setAttribute('role', 'img'); el.setAttribute('aria-label', n + ' stars'); }
 
-function drawKit(cv, k) {
-  var g = cv.getContext('2d');
-  g.clearRect(0, 0, cv.width, cv.height);
+function drawKit(cv, k) { var g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); kitOn(g, k); }
+function kitOn(g, k) {
   var body = function () { g.beginPath(); g.moveTo(52, 12); g.quadraticCurveTo(86, 34, 120, 12); g.lineTo(164, 40); g.lineTo(146, 78); g.lineTo(126, 66); g.lineTo(126, 138); g.lineTo(46, 138); g.lineTo(46, 66); g.lineTo(26, 78); g.lineTo(8, 40); g.closePath(); };
   g.save(); body(); g.fillStyle = k.shirt; g.fill(); g.clip(); g.fillStyle = k.trim;
   if (k.pattern === 'stripes') { for (var x = 52; x < 126; x += 22) g.fillRect(x, 0, 11, 200); }
@@ -117,6 +116,20 @@ function drawKit(cv, k) {
   g.restore();
   body(); g.lineWidth = 3; g.strokeStyle = 'rgba(241,244,255,0.9)'; g.stroke();
   g.fillStyle = k.shorts; g.beginPath(); g.moveTo(48, 146); g.lineTo(124, 146); g.lineTo(130, 186); g.lineTo(92, 186); g.lineTo(86, 166); g.lineTo(80, 186); g.lineTo(42, 186); g.closePath(); g.fill(); g.stroke();
+}
+/* A player from the front, for his card: head, hair and boots as chosen, in the kit of his side. The canvas is 172 by 292. */
+function drawMan(cv, k, skin, hair, boots) {
+  var g = cv.getContext('2d'), line = 'rgba(241,244,255,0.9)', x;
+  g.clearRect(0, 0, cv.width, cv.height); g.lineWidth = 3; g.strokeStyle = line;
+  for (x = 0; x < 2; x++) {      // hands, then legs: thigh, sock and boot
+    g.fillStyle = skin; g.beginPath(); g.arc(x ? 155 : 17, 108, 9, 0, 6.2832); g.fill(); g.stroke();
+    g.fillRect(x ? 94 : 52, 232, 26, 16); g.fillStyle = k.socks; g.fillRect(x ? 96 : 54, 246, 22, 30); g.strokeRect(x ? 96 : 54, 246, 22, 30);
+    g.fillStyle = boots; g.fillRect(x ? 94 : 46, 274, 32, 14); g.strokeRect(x ? 94 : 46, 274, 32, 14);
+  }
+  g.fillStyle = skin; g.fillRect(77, 48, 18, 16);      // neck
+  g.save(); g.translate(0, 48); kitOn(g, k); g.restore();
+  g.fillStyle = skin; g.beginPath(); g.arc(86, 32, 22, 0, 6.2832); g.fill(); g.stroke();
+  g.fillStyle = hair; g.beginPath(); g.arc(86, 28, 24, Math.PI, 6.2832); g.closePath(); g.fill(); g.stroke();
 }
 
 /* A row of colours to pick one from: the same as chips, but each button is the colour itself. */
@@ -694,6 +707,7 @@ function showBreak() {
     lastOpts.paid = true; var won = m.winner < 0 ? 'draw' : m.winner === m.human ? 'win' : 'loss', pay = clubPay(Cards.reward({ result: won, goals: m.teams[m.human].score, level: st.settings.difficulty }));
     $('br-coins').hidden = false; $('br-coins').textContent = '+' + pay + ' coins for My squad (' + coinsText(st.club.coins) + ' now).';
   }
+  $('br-earn').hidden = $('br-xp').hidden && $('br-coins').hidden;
   go.disabled = true; breakLock = 0.8;
   if (kind === 'full' && lastOpts && lastOpts.cup) {
     var tie = myTie();
@@ -778,9 +792,9 @@ function openMe() { var me = meNow(); if (!has(me.team)) { me.team = T[st.settin
 function fillMe() {
   var me = meNow(), t = T[idx(me.team)], cur2 = T[st.settings.team], men = Teams.withNames(t, st.squads[t.id]).players, f = Sim.FORMATIONS[t.formation] || [], at = cursor && cursor.id, K = Modes.KEYS;
   $('mp-club').textContent = 'My player \u00b7 ' + t.name;
-  $('mp-card').innerHTML = '<span class="ov">' + Modes.overall(me) + '</span><canvas id="mp-kit" width="172" height="192"></canvas><span class="ps">' + POSN[me.pos] + ' \u00b7 ' + (me.foot === 'L' ? 'left' : 'right') + ' foot</span><span class="nm">' + me.num + ' ' + esc(me.name) + '</span><div class="six">' +
+  $('mp-card').innerHTML = '<span class="ov">' + Modes.overall(me) + '</span><canvas id="mp-kit" width="172" height="292"></canvas><span class="ps">' + POSN[me.pos] + ' \u00b7 ' + (me.foot === 'L' ? 'left' : 'right') + ' foot</span><span class="nm">' + me.num + ' ' + esc(me.name) + '</span><div class="six">' +
     K.map(function (k) { return '<span title="' + Modes.NAMES[k] + '"><b>' + me.a[k] + '</b>' + k.toUpperCase() + '</span>'; }).join('') + '</div>';
-  drawKit($('mp-kit'), t.kit);
+  drawMan($('mp-kit'), t.kit, Renderer.SKIN[me.skin], Renderer.HAIR[me.hair], Renderer.BOOT_PICK[me.boots]);
   if (document.activeElement !== $('mp-name')) $('mp-name').value = me.name;
   $('mp-num').textContent = String(me.num);
   swatches('mp-skin', Renderer.SKIN, me.skin, 'Skin tone', function (i) { me.skin = i; fillMe(); }); swatches('mp-hair', Renderer.HAIR, me.hair, 'Hair colour', function (i) { me.hair = i; fillMe(); }); swatches('mp-boots', Renderer.BOOT_PICK, me.boots, 'Boots', function (i) { me.boots = i; fillMe(); });

@@ -417,6 +417,8 @@ const tests = {
     check('a new player: sixty overall, thirty points, not in the side yet', (await p.ev(() => __fc.screen())) === 'me' && (await p.txt('#mp-card .ov')) === '60' && /^30 points to spend/.test(await p.txt('#mp-attrs .left')) && (await p.txt('#mp-club')) === 'My player · Fenerbahçe' && (await p.ev(() => [...document.querySelectorAll('#mp-on .chip')].map(c => c.textContent + ':' + c.getAttribute('aria-pressed')).join('|'))) === 'Yes, for FEN:false|No:true');
     await p.fill('#mp-name', 'Ege'); await chip(p, '#mp-foot', 'Left'); for (let k = 0; k < 5; k++) await p.click('#mp-sho-up'); for (let k = 0; k < 3; k++) await p.click('#mp-num-prev'); await p.click('#mp-skin-3'); await p.click('#mp-hair-4'); await p.click('#mp-boots-2');
     check('his name, foot, number, looks and points are mine to set', (await p.txt('#mp-card .nm')) === '7 Ege' && /left foot/.test(await p.txt('#mp-card .ps')) && /^25 points/.test(await p.txt('#mp-attrs .left')) && (await p.ev(() => __fc.st.me.a.sho)) === 65 && (await p.ev(() => [__fc.st.me.skin, __fc.st.me.hair, __fc.st.me.boots, document.querySelectorAll('#mp-skin .sw').length, document.querySelectorAll('#mp-hair .sw').length, document.querySelectorAll('#mp-boots .sw').length, document.querySelector('#mp-hair-4').getAttribute('aria-pressed')].join())) === '3,4,2,6,7,5,true' && +(await p.txt('#mp-card .ov')) > 60, (await p.txt('#mp-card')) + ' | ' + (await p.txt('#mp-attrs .left')));
+    const px = await p.ev(() => { const cv = document.getElementById('mp-kit'), g = cv.getContext('2d'), at = (x, y) => { const d = g.getImageData(x, y, 1, 1).data; return '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join(''); }; return { size: cv.width + 'x' + cv.height, face: at(86, 36), hair: at(86, 10), boot: at(60, 284), shirt: at(86, 120), skin: Renderer.SKIN[__fc.st.me.skin], hairWant: Renderer.HAIR[__fc.st.me.hair], bootWant: Renderer.BOOT_PICK[__fc.st.me.boots], kit: __fc.teams.find(t => t.id === __fc.st.me.team).kit.shirt }; });
+    check('his card draws him: the skin, hair and boots I chose, in his side\'s shirt', px.face === px.skin && px.hair === px.hairWant && px.boot === px.bootWant && px.shirt === px.kit, JSON.stringify(px));
     await p.ev(() => { for (let k = 0; k < 30; k++) document.getElementById('mp-pac-up').click(); });      // in the page: a click from outside would wait half a minute on each press of a button that has gone grey
     check('points run out, and the buttons say so', (await p.ev(() => __fc.st.me.pts)) === 0 && (await p.ev(() => __fc.st.me.a.pac)) === 85 && await p.ev(() => document.getElementById('mp-pac-up').disabled && document.getElementById('mp-def-up').disabled && !document.getElementById('mp-pac-dn').disabled));
     await chip(p, '#mp-on', 'Yes, for FEN'); await p.ev(() => { let n = 0; while (__fc.st.me.swap !== 9 && n++ < 12) document.getElementById('mp-swap-next').click(); }); const out = await p.txt('#mp-swap');
@@ -558,6 +560,37 @@ const tests = {
     await p.keyboard.press('Escape'); await p.waitForTimeout(80); await typeIn('#cheer-in', 'Haydi bastır');
     check('the cheer: words with a space can be typed', await p.ev(() => document.getElementById('cheer-in').value === 'Haydi bastır' && document.activeElement.id === 'cheer-in' && __fc.screen() === 'teams'), await p.ev(() => document.getElementById('cheer-in').value + ' | ' + document.activeElement.id + ' | ' + __fc.screen()));
     await p.done('typing');
+  },
+  /* Long runs with my squad and my own player in it: whole matches with keys pressed at random, a whole season and a whole group cup
+     played out. Nothing is asked of the football here: only that it gets to the end, pays what it should and throws no errors. */
+  async soak() {
+    const me = { on: true, name: 'Ege', num: 7, pos: 'FWD', foot: 'L', skin: 2, hair: 4, boots: 1, a: { pac: 80, sho: 80 }, pts: 0, team: 'mine', swap: 9 };
+    const p = await open({ save: { v: 2, settings: { half: 120 }, me } });
+    const mash = (seed, sec) => p.ev(([seed, sec]) => {      // keys at random until the half or the match is over, or the time is up
+      let r = seed >>> 0; const rnd = () => (r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 4294967296, K = __fc.keys(), B = __fc.binds.key, acts = ['pass', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'switchP', 'shootUp'];
+      const m = __fc.match; let t = 0;
+      while (__fc.match === m && __fc.screen() === '' && m.state !== 'break' && m.state !== 'full' && t < sec) { for (const d of ['up', 'down', 'left', 'right', 'sprint']) K[B[d][0]] = rnd() < 0.4; if (rnd() < 0.75) __fc.press(acts[Math.floor(rnd() * acts.length)]); __fc.advance(0.25); t += 0.25; }
+      for (const d of ['up', 'down', 'left', 'right', 'sprint']) K[B[d][0]] = false;
+      return { scr: __fc.screen(), state: m.state, half: m.half, score: m.teams[0].score + '-' + m.teams[1].score, t };
+    }, [seed, sec]);
+    const playOut = async seed => { let last = null; for (let k = 0; k < 14; k++) { last = await mash(seed + k * 7, 200); if (last.state === 'full') break; if (last.state === 'break') { await p.waitForFunction(() => __fc.screen() === 'break', null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(900); await p.click('#b-br-go'); await p.waitForTimeout(120); } } await p.waitForFunction(() => __fc.screen() === 'break', null, { timeout: 8000 }).catch(() => {}); return last; };      // the interval screen comes up in real time, not in the test's own clock
+    await p.click('#b-club'); await p.click('#b-cl-play'); let coins = await p.ev(() => __fc.st.club.coins), pts = 0, n = 0;
+    for (const foe of ['Kestrel Park', 'Fenerbahçe', 'Brazil']) {
+      await pick(p, null, foe); await p.click('#b-start'); await p.waitForTimeout(300); const end = await playOut(100 + n * 31); n++;
+      const now = await p.ev(() => ({ coins: __fc.st.club.coins, pts: __fc.st.me.pts, played: __fc.st.me.played, line: document.getElementById('br-coins').textContent, xp: document.getElementById('br-xp').textContent, off: __fc.match.teams[0].players.length }));
+      check('a whole match against ' + foe + ' with keys at random: it ends, and pays', end.state === 'full' && now.coins > coins && /^\+\d+ coins/.test(now.line) && now.played === n && now.pts > pts, JSON.stringify(end) + ' ' + JSON.stringify(now));
+      coins = now.coins; pts = now.pts; await p.waitForTimeout(900); await p.click('#b-br-go'); await p.waitForTimeout(120); await p.click('#b-quick');
+    }
+    await p.keyboard.press('Escape'); await p.click('#b-cup'); await p.click('#b-start'); await p.waitForTimeout(150); await p.click('#b-cup-play'); await p.waitForTimeout(300); const tie = await playOut(999);
+    check('a cup tie with my squad is played to a finish, whatever it takes', tie.state === 'full' && await p.ev(() => __fc.match.winner >= 0 && /^\+\d+ coins/.test(document.getElementById('br-coins').textContent)), JSON.stringify(tie));
+    await p.done('soak: matches');
+    const q = await open({ save: { v: 2, settings: {}, me } }); await q.click('#b-club'); await q.click('#b-cl-play'); await q.keyboard.press('Escape'); await q.click('#b-league'); await q.click('#b-start'); await q.waitForTimeout(150);
+    const season = await q.ev(() => { let n = 0; while (__fc.st.league && !__fc.st.league.done && n++ < 80) document.getElementById('b-cp-sim').click(); const l = __fc.st.league, rows = [...document.querySelectorAll('#cp-body .lgt tbody tr')]; return { done: !!l.done, n, rows: rows.length, mine: rows.filter(r => r.classList.contains('me')).map(r => r.textContent.replace(/\s+/g, ' ').trim())[0], stage: document.getElementById('cp-stage').textContent }; });
+    check('a whole league season with my squad: thirty matchdays, sixteen sides, a final table', season.done && season.n === 30 && season.rows === 16 && /My Squad/.test(season.mine) && /Final table/.test(season.stage), JSON.stringify(season));
+    await q.ev(() => document.getElementById('b-cp-quit').click()); await q.waitForTimeout(80); await q.click('#b-tour'); await q.click('#b-start'); await q.waitForTimeout(150);
+    const tour = await q.ev(() => { let n = 0; while (__fc.st.tour && __fc.st.tour.stage !== 'done' && n++ < 40) { const sim = document.getElementById('b-cp-sim'), play = document.getElementById('b-cp-play'); if (!sim.hidden && !sim.disabled && sim.offsetParent) sim.click(); else play.click(); if (__fc.screen() !== 'comp') break; } const t = __fc.st.tour; return { stage: t.stage, n, scr: __fc.screen(), champ: t.champion, title: document.getElementById('cp-title').textContent }; });
+    check('a whole group cup with my squad among the thirty-two: it is played out to a winner', tour.stage === 'done' && tour.scr === 'comp' && !!tour.champ && tour.title.length > 3, JSON.stringify(tour));
+    await q.done('soak: season and group cup');
   },
   async laws() {
     const p = await derby(); await chip(p, '#o-diff', 'Legend'); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p);
