@@ -5,6 +5,7 @@
 var S = root.Sim, C = S.C, HX = C.HX, HY = C.HY, GH = C.GOAL_HALF, GZ = C.GOAL_H;
 
 var NONE = {};
+var TV_Z = 26;      // how high the TV camera sits, in metres
 var SKIN = ['#f3cfae', '#e6b48a', '#cf9567', '#a9744a', '#7d5233', '#573823'];
 var HAIR = ['#17120f', '#34231a', '#5f3d22', '#a97c42', '#d8bd77', '#7d828c', '#0d0d0f'];
 var BOOTS = ['#0d0f16', '#0d0f16', '#f2f4fb', '#0d0f16', '#ffbe3b', '#ff5a4d', '#0d0f16', '#49d0a0', '#f2f4fb'];
@@ -39,7 +40,7 @@ var Labels = {
 class Renderer {
   constructor(canvas) {
     this.cv = canvas; this.ctx = canvas.getContext('2d', { alpha: false });
-    this.cam = { x: 0, y: -66, z: 26, f: 1000, hz: 0, fx: 0, fy: 0, zoom: 1 };
+    this.cam = { x: 0, y: -66, z: TV_Z, f: 1000, hz: 0, fx: 0, fy: 0, zoom: 1 };
     this.W = 0; this.H = 0; this.dpr = 1; this.t = 0; this.flash = 0; this.shake = 0; this.roar = 0; this.cutNext = true;
     this.kits = null; this.list = []; this.font = 'sans-serif'; this.nameFont = 'sans-serif';
     this.tags = {}; this.tagA = []; this.tagY = []; this.labels = []; this.pops = []; this.paper = []; this.trail = []; this.trailKind = null; this.aim = null; this.cutNow = true; this.calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); for (var i = 0; i < 22; i++) { this.tagA.push(0); this.tagY.push(0); }
@@ -233,6 +234,7 @@ class Renderer {
       c.fx += (fx - c.fx) * k; c.fy += (fy - c.fy) * k; c.zoom += (zoom - c.zoom) * (1 - Math.exp(-dt * 2.2));
     }
     c.f = Math.min(W * 1.13, H * 2.12) * c.zoom;
+    c.z = TV_Z;      // the view from behind the ball moves the camera down; this puts it back
     c.y = -66 + c.fy * 0.3;
     var D = c.fy - c.y, visHalf = W * 0.5 * D / c.f, lim = Math.max(0, HX + 11 - visHalf);
     c.x = clamp(c.fx, -lim, lim);

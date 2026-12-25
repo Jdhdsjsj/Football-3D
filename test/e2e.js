@@ -90,6 +90,8 @@ const tests = {
     await p.keyboard.down('KeyK'); await p.waitForTimeout(280); check('pressing shoot stops the ring and starts the power bar', await p.ev(() => { const m = __fc.match, pen = m.pen(); return pen.locked && pen.taker.charging && pen.taker.charge > 0.1; }));
     await p.keyboard.up('KeyK'); await p.waitForTimeout(120); check('letting go strikes it', await p.ev(() => __fc.match.state !== 'restart' && __fc.match.teams[__fc.match.human].stats.shots >= 1));
     check('the TV camera comes back afterwards', await p.ev(() => { __fc.until(m => !m.behind, 8); return !__fc.match.behind; })); await p.waitForTimeout(200); check('and the picture with it', await p.ev(() => !__fc.R.bv));
+    check('the TV camera is back up in the stand, where it was before the penalty', await p.ev(() => __fc.R.cam.z > 20 && __fc.R.cam.y < -40), await p.ev(() => [__fc.R.cam.z, __fc.R.cam.y]));
+    check('so the far touchline is in the top half of the picture and the near one below it, as usual', await p.ev(() => { const R = __fc.R, far = R.py(34, 0), near = R.py(-34, 0); return far > 0 && far < R.H * 0.5 && near > far + R.H * 0.35; }), await p.ev(() => [__fc.R.py(34, 0) / __fc.R.H, __fc.R.py(-34, 0) / __fc.R.H]));
     await p.ev(() => { __fc.until(m => m.state === 'play' || (m.state === 'restart' && m.restart.ready), 30); const m = __fc.match; m.startRestart('penalty', 1 - m.human, m.teams[1 - m.human].dir * 41.5, 0); __fc.until(m => !!m.pen(), 10); }); await p.waitForTimeout(200);
     check('when the other side has one, the hint says how to dive', /dive/.test(await p.txt('#hint')), await p.txt('#hint'));
     await p.keyboard.down('ArrowLeft'); const went = await p.ev(() => { const m = __fc.match, gk = m.pen().gk, y0 = gk.y, g = m.pen().g; __fc.until(m => m.state !== 'restart', 6); __fc.advance(0.35); return (-g * (gk.y - y0)); }); await p.keyboard.up('ArrowLeft');
@@ -110,6 +112,7 @@ const tests = {
     await p.ev(() => stick(0, 0, -0.95, 0)); await p.waitForTimeout(350); await p.ev(() => stick(0, 0, 0, 0)); check('on a controller the right stick is the spin', await p.ev(() => __fc.match.restart.fk.sx < -0.3), await p.ev(() => __fc.match.restart.fk.sx));
     check('and it does not set off a skill move or a change of player', await p.ev(() => __fc.match.state === 'restart'));
     await p.tap('cross'); check('pass still plays it short', await p.ev(() => { __fc.advance(0.1); return __fc.match.state === 'play' && !__fc.match.behind; }));
+    await p.waitForTimeout(200); check('after a free kick the TV camera is back up in the stand', await p.ev(() => !__fc.R.bv && __fc.R.cam.z > 20), await p.ev(() => [!!__fc.R.bv, __fc.R.cam.z]));
     await p.done('freeKick');
   },
   async rebind() {
