@@ -11,6 +11,10 @@ var Base = root.Renderer;
 var SKIN = ['#f3cfae', '#e6b48a', '#cf9567', '#a9744a', '#7d5233', '#573823'];
 var HAIR = ['#17120f', '#34231a', '#5f3d22', '#a97c42', '#d8bd77', '#7d828c', '#0d0d0f'];
 var BOOTS = ['#0d0f16', '#0d0f16', '#f2f4fb', '#0d0f16', '#ffbe3b', '#ff5a4d', '#0d0f16', '#49d0a0', '#f2f4fb'];
+var BOOT_PICK = ['#0d0f16', '#f2f4fb', '#ffbe3b', '#ff5a4d', '#49d0a0'];      // the boots a player of my own can be given
+/* A player's hair and boots: his own if he was given some, otherwise the ones that fall to his place in the side. */
+function hairOf(p) { return HAIR[(p.hair >= 0 ? p.hair : (p.look || 0) * 7 + (p.id || 0)) % HAIR.length]; }
+function bootsOf(p) { return p.boots >= 0 ? BOOT_PICK[p.boots % BOOT_PICK.length] : BOOTS[((p.look || 0) + (p.id || 0)) % BOOTS.length]; }
 var LIGHTS = [[-(HX + 26), HY + 27, 40], [HX + 26, HY + 27, 40], [-(HX + 26), -(HY + 27), 40], [HX + 26, -(HY + 27), 40]];
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function hyp(x, y, z) { return Math.sqrt(x * x + y * y + (z || 0) * (z || 0)); }
@@ -168,7 +172,7 @@ function trimFor(base, cands) {
    pattern and num are for the shirt; col2 with split: the limb is col2 for that share of its length from a (a sleeve, the leg of the shorts). */
 function parts(sk, p, kit, cell) {
   var j = sk.j, gk = p.role === 'GK', shirt = gk ? kit.gk : kit.shirt, shorts = gk ? '#15161c' : kit.shorts, socks = gk ? kit.gk : kit.socks, sleeve = gk ? shirt : kit.sleeve || shirt;
-  var skin = SKIN[(p.look || 0) % SKIN.length], hair = HAIR[((p.look || 0) * 7 + (p.id || 0)) % HAIR.length], boots = p.team === 2 ? '#15161c' : BOOTS[((p.look || 0) + (p.id || 0)) % BOOTS.length], out = [], s, sd;
+  var skin = SKIN[(p.look || 0) % SKIN.length], hair = hairOf(p), boots = p.team === 2 ? '#15161c' : bootsOf(p), out = [], s, sd;
   var edge = gk ? trimFor(shirt, []) : trimFor(shirt, [kit.trim, kit.shorts]), sockEdge = gk ? trimFor(socks, []) : trimFor(socks, [kit.trim, kit.shorts, kit.shirt]);      // collar and cuffs; sock tops
   var add = function (kind, a, b, r0, r1, col, o) { var q = { kind: kind, a: a, b: b, r0: r0, r1: r1, col: col, col2: col, pattern: 0, num: -1, split: 0, flat: 1, ref: sk.R }; if (o) for (var k in o) q[k] = o[k]; out.push(q); };
   var mid = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
@@ -202,7 +206,7 @@ function parts(sk, p, kit, cell) {
   return out;
 }
 
-var api = { persp: persp, look: look, mul: mul, viewProj: viewProj, project: project, tvShot: tvShot, behindShot: behindShot, replayShot: replayShot, heroShot: heroShot, ik: ik, pose3: pose3, skeleton: skeleton, parts: parts, BODY: B, LIGHTS: LIGHTS };
+var api = { persp: persp, look: look, mul: mul, viewProj: viewProj, project: project, tvShot: tvShot, behindShot: behindShot, replayShot: replayShot, heroShot: heroShot, ik: ik, pose3: pose3, skeleton: skeleton, parts: parts, SKIN: SKIN, HAIR: HAIR, BOOT_PICK: BOOT_PICK, BODY: B, LIGHTS: LIGHTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Scene3D = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -116,6 +116,16 @@ test('celebrations: arms up for a cheer, a full turn in the air for a flip, down
   const pl = G.skeleton(man({ act: 'plane', actT: 0.2, vx: 5 })).j; assert.ok(Math.abs(pl.handL[1] - pl.handR[1]) > 1.3, 'aeroplane arms out wide');
 });
 
+test('a player can be given his own hair and boots; everybody else keeps the ones the game gives him', () => {
+  need();
+  const kit = { shirt: '#ff0000', trim: '#ffffff', shorts: '#0000ff', socks: '#00ff00', pattern: 'plain', sleeve: '#ff0000', gk: '#ffff00' };
+  const col = (o, kind) => G.parts(G.skeleton(man(o)), man(o), kit, 5).find(q => q.kind === kind).col;
+  assert.equal(col({ hair: 4, boots: 3 }, 'hair'), G.HAIR[4]); assert.equal(col({ hair: 4, boots: 3 }, 'boot'), G.BOOT_PICK[3]);
+  assert.equal(col({ hair: 4, boots: 3, id: 9 }, 'hair'), G.HAIR[4], 'whatever his place in the side');
+  assert.equal(col({ hair: -1, boots: -1 }, 'hair'), col({}, 'hair')); assert.equal(col({ hair: -1, boots: -1 }, 'boot'), col({}, 'boot'));
+  assert.equal(G.SKIN.length, 6); assert.equal(G.HAIR.length, 7); assert.equal(G.BOOT_PICK.length, 5); assert.equal(new Set(G.BOOT_PICK).size, 5, 'five different pairs');
+});
+
 test('a body becomes shapes to draw: shirt, shorts, socks, boots, skin and hair, with the shirt carrying its pattern and number', () => {
   need();
   const kit = { shirt: '#ff0000', trim: '#ffffff', shorts: '#0000ff', socks: '#00ff00', pattern: 'stripes', sleeve: '#ff0000', gk: '#ffff00' };

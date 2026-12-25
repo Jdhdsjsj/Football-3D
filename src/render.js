@@ -9,6 +9,10 @@ var TV_Z = 26;      // how high the TV camera sits, in metres
 var SKIN = ['#f3cfae', '#e6b48a', '#cf9567', '#a9744a', '#7d5233', '#573823'];
 var HAIR = ['#17120f', '#34231a', '#5f3d22', '#a97c42', '#d8bd77', '#7d828c', '#0d0d0f'];
 var BOOTS = ['#0d0f16', '#0d0f16', '#f2f4fb', '#0d0f16', '#ffbe3b', '#ff5a4d', '#0d0f16', '#49d0a0', '#f2f4fb'];
+var BOOT_PICK = ['#0d0f16', '#f2f4fb', '#ffbe3b', '#ff5a4d', '#49d0a0'];      // the boots a player of my own can be given
+/* A player's hair and boots: his own if he was given some, otherwise the ones that fall to his place in the side. */
+function hairOf(p) { return HAIR[(p.hair >= 0 ? p.hair : (p.look || 0) * 7 + (p.id || 0)) % HAIR.length]; }
+function bootsOf(p) { return p.boots >= 0 ? BOOT_PICK[p.boots % BOOT_PICK.length] : BOOTS[((p.look || 0) + (p.id || 0)) % BOOTS.length]; }
 var P2 = '#4fd8ff';      // the second player's marker, when two people play
 var SPONSORS = ['FLOODLIGHT CUP', 'KICKOFF COLA', 'TURF & CO', 'ELEVEN ENERGY', 'HALF-TIME PIES', 'CORNER FLAG AIR', 'NIGHT LEAGUE', 'TOUCHLINE BANK'];
 var BOARD_COL = ['#ffbe3b', '#e8eefc', '#ff5a4d', '#49d0a0', '#e8eefc', '#6fb7ff', '#ffbe3b', '#e8eefc'];
@@ -612,7 +616,7 @@ class Renderer {
     if (X < -50 || X > this.W + 50 || Y < -20 || Y > this.H + 2.2 * u) return;
     var K = c.z / D, kit = this.kits[p.team], team = m.teams[p.team];
     var shirt = p.role === 'GK' ? kit.gk : kit.shirt, shorts = p.role === 'GK' ? '#15161c' : kit.shorts, socks = p.role === 'GK' ? kit.gk : kit.socks;
-    var sleeve = p.role === 'GK' ? shirt : kit.sleeve || shirt, skin = SKIN[p.look % SKIN.length], hair = HAIR[(p.look * 7 + p.id) % HAIR.length];
+    var sleeve = p.role === 'GK' ? shirt : kit.sleeve || shirt, skin = SKIN[p.look % SKIN.length], hair = hairOf(p);
     var fx = Math.cos(p.face), fy = Math.sin(p.face);
     var out = 'rgba(8,12,26,0.9)';
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -665,7 +669,7 @@ class Renderer {
       ctx.strokeStyle = out; ctx.lineWidth = legW + 2; ctx.beginPath(); ctx.moveTo(hX, hipY); ctx.lineTo(kX, kY); ctx.lineTo(fX, fY); ctx.stroke();
       ctx.strokeStyle = skin; ctx.lineWidth = legW; ctx.beginPath(); ctx.moveTo(hX, hipY); ctx.lineTo(kX, kY); ctx.stroke();
       ctx.strokeStyle = socks; ctx.beginPath(); ctx.moveTo(kX, kY); ctx.lineTo(fX, fY - 0.04 * u); ctx.stroke();
-      ctx.strokeStyle = BOOTS[(p.look + p.id) % BOOTS.length]; ctx.lineWidth = legW * 1.05; ctx.beginPath(); ctx.moveTo(fX, fY - 0.03 * u); ctx.lineTo(fX + fx * 0.09 * u, fY - 0.02 * u); ctx.stroke();
+      ctx.strokeStyle = bootsOf(p); ctx.lineWidth = legW * 1.05; ctx.beginPath(); ctx.moveTo(fX, fY - 0.03 * u); ctx.lineTo(fX + fx * 0.09 * u, fY - 0.02 * u); ctx.stroke();
     }
     // arms behind/in front
     var shY = tTop + 0.12 * u, armW = Math.max(1.3, 0.11 * u);
@@ -926,7 +930,7 @@ class Renderer {
     ctx.lineWidth = 0.13 * u; ctx.beginPath(); ctx.moveTo(X + dir * 0.4 * u, Y - 0.14 * u); ctx.lineTo(X + dir * 1.02 * u, Y - 0.3 * u); ctx.moveTo(X + dir * 0.4 * u, Y - 0.02 * u); ctx.lineTo(X + dir * 1.0 * u, Y - 0.12 * u); ctx.stroke();
     ctx.fillStyle = '#f2f4fb'; ctx.beginPath(); ctx.arc(X + dir * 1.06 * u, Y - 0.31 * u, 0.09 * u, 0, 6.2832); ctx.arc(X + dir * 1.04 * u, Y - 0.12 * u, 0.09 * u, 0, 6.2832); ctx.fill();
     ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(X + dir * 0.6 * u, Y - 0.2 * u, 0.13 * u, 0, 6.2832); ctx.fill();
-    ctx.fillStyle = HAIR[(p.look * 7 + p.id) % HAIR.length]; ctx.beginPath(); ctx.arc(X + dir * 0.6 * u, Y - 0.24 * u, 0.13 * u, Math.PI, 6.2832); ctx.fill();
+    ctx.fillStyle = hairOf(p); ctx.beginPath(); ctx.arc(X + dir * 0.6 * u, Y - 0.24 * u, 0.13 * u, Math.PI, 6.2832); ctx.fill();
   }
 
   /* Turned copies of the players, the ball and whatever points at them. */
@@ -1042,7 +1046,7 @@ class Renderer {
   }
 }
 
-Renderer.P2 = P2; Renderer.SPONSORS = SPONSORS;      // the made-up names on the boards; the 3D shirts carry them too
+Renderer.P2 = P2; Renderer.SKIN = SKIN; Renderer.HAIR = HAIR; Renderer.BOOT_PICK = BOOT_PICK; Renderer.SPONSORS = SPONSORS;      // the made-up names on the boards; the 3D shirts carry them too
 root.Renderer = Renderer; root.Labels = Labels;
 if (typeof module !== 'undefined' && module.exports) module.exports = { Renderer: Renderer, Labels: Labels };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6,7 +6,7 @@ var $ = function (id) { return document.getElementById(id); };
 var KEY = 'floodlight-cup-v1', STEP = 1 / 60;
 function idx(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return i; return 0; }
 /* cheers and squads: words and player names the player typed, by team id. */
-var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, comm: 'voice', gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, binds: null, cup: null, league: null, tour: null };
+var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, comm: 'voice', gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, me: null, best: { fk: 0, pensW: 0, pensP: 0 }, binds: null, cup: null, league: null, tour: null };
 var R = null, snd = new Sound(), match = null, isDemo = true, paused = false, mode = 'cup', acc = 0, last = 0, cur = 'title', helpFrom = 'title', helpTab = 'key';
 var EDGES = ['pass', 'driven', 'switchP', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'skip'], IDLE = { mx: 0, my: 0, sprint: false, sprintAmt: 0, slow: false, rush: false };
 var binds = Binds.defaults(), keyIx = Binds.index(binds.key);      // which key and button does what; the player can change them
@@ -14,7 +14,7 @@ var rec = null, replay = null, skipped = false, capture = null;     // the last 
 var keys = {}, edge = {}, flick = null, dev = 'key';                       // dev: what the player is using, key, pad or touch
 var touch = { mx: 0, my: 0, sx: 0, sy: 0, run: false, on: false, kind: null }, pad = IDLE, padWas = null, padGp = null, direct = null, navDir = '', navT = 0, buzzT = 0, buzzP = 0, buzzes = [];
 var fans = null, bannerT = 0, lowerT = 0, toastT = 0, fullT = -1, demoT = -1, breakLock = 0, lastOpts = null, cache = {}, lastHint = '', confetti = null, uid = 0;
-var SCREENS = ['title', 'teams', 'squad', 'tactics', 'cup', 'comp', 'break', 'pause', 'help', 'subs'];
+var SCREENS = ['title', 'teams', 'squad', 'train', 'drill', 'me', 'tactics', 'cup', 'comp', 'break', 'pause', 'help', 'subs'];
 var ROLE = { GK: 'Goalkeeper', DEF: 'Defence', MID: 'Midfield', FWD: 'Attack' };
 var ROUNDS = ['Quarter-finals', 'Semi-finals', 'Final'], ROUND1 = ['quarter-final', 'semi-final', 'final'];
 
@@ -38,6 +38,8 @@ function load(extra) {
   if (!T[S.team]) S.team = idx('rma');      // a save keeps the teams it had: they never change place in the list
   if (!T[S.opp] || S.opp === S.team) S.opp = S.team === idx('fen') ? idx('gal') : idx('fen');
   for (k in s.cheers || {}) if (typeof s.cheers[k] === 'string') st.cheers[k] = s.cheers[k].slice(0, 48);
+  st.me = Modes.tidy(s.me); if (st.me && idx(st.me.team) < 0) st.me.on = false;
+  if (s.best) ['fk', 'pensW', 'pensP'].forEach(function (b) { var v = s.best[b]; if (typeof v === 'number' && v >= 0 && v < 1e6) st.best[b] = Math.floor(v); });
   S.tac = tidyTac(S.tac); for (k in s.takers || {}) if (s.takers[k] && idx(k) >= 0) st.takers[k] = tidyTakers(s.takers[k]);
   for (k in s.squads || {}) if (Array.isArray(s.squads[k])) st.squads[k] = s.squads[k].slice(0, 11).map(function (n) { return typeof n === 'string' ? n.slice(0, 40) : ''; });
   if (['all', 'mine', 'off'].indexOf(S.names) < 0) S.names = 'all';
@@ -52,7 +54,7 @@ function load(extra) {
 }
 function setBinds(b) { binds = b; keyIx = Binds.index(b.key); st.binds = b; lastHint = null; save(); }
 /* A team with the player's own names in it, if they typed any. */
-function teamOf(i) { return Teams.withNames(T[i], st.squads[T[i].id]); }
+function teamOf(i) { return Modes.withPlayer(Teams.withNames(T[i], st.squads[T[i].id]), st.me); }      // the side as I have named it, with my own player in it if he plays for them
 /* What a team's fans sing: its own cheer, or the player's words for it. */
 function cheerOf(t) { return Cheers.forTeam(t, st.cheers[t.id]); }
 function wordsFor(a, b) { return [a, b].map(function (t) { return cheerOf(t).text.toLocaleUpperCase(t.lang || 'en'); }); }
@@ -104,6 +106,15 @@ function drawKit(cv, k) {
   g.fillStyle = k.shorts; g.beginPath(); g.moveTo(48, 146); g.lineTo(124, 146); g.lineTo(130, 186); g.lineTo(92, 186); g.lineTo(86, 166); g.lineTo(80, 186); g.lineTo(42, 186); g.closePath(); g.fill(); g.stroke();
 }
 
+/* A row of colours to pick one from: the same as chips, but each button is the colour itself. */
+function swatches(id, cols, sel, word, on) {
+  var el = $(id), at = cursor && el.contains(cursor) ? cursor.id : null; el.innerHTML = '';
+  cols.forEach(function (c, i) {
+    var b = document.createElement('button'); b.className = 'chip sw'; b.type = 'button'; b.id = id + '-' + i; b.style.background = c; b.title = word + ' ' + (i + 1); b.setAttribute('aria-label', word + ' ' + (i + 1) + ' of ' + cols.length);
+    b.setAttribute('aria-pressed', String(i === sel)); b.onclick = function () { snd.ui(); on(i); save(); };
+    el.appendChild(b); if (at === b.id) setCursor(b);
+  });
+}
 function chips(id, items, curVal, on) {
   var el = $(id), at = cursor && el.contains(cursor) ? cursor.textContent : null; el.innerHTML = '';
   items.forEach(function (it) {
@@ -489,12 +500,13 @@ function startMatch(o) {
   var s = st.settings;
   var opts = { home: teamOf(o.home), away: teamOf(o.away), human: o.human, halfSeconds: s.half, difficulty: s.difficulty, offside: s.offside, assist: s.assist, knockout: !!o.knockout, two: !!o.two, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 };
   if (s.formation) opts['formation' + o.human] = s.formation;
+  if (o.drill === 'fk') opts.halfSeconds = 3600;      // no half-time in the middle of a practice
   opts['tactics' + o.human] = tidyTac(s.tac);
-  lastOpts = o; o.kept = false; two = !!o.two; act2 = [IDLE, IDLE]; edge2 = [{}, {}]; flick2 = [null, null]; padPrev = {}; seatNow = seatsNow(devices()); keySide = seatNow[0].key ? 0 : 1; subSide = o.human;
+  lastOpts = o; o.kept = false; o.xp = false; drill = null; drillKick = 0; two = !!o.two; act2 = [IDLE, IDLE]; edge2 = [{}, {}]; flick2 = [null, null]; padPrev = {}; seatNow = seatsNow(devices()); keySide = seatNow[0].key ? 0 : 1; subSide = o.human;
   document.body.classList.toggle('two', two); $('me2').hidden = !two; cache = {};
   match = new Sim.Match(opts); isDemo = false; paused = false; acc = 0; fullT = -1; demoT = -1; cache = {}; lastHint = null;
   [o.home, o.away].forEach(function (ti, k) { if (match.teams[k].isHuman && st.takers[T[ti].id]) match.setTakers(k, st.takers[T[ti].id]); });      // the men I named for set pieces
-  booth = new Commentary.Booth({ rng: Sim.makeRng(opts.seed ^ 0x5bd1) }); highlights = []; hideComm(); showLineups(); comment({ type: 'start' });
+  booth = o.drill ? null : new Commentary.Booth({ rng: Sim.makeRng(opts.seed ^ 0x5bd1) }); highlights = []; hideComm(); if (!o.drill) { showLineups(); comment({ type: 'start' }); } else { $('lineups').hidden = true; lineT = 0; }
   rec = new Replay.Recorder(match, { seconds: 16 }); replay = null; skipped = false; document.body.classList.remove('replaying'); $('replay').hidden = true;
   keys = {}; edge = {}; flick = null; buzzes = [];
   stopSinging(); var defs = [cheerOf(T[o.home]), cheerOf(T[o.away])];
@@ -509,6 +521,8 @@ function startMatch(o) {
   show('');
   snd.init(); snd.crowd(0.25); snd.prepare(defs); fans = newFans(defs);
   banner(nm(match.teams[0].data) + ' v ' + nm(match.teams[1].data), two ? esc(seatText(seatNow, T[o.home], T[o.away])) : 'You are ' + match.teams[o.human].data.name + ', attacking ' + (o.human === 0 ? 'right' : 'left') + ' first', two ? 4.5 : 3.2, true);
+  if (o.drill === 'fk') { drill = new Modes.FreeKicks(match, { kicks: 10, rng: Sim.makeRng(opts.seed ^ 0x77) }); drill.start(); }      // the first step names the kick
+  if (o.drill === 'pens') { match.state = 'break'; match.breakKind = 'pens'; match.resume(); $('pens').hidden = false; banner('Penalty shoot-out', 'Hold shoot for power, aim up or down for a corner', 3.5); }
 }
 
 function banner(text, sub, dur, isHtml) {
@@ -529,7 +543,7 @@ function drain() {
   for (var i = 0; i < list.length; i++) {
     var e = list[i];
     if (e.type === 'cut') { R.cut(); continue; }
-    comment(e);
+    comment(e); if (drill) drill.note(e);
     if (e.type === 'goal') R.goal(isDemo ? undefined : e.team);
     if (isDemo) {
       if (e.type === 'half' || e.type === 'pens') m.resume();
@@ -562,7 +576,7 @@ function drain() {
         lower('Goal', e.og ? e.name + ' (own goal)' : e.name, m.teams[e.team].data.name + ' · ' + e.minute + "'" + '  ' + m.teams[0].score + '-' + m.teams[1].score);
         break;
       case 'restart':
-        if (!said) banner(KIND[e.kind], m.teams[e.team].data.name, e.kind === 'penalty' ? 2.6 : 1.5);
+        if (!said && !drill) banner(KIND[e.kind], m.teams[e.team].data.name, e.kind === 'penalty' ? 2.6 : 1.5);      // the free-kick challenge numbers its own kicks
         if ((e.kind === 'corner' || e.kind === 'penalty') && fans.on < 0 && !fans.queue && fans.wait < 14) fans.queue = { side: e.team, level: 0.75, rounds: 1, t: 0.3 };
         break;
       case 'offside': banner('Offside', e.name + ' strayed beyond the last defender', 2.2); said = true; break;
@@ -644,6 +658,12 @@ function showBreak() {
   go.firstChild.textContent = kind === 'half' ? 'Second half' : kind === 'extra' ? 'Play extra time' : kind === 'extra2' ? 'Second half of extra time' : kind === 'pens' ? 'Take the penalties' : (lastOpts && lastOpts.comp === 'league' ? 'Back to the table' : lastOpts && (lastOpts.cup || lastOpts.comp) ? 'Back to the cup' : 'Menu');
   var best = kind === 'full' ? m.motm() : null; $('br-motm').hidden = !best; if (best) $('br-motm').innerHTML = 'Man of the match: <b>' + esc(best.name) + '</b> · ' + esc(m.teams[best.team].data.name) + (best.st.goals ? ' · ' + best.st.goals + (best.st.goals > 1 ? ' goals' : ' goal') : '') + (best.st.assists ? ' · ' + best.st.assists + (best.st.assists > 1 ? ' assists' : ' assist') : '') + (best.st.saves ? ' · ' + best.st.saves + ' saves' : '');
   alt.hidden = !(kind === 'full' && !(lastOpts && (lastOpts.cup || lastOpts.comp))); $('b-br-hl').hidden = !(kind === 'full' && highlights.length);
+  $('br-xp').hidden = true;
+  if (kind === 'full' && lastOpts && lastOpts.drill === 'pens' && !lastOpts.kept) { lastOpts.kept = true; st.best.pensP++; if (m.winner === m.human) st.best.pensW++; save(); }
+  if (kind === 'full' && st.me && st.me.on && lastOpts && !lastOpts.drill && !lastOpts.xp) {      // my own player gets better for having played
+    var did = Modes.played(m, two ? 0 : m.human, st.me) || (two ? Modes.played(m, 1, st.me) : null);      // with two at the pad he may be in either side
+    if (did) { lastOpts.xp = true; var got = Modes.earn(st.me, { goals: did.goals, assists: did.assists, motm: !!did.man && best === did.man }); save(); $('br-xp').hidden = false; $('br-xp').textContent = st.me.name + ' earned ' + got + (got > 1 ? ' points' : ' point') + ' to spend on My player.'; }
+  }
   go.disabled = true; breakLock = 0.8;
   if (kind === 'full' && lastOpts && lastOpts.cup) {
     var tie = myTie();
@@ -704,6 +724,48 @@ function makeSub() {
   if (m.sub(subSide, o, n)) { snd.ui(); toast(n.name + ' is ready', 'He comes on for ' + o.name + ' the next time play stops'); subPick = { out: null, in: null }; }
   fillSubs();
 }
+/* ------------------------------------------------------------------ training and a player of my own (modes.js has the rules) */
+var drill = null, drillKick = 0, POSN = { DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward' };
+function openTrain() {
+  var s = st.settings, b = st.best;
+  $('tr-who').textContent = 'You are ' + T[s.team].name + ' against ' + T[s.opp].name + '. To practise with other sides, pick them on the Quick match screen first.';
+  $('tr-fk-best').textContent = b.fk > 0 ? 'Best: ' + b.fk + ' of 10' : 'Not tried yet';
+  $('tr-pens-best').textContent = b.pensP > 0 ? 'Won ' + b.pensW + ' of ' + b.pensP + (b.pensP > 1 ? ' shoot-outs' : ' shoot-out') : 'Not tried yet';
+  show('train');
+}
+function endDrill() {
+  var d = drill, was = st.best.fk || 0; drill = null; if (d.scored > was) st.best.fk = d.scored; save(); paused = true; hush();
+  $('dr-title').textContent = d.scored + ' of ' + d.n;
+  $('dr-dots').innerHTML = d.results.map(function (r) { return '<i class="' + (r === 'goal' ? 'g' : r === 'saved' ? 's' : '') + '" title="' + (r === 'goal' ? 'Scored' : r === 'saved' ? 'Saved' : 'Missed') + '"></i>'; }).join('');
+  $('dr-note').textContent = (d.scored > was ? 'A new best. ' : 'Your best is ' + was + '. ') + 'Green went in, amber was saved, the rest missed.';
+  $('banner').classList.remove('on'); show('drill');
+}
+function meNow() { if (!st.me) { st.me = Modes.newPlayer(); st.me.team = T[st.settings.team].id; st.me.swap = meSlot(st.me); } return st.me; }
+/* The place in the eleven that suits where he plays: the last one in his line. */
+function meSlot(me) { var t = T[idx(me.team)] || T[st.settings.team], f = Sim.FORMATIONS[t.formation] || [], k, best = 9; for (k = 1; k < f.length; k++) if (f[k][0] === me.pos) best = k; return best; }
+function openMe() { var me = meNow(); if (idx(me.team) < 0) { me.team = T[st.settings.team].id; me.swap = meSlot(me); } fillMe(); show('me'); }
+function fillMe() {
+  var me = meNow(), t = T[idx(me.team)], cur2 = T[st.settings.team], men = Teams.withNames(t, st.squads[t.id]).players, f = Sim.FORMATIONS[t.formation] || [], at = cursor && cursor.id, K = Modes.KEYS;
+  $('mp-club').textContent = 'My player \u00b7 ' + t.name;
+  $('mp-card').innerHTML = '<span class="ov">' + Modes.overall(me) + '</span><canvas id="mp-kit" width="86" height="96"></canvas><span class="ps">' + POSN[me.pos] + ' \u00b7 ' + (me.foot === 'L' ? 'left' : 'right') + ' foot</span><span class="nm">' + me.num + ' ' + esc(me.name) + '</span><div class="six">' +
+    K.map(function (k) { return '<span title="' + Modes.NAMES[k] + '"><b>' + me.a[k] + '</b>' + k.toUpperCase() + '</span>'; }).join('') + '</div>';
+  drawKit($('mp-kit'), t.kit);
+  if (document.activeElement !== $('mp-name')) $('mp-name').value = me.name;
+  $('mp-num').textContent = String(me.num);
+  swatches('mp-skin', Renderer.SKIN, me.skin, 'Skin tone', function (i) { me.skin = i; fillMe(); }); swatches('mp-hair', Renderer.HAIR, me.hair, 'Hair colour', function (i) { me.hair = i; fillMe(); }); swatches('mp-boots', Renderer.BOOT_PICK, me.boots, 'Boots', function (i) { me.boots = i; fillMe(); });
+  chips('mp-pos', [['DEF', 'Defender'], ['MID', 'Midfielder'], ['FWD', 'Forward']], me.pos, function (v) { me.pos = v; me.swap = meSlot(me); fillMe(); });
+  chips('mp-foot', [['R', 'Right'], ['L', 'Left']], me.foot, function (v) { me.foot = v; fillMe(); });
+  var on = [[true, 'Yes, for ' + t.short], [false, 'No']]; if (cur2.id !== me.team) on.push(['move', 'Move him to ' + cur2.short]);
+  chips('mp-on', on, me.on, function (v) { if (v === 'move') { me.team = cur2.id; me.on = true; me.swap = meSlot(me); } else me.on = v; fillMe(); });
+  $('mp-swap').innerHTML = men[me.swap].num + ' ' + esc(men[me.swap].name) + '<i> \u00b7 ' + (ROLE[f[me.swap] ? f[me.swap][0] : 'MID'] || '') + '</i>';
+  $('mp-attrs').innerHTML = '<span class="left">' + me.pts + (me.pts === 1 ? ' point' : ' points') + ' to spend</span>' + K.map(function (k) {
+    return '<span>' + Modes.NAMES[k] + '</span><button type="button" class="pm" id="mp-' + k + '-dn" aria-label="Less ' + Modes.NAMES[k] + '"' + (me.a[k] <= Modes.START ? ' disabled' : '') + '>\u2212</button><div class="bar"><i style="width:' + Math.round((me.a[k] - 40) / 55 * 100) + '%"></i></div><span class="v">' + me.a[k] +
+      '</span><button type="button" class="pm" id="mp-' + k + '-up" aria-label="More ' + Modes.NAMES[k] + '"' + (me.pts < 1 || me.a[k] >= Modes.TOP ? ' disabled' : '') + '>+</button>'; }).join('');
+  K.forEach(function (k) { [['dn', -1], ['up', 1]].forEach(function (w) { $('mp-' + k + '-' + w[0]).onclick = function () { if (Modes.spend(me, k, w[1])) { snd.ui(); save(); fillMe(); } }; }); });
+  if (at && $(at) && cur === 'me' && !$(at).disabled) setCursor($(at));
+  $('mp-note').textContent = 'He gets better by playing: a point for every match, one a goal, one an assist, one for man of the match. ' + (me.played ? 'So far: ' + me.played + (me.played === 1 ? ' match, ' : ' matches, ') + me.goals + (me.goals === 1 ? ' goal, ' : ' goals, ') + me.assists + (me.assists === 1 ? ' assist.' : ' assists.') : 'He has not played yet.');
+}
+
 /* ------------------------------------------------------------------ tactics
    How the side sets out and who takes the set pieces. From the team screen it is the plan for my next matches; from the pause menu it
    changes the match that is on (and, for my own side, the plan as well). */
@@ -820,6 +882,7 @@ addEventListener('keydown', function (e) {
     else if (cur === 'squad') closeSquad();
     else if (cur === 'subs') $('b-sub-back').click();
     else if (cur === 'tactics') $('b-tc-back').click();
+    else if (cur === 'train') $('b-tr-back').click(); else if (cur === 'me') $('b-mp-done').click(); else if (cur === 'drill') $('b-dr-menu').click();
   } else if (ARROWS[c] && cur && !(e.target && /^(SELECT|TEXTAREA)$/.test(e.target.tagName))) { e.preventDefault(); setDev('key'); moveFocus(ARROWS[c]); }
   else if (cur === 'pause' && (binds.key.pause || []).indexOf(c) >= 0) togglePause();
 });
@@ -964,7 +1027,7 @@ function menuPad(a, b, dt) {
     if (rs !== rsDir) { rsDir = rs; if (rs && !solo()) { snd.ui(); if (rs === 'r' || rs === 'l') stepTeam('b', rs === 'r' ? 1 : -1); else stepLeague('b', rs === 'd' ? 1 : -1); } }
   }
   if (hit('cross')) { if (cursor && scr.contains(cursor) && cursor.offsetParent !== null) cursor.click(); else focusFirst(scr); }
-  else if (hit('circle')) { if (cur === 'teams') { if (!closePicker()) show('title'); } else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'comp') $('b-cp-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'subs') $('b-sub-back').click(); else if (cur === 'tactics') $('b-tc-back').click(); else if (cur === 'pause') togglePause(); }
+  else if (hit('circle')) { if (cur === 'teams') { if (!closePicker()) show('title'); } else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'comp') $('b-cp-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'subs') $('b-sub-back').click(); else if (cur === 'tactics') $('b-tc-back').click(); else if (cur === 'train') $('b-tr-back').click(); else if (cur === 'me') $('b-mp-done').click(); else if (cur === 'drill') $('b-dr-menu').click(); else if (cur === 'pause') togglePause(); }
   else if (hit('options')) { var p = scr.querySelector('.btn.primary:not([hidden]):not([disabled])'); if (p) p.click(); }
   else if (hit('l1') || hit('r1')) {
     if (cur === 'teams') { if ($('picker').hidden) { snd.ui(); stepLeague(cursor && $('side-b').contains(cursor) && !solo() ? 'b' : 'a', hit('r1') ? 1 : -1); } return; }
@@ -1040,6 +1103,10 @@ function tick() {
   if (!isDemo && cur === '') { if (two) feedTwo(); else feed(); }
   var was = match.state, m = match; if (was === 'goal' && (m.inputs[0].skip || m.inputs[1].skip)) skipped = true;
   m.step(STEP); if (rec && !isDemo) rec.push(); drain();
+  if (drill && match === m) {      // the free-kick challenge: one kick after another
+    drill.tick(STEP);
+    if (drill.done) endDrill(); else if (drill.kick !== drillKick) { drillKick = drill.kick; banner('Free kick ' + drill.kick + ' of ' + drill.n, drill.kick > 1 ? drill.scored + ' scored so far' : 'Aim with the stick, hold shoot for power', 2.4); }
+  }
   if (match === m && was === 'goal' && m.state !== 'goal') {
     var gc = rec && !isDemo ? rec.goalClip() : null, gl = m.goals[m.goals.length - 1];
     if (gc && gl) { highlights.push({ clip: gc, what: gl.minute + "' " + gl.name + (gl.og ? ' (og)' : '') + ' \u00b7 ' + m.teams[0].data.short + ' ' + m.teams[0].score + '-' + m.teams[1].score + ' ' + m.teams[1].data.short }); if (highlights.length > 10) highlights.shift(); }
@@ -1269,6 +1336,7 @@ function hud(dt, ctrl, ctrl2) {
   var m = match;
   setText('s-clock', m.state === 'shootout' || m.pens ? 'PENS' : m.clockText());
   setText('s-half', m.state === 'shootout' || m.pens ? '' : ['1st', '2nd', 'ET1', 'ET2'][m.half - 1]);
+  if (drill) { setText('s-clock', drill.kick + '/' + drill.n); setText('s-half', 'FK'); }
   setText('s-g0', String(m.teams[0].score)); setText('s-g1', String(m.teams[1].score));
   if (ctrl) {
     setText('me-name', ctrl.num + ' ' + ctrl.name); setText('me-pos', ROLE[ctrl.role] + (match.teams[ctrl.team].data.players[ctrl.idx].r ? ' \u00b7 ' + ctrl.ovr : ''));
@@ -1360,6 +1428,14 @@ function boot(data) {
   var click = function (id, fn) { $(id).addEventListener('click', function () { snd.init(); snd.ui(); fn(); }); };
   click('b-cup', function () { mode = 'cup'; refreshTeams(); show('teams'); });
   click('b-quick', function () { mode = 'quick'; refreshTeams(); show('teams'); });
+  click('b-train', openTrain); click('b-tr-back', function () { refreshTitle(); show('title'); });
+  click('b-tr-fk', function () { startMatch({ home: st.settings.team, away: st.settings.opp, human: 0, knockout: false, drill: 'fk' }); });
+  click('b-tr-pens', function () { startMatch({ home: st.settings.team, away: st.settings.opp, human: 0, knockout: true, drill: 'pens' }); });
+  click('b-dr-again', function () { startMatch(lastOpts); }); click('b-dr-menu', function () { paused = false; startDemo(); refreshTitle(); show('title'); });
+  click('b-me', openMe); click('b-mp-done', function () { var me = meNow(); me.name = Modes.tidy(me).name; save(); refreshTitle(); show('title'); });
+  $('mp-name').addEventListener('input', function () { var me = meNow(); me.name = $('mp-name').value; me.name = Modes.tidy(me).name; save(); fillMe(); });
+  [['mp-num', function (d) { var me = meNow(); me.num = clamp(me.num + d, 1, 99); }], ['mp-swap', function (d) { var me = meNow(); me.swap = (me.swap - 1 + d + 10) % 10 + 1; }]].forEach(function (sp) {
+    var go = function (d) { return function () { snd.ui(); sp[1](d); save(); fillMe(); }; }; click(sp[0] + '-prev', go(-1)); click(sp[0] + '-next', go(1)); click(sp[0], go(1)); });
   click('b-two', function () { mode = 'versus'; refreshTeams(); show('teams'); });
   ['league', 'tour'].forEach(function (k) { click('b-' + k, function () { if (compLive(k)) showComp(k); else { mode = k; refreshTeams(); show('teams'); } }); });
   click('b-cp-play', compPlay); click('b-cp-sim', compSim);
@@ -1449,7 +1525,7 @@ window.__fc = {
   get replay() { return replay; }, get binds() { return binds; }, get capture() { return capture; },
   press: function (name) { edge[name] = true; }, keys: function () { return keys; }, screen: function () { return cur; },
   get fans() { return fans; }, sound: snd,
-  showComp: function (k) { showComp(k); }, cycleTactic: cycleTactic, get highlights() { return highlights; }, get booth() { return booth; }, get two() { return two; }, seats: function () { return seatNow; },
+  showComp: function (k) { showComp(k); }, cycleTactic: cycleTactic, get drill() { return drill; }, get highlights() { return highlights; }, get booth() { return booth; }, get two() { return two; }, seats: function () { return seatNow; },
   /* put a team on each side, by name or scoreboard code */
   pick: function (home, away) {
     var find = function (q) { var i; for (i = 0; i < T.length; i++) if (T[i].name === q || T[i].short === q) return i; for (i = 0; i < T.length; i++) if (T[i].name.indexOf(q) >= 0) return i; return -1; };

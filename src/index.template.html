@@ -53,13 +53,15 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
 <!-- ============ Title ============ -->
 <style>
 #scr-title{align-items:flex-end;background:linear-gradient(75deg,rgba(7,11,24,.95) 0%,rgba(7,11,24,.72) 38%,rgba(7,11,24,0) 72%)}
-#scr-title .wrap{display:flex;flex-direction:column;gap:clamp(12px,2vw,22px);max-width:min(640px,100%)}
+#scr-title .wrap{display:flex;flex-direction:column;gap:clamp(12px,2vw,22px);max-width:min(860px,100%)}
 #scr-title h1{font-size:clamp(44px,min(12vw,21vh),168px);font-weight:900;letter-spacing:-.005em}
 @media (max-height:470px){#demo-tag{display:none}}
 #scr-title h1 b{color:var(--amber);font-weight:900}
 #scr-title p{margin:0;max-width:44ch;color:#d3daf2;font-size:clamp(15px,1.5vw,18px)}
 #demo-tag{position:absolute;right:clamp(16px,3.2vw,44px);top:clamp(16px,3.2vw,44px);text-align:right;background:rgba(7,11,24,.78);padding:9px 13px 7px}
 #scr-title .fine{font-size:14px;color:var(--muted)}
+#scr-title .row .btn{font-size:clamp(15px,1.7vw,21px);padding:clamp(8px,1.1vw,13px) clamp(14px,1.8vw,24px)}      /* nine ways in: smaller buttons, so they fit in two rows */
+@media (max-height:470px){#scr-title .wrap>p:not(.fine){display:none}#scr-title h1{font-size:clamp(34px,13vh,64px)}#scr-title .row{gap:6px}#scr-title .row .btn{font-size:14px;padding:7px 12px}}
 #demo-tag b{display:block;font:800 clamp(16px,1.8vw,22px)/1.1 var(--display);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
 </style>
 <section class="screen" id="scr-title">
@@ -75,6 +77,8 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
       <button class="btn" id="b-tour"><span>Group cup</span></button>
       <button class="btn" id="b-quick"><span>Quick match</span></button>
       <button class="btn" id="b-two"><span>Two players</span></button>
+      <button class="btn" id="b-train"><span>Training</span></button>
+      <button class="btn" id="b-me"><span>My player</span></button>
       <button class="btn" id="b-help"><span>Controls</span></button>
     </div>
     <p class="fine" id="pad-line">Got a DualSense? Connect it by USB or Bluetooth, then press any button.</p>
@@ -161,6 +165,7 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
 .chip{border:1px solid var(--line);background:transparent;padding:5px 9px;cursor:pointer;font:600 14px/1 var(--body)}
 .chip:hover{background:var(--slab-2)}
 .chip[aria-pressed="true"]{background:var(--light);color:#0a1024;border-color:var(--light)}
+.chip.sw{width:32px;height:32px;padding:0;border:1px solid rgba(255,255,255,.4)}.chip.sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--slab),0 0 0 4px var(--amber)}
 body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 </style>
 <section class="screen scrim" id="scr-teams" hidden>
@@ -223,6 +228,29 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 .side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--amber)}
 .side.lost{color:var(--muted)}.side.lost em{color:var(--muted)}
+/* Training and my player */
+.drills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media (max-width:620px){.drills{grid-template-columns:minmax(0,1fr)}}
+.drill{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px 16px;background:#0a0f20;border:1px solid var(--line);border-top:4px solid var(--amber);color:var(--light);cursor:pointer;font:inherit}
+.drill:hover{background:#121a36}.drill b{font:800 24px/1 var(--display);letter-spacing:.03em;text-transform:uppercase}.drill span{font-size:14px;color:#c9d2ee}.drill em{font-style:normal;font-size:12px;color:var(--amber);letter-spacing:.06em;text-transform:uppercase}
+.dots{display:flex;gap:8px;flex-wrap:wrap}.dots i{width:22px;height:22px;border-radius:50%;background:#26305a;border:2px solid #3a4680}.dots i.g{background:#49d0a0;border-color:#49d0a0}.dots i.s{background:#ffbe3b;border-color:#ffbe3b}
+.mecols{display:grid;grid-template-columns:210px minmax(0,1fr) 262px;gap:12px 16px;align-items:start;flex:1 1 auto;min-height:0;overflow:auto}
+#scr-me .card{overflow:hidden}#scr-me .card.wide{width:min(1000px,100%)}#mp-note{grid-column:1/-1;margin:0}
+.mecard{background:linear-gradient(160deg,#1b2550,#0c1228);border:1px solid var(--line);border-top:4px solid var(--amber);padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
+.mecard .ov{font:900 58px/1 var(--display);color:var(--amber)}.mecard canvas{justify-self:end}.mecard .ps{grid-column:1/-1;font:800 12px var(--body);letter-spacing:.1em;text-transform:uppercase;color:#c9d2ee}
+.mecard .nm{grid-column:1/-1;font:800 24px/1.05 var(--display);text-transform:uppercase;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mecard .six{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;font:800 12px var(--body);letter-spacing:.06em;color:#c9d2ee;margin-top:4px}.mecard .six b{color:var(--amber);font-size:15px;margin-right:5px}
+.opt.mp{grid-template-columns:minmax(84px,auto) minmax(0,1fr)}.opt.mp input{min-height:40px;border:1px solid var(--line);background:#0a0f20;color:var(--light);font:700 16px var(--body);padding:0 10px;min-width:0}
+.opt.mp .mid{min-height:40px;border:1px solid var(--line);background:#0a0f20;color:var(--light);font:700 14px var(--body);cursor:pointer;padding:0 10px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.opt.mp .mid i{font-style:normal;color:var(--muted)}
+.attrs{display:grid;grid-template-columns:auto 36px minmax(40px,1fr) 28px 36px;gap:5px 8px;align-items:center;font:700 14px var(--body)}
+.attrs .bar{height:8px;background:#1d2850}.attrs .bar i{display:block;height:100%;background:#49d0a0}.attrs .v{text-align:right;font-variant-numeric:tabular-nums}.attrs .pm{min-width:36px;min-height:34px;border:1px solid var(--line);background:var(--slab-2);color:var(--light);font:900 18px var(--body);cursor:pointer}
+.attrs .pm:disabled{opacity:.35;cursor:default}.attrs .left{grid-column:1/-1;font:700 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
+/* less room: the card shrinks to one line across the top, and the choices and the numbers share the rest */
+@media (max-width:1010px),(max-height:520px){.mecols{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 14px}
+  .mecard{grid-column:1/-1;grid-template-columns:auto auto 1fr;gap:0 12px;padding:5px 10px;border-top-width:3px}.mecard canvas,.mecard .six{display:none}
+  .mecard .ov{font-size:30px}.mecard .nm{grid-column:auto;order:2;font-size:19px}.mecard .ps{grid-column:auto;order:3;justify-self:end}
+  .opt.mp input,.opt.mp .mid{min-height:36px}.opt.mp .spin .arrow{min-height:36px}.opt.mp .mid i{display:none}}
+@media (max-width:600px){.mecols{grid-template-columns:minmax(0,1fr)}}
+@media (max-height:470px){#scr-me .card,#scr-train .card{gap:6px;padding-block:8px}#scr-train h2{font-size:clamp(20px,3.6vw,30px)}#scr-me h2{display:none}#scr-me .btn,#scr-train .btn{padding-block:8px}.drill{padding:8px 12px}.drill b{font-size:18px}}
 /* Tactics */
 .opt.tc{grid-template-columns:minmax(110px,auto) minmax(0,1fr)}.opt.tc .spin{max-width:340px}.opt.tc .mid{min-height:40px;border:1px solid var(--line);background:#0a0f20;color:var(--light);font:700 15px var(--body);cursor:pointer;padding:0 12px;text-align:left}
 #scr-tactics .card{overflow:hidden}#scr-tactics .opt.tc{flex:1 1 auto;min-height:0;overflow:auto;align-content:start;padding-right:2px}      /* the settings scroll on their own; the heading and Done stay put */
@@ -267,6 +295,51 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
   </header>
   <p id="cup-note"></p>
   <div class="bracket" id="bracket"></div>
+</section>
+
+<!-- Training: the free-kick challenge and a penalty shoot-out, and what came of the challenge. -->
+<section class="screen scrim center" id="scr-train" hidden>
+  <div class="card wide">
+    <div><span class="label">Training</span><h2>Practice</h2></div>
+    <p class="fine" id="tr-who"></p>
+    <div class="drills">
+      <button class="drill" type="button" id="b-tr-fk"><b>Free-kick challenge</b><span>Ten free kicks from the edge of the area, against a wall and a keeper. How many can you score?</span><em id="tr-fk-best"></em></button>
+      <button class="drill" type="button" id="b-tr-pens"><b>Penalty shoot-out</b><span>Five each against the computer: you take yours and keep goal for theirs.</span><em id="tr-pens-best"></em></button>
+    </div>
+    <div class="row"><button class="btn" id="b-tr-back"><span>Back</span></button></div>
+  </div>
+</section>
+<section class="screen scrim center" id="scr-drill" hidden>
+  <div class="card">
+    <div><span class="label">Free-kick challenge</span><h2 id="dr-title">0 of 10</h2></div>
+    <div class="dots" id="dr-dots"></div>
+    <p id="dr-note"></p>
+    <div class="row"><button class="btn primary" id="b-dr-again"><span>Again</span></button><button class="btn" id="b-dr-menu"><span>Menu</span></button></div>
+  </div>
+</section>
+
+<!-- A player of my own: who he is, what he is good at, and whose place he takes. -->
+<section class="screen scrim center" id="scr-me" hidden>
+  <div class="card wide">
+    <div><span class="label" id="mp-club">My player</span><h2>Make a player</h2></div>
+    <div class="mecols">
+      <div class="mecard" id="mp-card"></div>
+      <div class="opt mp">
+        <span class="label">Name</span><input id="mp-name" type="text" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Player name">
+        <span class="label">Number</span><div class="spin"><button class="arrow" type="button" id="mp-num-prev" aria-label="Previous number" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid" type="button" id="mp-num" data-spin="mp-num"></button><button class="arrow" type="button" id="mp-num-next" aria-label="Next number" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+        <span class="label">Position</span><div class="chips" id="mp-pos"></div>
+        <span class="label">Foot</span><div class="chips" id="mp-foot"></div>
+        <span class="label">Skin</span><div class="chips" id="mp-skin"></div>
+        <span class="label">Hair</span><div class="chips" id="mp-hair"></div>
+        <span class="label">Boots</span><div class="chips" id="mp-boots"></div>
+        <span class="label">In the side</span><div class="chips" id="mp-on"></div>
+        <span class="label">In place of</span><div class="spin"><button class="arrow" type="button" id="mp-swap-prev" aria-label="Previous player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid" type="button" id="mp-swap" data-spin="mp-swap"></button><button class="arrow" type="button" id="mp-swap-next" aria-label="Next player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      </div>
+      <div class="attrs" id="mp-attrs"></div>
+      <p class="fine" id="mp-note"></p>
+    </div>
+    <div class="row"><button class="btn primary" id="b-mp-done"><span>Done</span></button></div>
+  </div>
 </section>
 
 <!-- Tactics: how the side sets out, and who takes the set pieces. Before a match from the team screen, during one from the pause menu. -->
@@ -451,6 +524,7 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
     <div class="scorers" id="br-scorers"></div>
     <div class="stats" id="br-stats"></div>
     <p id="br-motm" hidden></p>
+    <p id="br-xp" hidden></p>
     <div class="row"><button class="btn primary" id="b-br-go"><span>Second half</span></button><button class="btn" id="b-br-hl" hidden><span>Goals again</span></button><button class="btn" id="b-br-alt" hidden><span>Rematch</span></button></div>
   </div>
 </section>
@@ -597,6 +671,7 @@ body.replaying #hint,body.replaying #me,body.replaying #touch,body.replaying #ba
 <script src="teams.js"></script>
 <script src="season.js"></script>
 <script src="commentary.js"></script>
+<script src="modes.js"></script>
 <script src="crests.js"></script>
 <script src="render.js"></script>
 <script src="render3d.js"></script>
