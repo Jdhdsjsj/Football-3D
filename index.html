@@ -69,10 +69,11 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
   <div class="wrap">
     <span class="label">Original 11 v 11 arcade football</span>
     <h1>Floodlight <b>Cup</b></h1>
-    <p>Real clubs, national teams and a crowd that sings for each of them. Play a league season, a 32-team group cup, or win three ties under the lights and the cup is yours.</p>
+    <p>Real clubs, national teams and a crowd that sings for each of them. Manage a club through season after season, play a league season or a 32-team group cup, or win three ties under the lights and the cup is yours.</p>
     <div class="row">
       <button class="btn primary" id="b-cup"><span>Play the cup</span></button>
       <button class="btn" id="b-continue" hidden><span>Continue cup</span></button>
+      <button class="btn" id="b-career"><span>Career</span></button>
       <button class="btn" id="b-league"><span>League season</span></button>
       <button class="btn" id="b-tour"><span>Group cup</span></button>
       <button class="btn" id="b-quick"><span>Quick match</span></button>
@@ -234,6 +235,20 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 .drill{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px 16px;background:#0a0f20;border:1px solid var(--line);border-top:4px solid var(--amber);color:var(--light);cursor:pointer;font:inherit}
 .drill:hover{background:#121a36}.drill b{font:800 24px/1 var(--display);letter-spacing:.03em;text-transform:uppercase}.drill span{font-size:14px;color:#c9d2ee}.drill em{font-style:normal;font-size:12px;color:var(--amber);letter-spacing:.06em;text-transform:uppercase}
 .dots{display:flex;gap:8px;flex-wrap:wrap}.dots i{width:22px;height:22px;border-radius:50%;background:#26305a;border:2px solid #3a4680}.dots i.g{background:#49d0a0;border-color:#49d0a0}.dots i.s{background:#ffbe3b;border-color:#ffbe3b}
+/* Manager career */
+#scr-career .card{overflow:hidden}#scr-career .card.wide{width:min(1040px,100%)}
+.cahead{display:flex;align-items:center;gap:12px;min-width:0}.cahead svg{width:48px;height:48px;flex:none}.cahead h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calist{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:6px;align-content:start}
+.calist .cardrow i{background:transparent;color:var(--amber);font:800 13px var(--body);letter-spacing:.02em;padding:0;white-space:nowrap}
+.cardrow.dim{opacity:.55}.cardrow.xi{border-left-color:#49d0a0}.cardrow.bn{border-left-color:#c2c9d6}.cardrow.outm{border-left-color:#ff5d5d}.cardrow.outm small{color:#ff9d9d}
+.slot.outm{border-left-color:#ff5d5d}.slot.outm small{color:#ff9d9d}
+.cagrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}.cagrid h3,#ca-offers h3{font:900 clamp(18px,2.4vw,26px)/1.05 var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0}
+.cagrid p,#ca-news p,#ca-offers p,#ca-c-body p{margin:0;font-size:14px;color:#c9d2ee}#ca-news p+p{border-top:1px solid var(--line);padding-top:5px}
+.meter{height:10px;background:#0a0f20;border:1px solid var(--line)}.meter u{display:block;height:100%;width:var(--v);background:linear-gradient(90deg,#ff5d5d,#ffbe3b 45%,#49d0a0)}
+.catable{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;align-items:start}.catable .cpside{display:flex;flex-direction:column;gap:10px}.catable.wide{grid-template-columns:minmax(0,1fr)}
+#ca-c-body{display:flex;flex-direction:column;gap:10px}#ca-sheet-info:empty{display:none}#ca-sheet-row:empty{display:none}
+@media (max-width:760px){.cagrid,.catable{grid-template-columns:minmax(0,1fr)}.calist{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+@media (max-height:470px){#scr-career .card{gap:6px;padding-block:8px}#scr-career h2{font-size:clamp(18px,3.2vw,26px)}#scr-career .btn{padding-block:8px}.cahead svg{width:34px;height:34px}#ca-new>.fine{display:none}}
 /* My squad: bronze, silver, gold and elite cards are told apart by the bar down their side */
 #scr-club .card{overflow:hidden}#scr-club .card.wide{width:min(1000px,100%)}
 .clubhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.coins{font:900 clamp(18px,2.6vw,28px)/1 var(--display);color:var(--amber);letter-spacing:.03em;white-space:nowrap}
@@ -403,6 +418,43 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
     <div class="row"><button class="btn primary" id="b-cl-play"><span>Play a match</span></button><button class="btn" id="b-cl-back"><span>Back</span></button></div>
   </div>
   <div class="picker" id="cl-sheet" hidden><div class="pcard"><div class="phead"><h3 id="cl-sheet-title">Pick</h3><button class="chip" type="button" id="cl-sheet-close">Close</button></div><div class="clubs" id="cl-sheet-list"></div><div class="row" id="cl-sheet-row" hidden><button class="btn primary" id="b-cl-ok" type="button"><span>OK</span></button><button class="btn" id="b-cl-ok-best" type="button"><span>Use the best eleven</span></button></div></div></div>
+</section>
+
+<!-- Manager career: one real club over many seasons. career.js has the rules; this is where they are seen and used. -->
+<section class="screen scrim center" id="scr-career" hidden>
+  <div class="card wide">
+    <div class="clubhead"><div class="cahead"><span id="ca-crest"></span><div><span class="label" id="ca-sub">Manager career</span><h2 id="ca-title">Career</h2></div></div><div class="coins" id="ca-money"></div></div>
+    <div class="chips tabs" id="ca-tabs"></div>
+    <div class="clubbody" id="ca-body">
+      <div class="clubpane" id="ca-new" hidden>
+        <p class="fine">Take charge of a real club for as many seasons as you like. Pick the eleven, buy and sell in the summer and winter windows, bring boys through from the academy, and give the board what it asks for. Players grow, grow old and retire; do well and bigger clubs will ask for you.</p>
+        <div class="chips" id="ca-lg"></div>
+        <div class="calist" id="ca-clubs"></div>
+      </div>
+      <div class="clubpane" id="ca-home" hidden>
+        <div class="cagrid"><div class="cpbox" id="ca-next"></div><div class="cpbox" id="ca-board"></div></div>
+        <div class="cpbox" id="ca-offers" hidden></div>
+        <div class="cpbox" id="ca-news"></div>
+      </div>
+      <div class="clubpane" id="ca-squad" hidden>
+        <div class="lines" id="ca-rows"></div>
+        <div class="opt cl"><span class="label">Shape</span><div class="chips" id="ca-form"></div></div>
+        <div class="row"><button class="btn" id="b-ca-best" type="button"><span>Best eleven</span></button></div>
+        <span class="label">Bench</span><div class="calist" id="ca-bench"></div>
+        <span class="label" id="ca-all-label">Everybody</span><div class="calist" id="ca-all"></div>
+        <p class="fine">Pick a place in the eleven or on the bench to change who is there; pick a man in the list for everything else about him. ~ marks an overall that is an estimate.</p>
+      </div>
+      <div class="clubpane" id="ca-market" hidden>
+        <p class="fine" id="ca-win"></p>
+        <div class="opt cl"><span class="label">Position</span><div class="chips" id="ca-f-line"></div><span class="label">Order</span><div class="chips" id="ca-f-sort"></div><span class="label">Show</span><div class="chips" id="ca-f-show"></div></div>
+        <div class="calist" id="ca-list"></div>
+      </div>
+      <div class="clubpane" id="ca-table" hidden><div class="chips" id="ca-t-kind"></div><div class="catable" id="ca-t-body"></div></div>
+      <div class="clubpane" id="ca-club" hidden><div id="ca-c-body"></div><div class="opt cl"><span class="label">Level</span><div class="chips" id="ca-o-diff"></div><span class="label">Half length</span><div class="chips" id="ca-o-half"></div></div><div class="row"><button class="btn" id="b-ca-end" type="button"><span>End this career</span></button></div></div>
+    </div>
+    <div class="row" id="ca-row"><button class="btn primary" id="b-ca-play"><span>Play</span></button><button class="btn" id="b-ca-sim"><span>Simulate</span></button><button class="btn" id="b-ca-tac"><span>Tactics</span></button><button class="btn" id="b-ca-back"><span>Back</span></button></div>
+  </div>
+  <div class="picker" id="ca-sheet" hidden><div class="pcard"><div class="phead"><h3 id="ca-sheet-title">Pick</h3><button class="chip" type="button" id="ca-sheet-close">Close</button></div><p class="fine" id="ca-sheet-info"></p><div class="calist" id="ca-sheet-list"></div><div class="row" id="ca-sheet-row"></div></div></div>
 </section>
 
 <!-- Tactics: how the side sets out, and who takes the set pieces. Before a match from the team screen, during one from the pause menu. -->
@@ -875,6 +927,7 @@ class Match {
     this.two = !!o.two && this.human >= 0;      // two people at one computer: both sides are played, each with its own input
     this.time = 0; this.clock = 0; this.half = 1; this.stateT = 0;
     this.events = []; this.goals = [];
+    this.book = { cards: [], hurt: [], subs: [] };      // for a career: every card, injury and change, by the player's own id where the side gave one
     /* Held: mx, my (0..1 each way), sprint with sprintAmt (0..1, how hard), slow (close control or jockey), rush (keeper out).
        Once per press: the rest. pass, through, lob, skill and the shot are for your ball; switchP, slide and rush for theirs.
        flick is a direction: a skill move with the ball, a change of player without it. skip ends a celebration.
@@ -919,7 +972,7 @@ class Match {
           phy: clamp((rt.phy - 10) / 85, 0.05, 1), stars: rt.dri >= 88 ? 5 : rt.dri >= 83 ? 4 : rt.dri >= 76 ? 3 : 2 };
       }
       var p = {
-        id: i * 11 + k, team: i, idx: k, role: role, slot: { x: f[1], y: f[2] },
+        id: i * 11 + k, team: i, idx: k, role: role, slot: { x: f[1], y: f[2] }, pid: pd.pid || null,
         name: pd.name, num: pd.num, look: pd.look || 0, hair: pd.hair >= 0 ? pd.hair : -1, boots: pd.boots >= 0 ? pd.boots : -1, ovr: Math.round(rating), stars: A.stars, phy: A.phy, foot: pd.foot === 'L' || pd.foot === 'R' ? pd.foot : footOf(pd.name, role, f[2]), wf: weakOf(pd.name, rating),
         x: 0, y: 0, vx: 0, vy: 0, face: dir > 0 ? 0 : Math.PI,
         pace: A.pace * diff.speed, shot: A.shot, pass: A.pass, tackle: A.tackle, ctl: A.ctl,
@@ -936,7 +989,7 @@ class Match {
     var B = data.bench || [], x = this.rngX, lx = function () { return x() - 0.5; };
     for (k = 0; k < B.length; k++) {
       var bd = B[k], br = bd.pos || 'MID', brt = bd.r || null, bo = brt ? brt.ovr : (br === 'GK' ? R.gk : br === 'DEF' ? R.def : br === 'MID' ? R.mid : R.att) - 2, bq = clamp((bo - 52) / 42, 0.08, 1), bl = brt ? function () { return 0; } : lx;
-      t.bench.push({ name: bd.name, num: bd.num, look: bd.look || 0, role: br, ovr: Math.round(bo), est: !brt || !!brt.est, used: false, queued: false, phy: 0.75, stars: br === 'GK' ? 1 : br === 'DEF' ? 2 : 3, foot: footOf(bd.name, br, 0), wf: weakOf(bd.name, bo),
+      t.bench.push({ pid: bd.pid || null, name: bd.name, num: bd.num, look: bd.look || 0, role: br, ovr: Math.round(bo), est: !brt || !!brt.est, used: false, queued: false, phy: 0.75, stars: br === 'GK' ? 1 : br === 'DEF' ? 2 : 3, foot: footOf(bd.name, br, 0), wf: weakOf(bd.name, bo),
         pace: (6.95 + 1.2 * bq + (br === 'FWD' ? 0.2 : br === 'DEF' ? -0.05 : br === 'GK' ? -0.5 : 0.05) + bl() * 0.3) * diff.speed, shot: clamp(bq + (br === 'FWD' ? 0.12 : br === 'DEF' ? -0.22 : 0) + bl() * 0.12, 0.05, 1),
         pass: clamp(bq + (br === 'MID' ? 0.1 : 0) + bl() * 0.12, 0.05, 1), tackle: clamp(bq + (br === 'DEF' ? 0.14 : br === 'FWD' ? -0.2 : 0) + bl() * 0.12, 0.05, 1), ctl: clamp(bq + (br === 'FWD' ? 0.06 : br === 'MID' ? 0.08 : -0.06) + bl() * 0.12, 0.05, 1), gk: br === 'GK' ? bq : 0 });
     }
@@ -1952,7 +2005,7 @@ class Match {
 
   _foul(q, c, slide) {
     var b = this.ball, t = this.teams[q.team], ownGx = -t.dir * HX, ref = this.officials[0];
-    var pen = this.inOwnBox(t, c.x, c.y), card = false, red = false, second = false, through = slide && q.role !== 'GK' && this._cleanThrough(q, c);
+    var pen = this.inOwnBox(t, c.x, c.y), card = false, red = false, second = false, booked = false, through = slide && q.role !== 'GK' && this._cleanThrough(q, c);
     t.stats.fouls++;
     c.state = 'down'; c.stateT = 0.9; c.vx *= 0.3; c.vy *= 0.3;
     // advantage: an ordinary foul outside the area is waved on when a team-mate is free to carry on with the ball
@@ -1966,14 +2019,15 @@ class Match {
       return;
     }
     if (slide) {      // a booking; a second one, or bringing down a man who was clean through, is a sending-off
-      if (q.role === 'GK') { if (!q.yellow) { q.yellow = 1; t.stats.yellows++; } card = true; }
+      if (q.role === 'GK') { if (!q.yellow) { q.yellow = 1; t.stats.yellows++; booked = true; } card = true; }
       else if (through && t.reds < 3) red = true;
-      else { q.yellow++; t.stats.yellows++; card = true; if (q.yellow >= 2 && t.reds < 3) { red = true; second = true; } }
-      if (!c.hurt && this.rngX() < 0.16) { c.hurt = true; c.pace *= 0.86; this.ev('injury', { name: c.name, team: c.team }); }      // now and then the man fouled is hurt, and slower for it
+      else { q.yellow++; t.stats.yellows++; card = true; booked = true; if (q.yellow >= 2 && t.reds < 3) { red = true; second = true; } }
+      if (!c.hurt && this.rngX() < 0.16) { c.hurt = true; c.pace *= 0.86; this.ev('injury', { name: c.name, team: c.team }); this.book.hurt.push({ team: c.team, pid: c.pid, name: c.name }); }      // now and then the man fouled is hurt, and slower for it
     }
     b.owner = null; b.held = false; b.vx *= 0.3; b.vy *= 0.3;
     this.ev('whistle', { n: 1 });
     this.ev('foul', { card: card && !red, red: red, name: q.name, pen: pen, team: q.team, onMe: this._who(q, c).onMe });
+    if (red || booked) this.book.cards.push({ team: q.team, pid: q.pid, name: q.name, red: red });
     if (red) { this.ev('red', { name: q.name, team: q.team, second: second }); this._signal(ref, 'red', 2.8, q.x - ref.x, q.y - ref.y); }
     else if (card) this._signal(ref, 'card', 2.4, q.x - ref.x, q.y - ref.y);      // a card is held up toward the man who earned it
     else this._signal(ref, 'point', 1.4, this.teams[c.team].dir, 0);      // otherwise an arm goes out the way the free kick will go
@@ -2027,7 +2081,7 @@ class Match {
         if (b) this.sub(ti, p, b);
       }
       while (t.subQueue.length) {
-        var s = t.subQueue.shift(), old; p = s.out; b = s.in; b.queued = false; if (p.off) continue; old = p.name;
+        var s = t.subQueue.shift(), old; p = s.out; b = s.in; b.queued = false; if (p.off) continue; old = p.name; this.book.subs.push({ team: ti, on: b.pid, off: p.pid }); p.pid = b.pid;
         p.name = b.name; p.num = b.num; p.look = b.look; p.hair = -1; p.boots = -1; p.ovr = b.ovr; p.stars = b.stars; p.phy = b.phy; p.foot = b.foot === 'L' || (p.role === 'DEF' && p.slot.y > 0.55 && b.foot !== 'R!') ? 'L' : 'R'; p.wf = b.wf || 2; p.pace = b.pace; p.shot = b.shot; p.pass = b.pass; p.tackle = b.tackle; p.ctl = b.ctl; if (p.role === 'GK') p.gk = b.gk;
         p.stamina = 1; p.yellow = 0; p.hurt = false; p.est = b.est; p.from = null; p.st = { goals: 0, assists: 0, shots: 0, passes: 0, tackles: 0, saves: 0 };
         b.used = true; t.subsLeft--; this.ev('sub', { team: ti, on: b.name, off: old, num: b.num });
@@ -2245,8 +2299,8 @@ class Match {
     // A shot that goes in off the keeper or a defender still belongs to the player who struck it.
     if (og && b.shooter && b.shooter.team === sc.i && this.time - b.shotTime < 4) { lt = b.shooter; og = false; }
     if (b.shot || !og) sc.stats.onTarget++;
-    var g = { team: sc.i, name: lt ? lt.name : '', og: !!og, minute: this.minute(), scorer: lt, assist: '' };
-    if (lt && !og) { lt.st.goals++; if (lt.from && lt.from.team === lt.team && lt.from !== lt && this.time - lt.fromT < 12) { lt.from.st.assists++; g.assist = lt.from.name; g.assistBy = lt.from; } }
+    var g = { team: sc.i, name: lt ? lt.name : '', og: !!og, minute: this.minute(), scorer: lt, assist: '', pid: lt ? lt.pid : null, assistPid: null };
+    if (lt && !og) { lt.st.goals++; if (lt.from && lt.from.team === lt.team && lt.from !== lt && this.time - lt.fromT < 12) { lt.from.st.assists++; g.assist = lt.from.name; g.assistBy = lt.from; g.assistPid = lt.from.pid; } }
     this.goals.push(g);
     this.state = 'goal'; this.stateT = 0; this.goalSide = side; b.inNet = side; b.owner = null; b.held = false; b.passTarget = null; b.offside = [];
     this._signal(this.officials[0], 'point', 1.8, -this.officials[0].x, -this.officials[0].y);      // the referee points to the centre spot
@@ -3277,12 +3331,12 @@ var BENCH = {
   tra: "1 Yıldırım GK, 39 Özkacar DEF, 11 Tufan MID, 3 Mendy MID, 8 Bouchouari MID, 19 Eskihellaç FWD, 58 Şimşir FWD",
   rma: "13 Lunin GK, 22 Rüdiger DEF, 24 Dumfries DEF, 18 Carreras DEF, 20 Bernardo MID, 6 Camavinga MID, 9 Endrick FWD",
   bar: "25 Livaković GK, 12 Espart DEF, 15 Christensen DEF, 20 Olmo MID, 22 Bernal MID, 6 Gavi MID, 14 Adeyemi FWD",
-  atl: "1 Musso GK, 21 Romero DEF, 24 Le Normand DEF, 12 Kang-In MID, 5 Cardoso MID, 23 Hjulmand MID, 11 Lookman FWD",
+  atl: "1 Musso GK, 21 Romero DEF, 24 Le Normand DEF, 5 Cardoso MID, 23 Hjulmand MID, 11 Lookman FWD, 15 David FWD",
   bay: "40 Urbig GK, 3 Min-Jae DEF, 19 Davies DEF, 11 Brown MID, 42 Karl MID, 8 Bischof MID, 7 Gnabry FWD",
   dor: "33 Meyer GK, 5 Bensebaïni DEF, 39 Mané DEF, 19 Karetsas MID, 17 Chukwuemeka MID, 21 Fábio FWD, 18 Nwaneri FWD",
   par: "12 Chevalier GK, 6 Zabarnyi DEF, 21 Hernández DEF, 11 Akliouche MID, 8 Ruiz MID, 9 Torres FWD, 24 Mayulu FWD",
   int: "49 Provedel GK, 30 Augusto DEF, 28 Pavard DEF, 7 Zieliński MID, 22 Mkhitaryan MID, 94 Esposito FWD, 99 Spence FWD",
-  mil: "96 Torriani GK, 2 Estupiñán DEF, 13 Bocoum DEF, 70 Cissè MID, 15 Pulišić MID, 30 Jashari MID, 20 Hutchinson FWD",
+  mil: "96 Torriani GK, 2 Estupiñán DEF, 13 Bocoum DEF, 70 Cissè MID, 30 Jashari MID, 20 Hutchinson FWD, 21 Chukwueze FWD",
   juv: "33 Neto GK, 4 Gatti DEF, 29 Sarr MID, 31 González MID, 17 Alajbegović FWD, 27 Woltemade FWD, 7 Conceição FWD",
   ars: "13 Kepa GK, 49 Lewis-Skelly DEF, 12 Timber DEF, 5 Hincapié DEF, 17 Tzolis MID, 10 Eze MID, 14 Gyökeres FWD",
   mci: "28 Rulli GK, 27 M. Nunes DEF, 33 O'Reilly DEF, 82 Lewis DEF, 32 Bouaddi MID, 42 Semenyo MID, 7 Ndiaye FWD",
@@ -3302,9 +3356,9 @@ var BENCH = {
   cro: "12 Kotarski GK 75, 13 Kramarić MID 81, 14 Vlašić MID 80, 15 Pašalić MID 79, 16 Budimir FWD 82, 17 Livaja FWD 77, 18 Musa FWD 77",
   jpn: "12 Kokubo GK 74, 13 Sugawara DEF, 14 Watanabe DEF, 15 Sakamoto MID, 16 Soma MID, 17 Goto FWD",
   ita: "12 Carnesecchi GK, 13 Ahanor DEF, 14 Coppola DEF, 15 Di Lorenzo DEF, 16 Romano MID, 17 Mandragora MID, 18 Raspadori FWD",
-  tot: "12 Dúbravka GK 77, 13 Senesi DEF 82, 14 Udogie DEF 79, 15 Maddison MID 82, 17 Kulusevski MID 81, 21 Simons MID 81, 24 Sarr MID 79",
-  avl: "12 Martínez GK 85, 13 Ruggeri DEF 78, 15 Wan-Bissaka DEF 78, 16 Onana MID 81, 17 Barkley MID 77, 18 Bailey MID 77",
-  new: "13 Pope GK 78, 14 Livramento DEF 81, 15 Schär DEF 81, 16 Joelinton MID 80, 17 Woltemade FWD 80, 18 Wissa FWD 80, 19 Elanga FWD 79",
+  tot: "12 Dúbravka GK 77, 13 Senesi DEF 82, 14 Udogie DEF 79, 15 Maddison MID 82, 17 Kulusevski MID 81, 21 Simons MID 81",
+  avl: "40 Bizot GK, 12 Ruggeri DEF 78, 13 Wan-Bissaka DEF 78, 15 Onana MID 81, 16 Barkley MID 77, 17 Bailey MID 77",
+  new: "13 Pope GK 78, 14 Livramento DEF 81, 15 Schär DEF 81, 16 Joelinton MID 80, 17 Wissa FWD 80, 18 Elanga FWD 79",
   ath: "12 Padilla GK 69, 13 Vivian DEF 82, 18 Yeray DEF 80, 19 Sancet MID 82, 20 Jauregizar MID 79, 21 Prados MID 77, 22 Guruzeta FWD 78",
   vil: "13 Júnior GK 78, 16 Romero DEF 80, 19 Foyth DEF 79, 20 Costa DEF 76, 21 Moreno FWD 81, 24 Pépé FWD 81, 26 Akhomach FWD 75",
   bet: "12 Conde GK 76, 13 Llorente DEF 79, 14 Lo Celso MID 80, 15 Ruibal MID 77, 16 Fidalgo MID 77, 17 Riquelme MID 76, 18 Parrott FWD 78",
@@ -3312,8 +3366,8 @@ var BENCH = {
   rom: "12 Gollini GK 74, 13 Koulierakis DEF 76, 15 Pellegrini MID 78, 16 Mora MID 77, 19 Rensch MID 75, 24 Castro FWD 77",
   lev: "13 Blaswich GK 74, 15 Andrich DEF 78, 16 Badé DEF 77, 17 Palacios MID 83, 18 Tella MID 78, 19 Terrier MID 77, 20 Kofane FWD 77",
   rbl: "12 Nyland GK 74, 13 Henrichs DEF 78, 14 Baumgartner MID 82, 15 Seiwald MID 81, 16 Reitz MID 77, 18 Ouédraogo MID 76, 19 Vermeeren MID 76",
-  oma: "13 Van Neck GK 63, 14 Balerdi DEF 79, 15 Meïté DEF 75, 16 Timber MID 79, 17 Kondogbia MID 76, 18 Gomes MID 75, 19 Maupay FWD 74",
-  mon: "12 Köhn GK 77, 13 Kehrer DEF 77, 14 Salisu DEF 76, 16 Minamino MID 77, 17 Fati MID 77, 18 Balogun FWD 80, 19 Biereth FWD 76",
+  oma: "13 Van Neck GK 63, 14 Meïté DEF 75, 15 Timber MID 79, 16 Kondogbia MID 76, 17 Gomes MID 75, 18 Maupay FWD 74",
+  mon: "12 Köhn GK 77, 13 Salisu DEF 76, 14 Minamino MID 77, 16 Fati MID 77, 17 Balogun FWD 80, 18 Biereth FWD 76",
   ben: "12 Trubin GK 80, 13 Aursnes MID 81, 15 Ríos MID 78, 16 Barreiro MID 77, 17 Kamiński MID 77, 18 Lukébakio FWD 80, 19 Durán FWD 78",
   pto: "14 Ramos GK 73, 15 Moura DEF 76, 16 Fernandes DEF 76, 17 Varela MID 80, 18 Hwang MID 76, 21 Samu FWD 80, 22 Sainz FWD 76",
   spo: "12 Virgínia GK 72, 13 Debast DEF 78, 14 Zalazar MID 82, 15 Gonçalves MID 82, 16 Bragança MID 77, 17 Santos MID 75, 18 Ioannidis FWD 76",
@@ -3355,7 +3409,8 @@ var BENCH = {
   nga: "12 Okoye GK 76, 13 Onyedika MID 78, 14 Tella MID 78, 15 Chukwueze MID 78, 16 Ejuke MID 76, 17 Simon MID 76, 18 Onuachu FWD 77",
   kor: "12 Lee Chang-geun GK 74, 13 Castrop MID 75, 14 L. Dong-gyeong MID 75, 15 Park Jin-seob MID 73, 16 Kim Jin-gyu MID 73, 17 Kim Dae-won MID 73, 18 Yang Hyun-jun FWD 73",
   can: "12 Borjan GK 77, 13 Davies DEF 82, 14 Bombito DEF 74, 15 Koné MID 75, 16 Osorio MID 73, 17 Ahmed MID 72, 18 Larin FWD 75",
-  nor: "12 Tangvik GK 71, 13 Tripić MID 78, 14 Sørloth FWD 83, 15 Schjelderup FWD 80, 16 King FWD 78, 17 Strand Larsen FWD 77"
+  nor: "12 Tangvik GK 71, 13 Tripić MID 78, 14 Sørloth FWD 83, 15 Schjelderup FWD 80, 16 King FWD 78, 17 Strand Larsen FWD 77",
+  gen: "23 Akkan GK, 15 Çelik DEF, 88 Üzüm DEF, 77 Dursun DEF, 19 Niasse MID, 83 Luís MID, 20 Koïta FWD"
 };
 /* bench:end */
 /* Every side's bench. An invented club gets invented names; a real one the men named above, each rated a little below the weakest
@@ -3441,6 +3496,102 @@ function kitsFor(home, away) {
 var api = { BENCH: BENCH, TEAMS: ALL, LEAGUES: LEAGUES, inLeague: inLeague, overall: overallOf, stars: stars, kitsFor: kitsFor, withNames: withNames, parseNames: parseNames, asOf: AS_OF };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Teams = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* Floodlight Cup: who the real players are beyond a name and a number. For every real club: the age, position and country of each
+   man in its eleven and on its bench, and the rest of its squad (real players the game does not field by default). Read from the
+   clubs' squad pages on starting11.com in December 2026; ages are as of then. Nothing here is a likeness: it is text.
+   A row is "x POS age NAT" for the eleven (in the eleven's order), "b POS age NAT" for the bench (in the bench's order) and
+   "r number Name POS age NAT" for the rest; "?" where the page did not say, "-" for no shirt number.
+   Positions: GK; LB RB CB (DF: a defender, side unknown); DM CM AM; LW RW CF (FW: a forward, place unknown). */
+(function (root) {
+'use strict';
+
+/* people:begin (written by tools/people.js; do not edit by hand) */
+var DATA = {
+  bay: "x GK 40 GER;x RB 29 AUT;x CB 28 FRA;x CB 30 GER;x RB 26 CRO;x DM 31 GER;x DM 22 GER;x RW 25 FRA;x CM 23 GER;x LW 29 COL;x CF 33 ENG;b GK 23 GER;b CB 30 KOR;b LB 26 CAN;b AM 23 GER;b AM 18 GER;b DM 21 GER;b FW 31 GER;r 21 Ito LB 27 JPN;r 23 Boey DF 26 FRA;r 26 Ulreich GK 38 GER;r 34 Saibari AM 25 MAR;r 39 Ndiaye CM 18 SEN;r 36 Codjo-Evora CF 18 ?",
+  ars: "x GK 31 ESP;x RB 29 ENG;x CB 29 ENG;x CB 29 BRA;x LB 24 ITA;x DM 27 ENG;x DM 29 BRA;x AM 28 NOR;x RW 25 ENG;x CF 27 GER;x LW 24 ENG;b GK 32 ESP;b DF 20 ENG;b RB 25 NED;b LB 24 ECU;b AM 24 GRE;b AM 28 ENG;b CF 28 SWE;r 30 Meslier GK 26 FRA;r 2 Saliba DF 25 FRA;r 3 Mosquera DF 22 ESP;r - Salmon DF 17 ENG;r 23 Merino DM 30 ESP;r 36 Zubimendi CM 27 ESP;r 53 O'Neill FW 18 NIR;r 56 Dowman FW 16 ENG",
+  rma: "x GK 34 BEL;x RB 28 URU;x CB 27 FRA;x CB 21 NED;x LB 28 ESP;x DM 26 FRA;x AM 21 TUR;x AM 23 ENG;x RW 20 CIV;x CF 28 FRA;x LW 26 BRA;b GK 27 UKR;b CB 33 GER;b RB 30 NED;b LB 23 ESP;b DM 32 POR;b DM 24 FRA;b FW 20 BRA;r 2 Asencio DF 23 ESP;r 3 Militão CB 28 BRA;r 23 Mendy DF 31 FRA;r 12 Arnold CM 28 ENG;r 21 Díaz CM 27 MAR;r 27 Pitarch CM 19 ESP;r 29 Sancho CM 19 ?;r 11 Rodrygo FW 25 BRA;r 19 Espí FW 21 ESP",
+  par: "x GK 27 RUS;x RB 28 MAR;x CB 32 BRA;x CB 25 ECU;x LB 24 POR;x CM 26 POR;x CM 20 FRA;x CM 22 POR;x LW 21 FRA;x CF 29 FRA;x LW 25 GEO;b GK 25 FRA;b CB 24 UKR;b LB 30 FRA;b CM 24 FRA;b CM 30 ESP;b CF 26 ESP;b FW 20 FRA;r 4 Beraldo DF 23 BRA;r - Digne LB 33 FRA;r 42 Boly DF 15 ?;r 54 Lucea DF 19 ?;r 27 Fernández CM 18 ESP;r 22 Godts LW 21 BEL;r 47 Mbitcha FW 19 FRA",
+  int: "x GK 28 ESP;x CB 26 GER;x CB 31 SUI;x CB 27 ITA;x CM 23 FRA;x CM 29 ITA;x CM 32 TUR;x CM 23 BIH;x CM 29 ITA;x CF 29 FRA;x CF 29 ARG;b GK 32 ITA;b CB 27 BRA;b CB 30 FRA;b CM 32 POL;b CM 37 ARM;b CF 21 ITA;b RW 26 ENG;r 12 Di Gennaro GK 33 ITA;r 6 Stones CB 32 ENG;r 5 Stanković CM 21 SRB;r 21 Jones CM 25 ENG;r 11 Henrique FW 25 BRA;r 14 Bonny FW 23 FRA",
+  bar: "x GK 25 ESP;x RB 28 FRA;x CB 19 ESP;x CB 24 ESP;x LB 32 POR;x CM 30 ESP;x CM 24 ESP;x RW 19 ESP;x CM 23 ESP;x LW 25 ENG;x CF 30 BRA;b GK 31 CRO;b LB 18 ?;b DF 30 DEN;b CM 28 ESP;b CM 19 ESP;b CM 22 ESP;b RW 24 GER;r 13 Szczęsny GK 36 POL;r 3 Balde DF 23 ESP;r 24 García CB 25 ESP;r 4 Farinas CM 19 ?;r 21 de Jong CM 29 NED;r 9 Jesus CF 29 BRA;r 19 Bardghji FW 21 SWE",
+  mci: "x GK 27 ITA;x RB 22 UZB;x CB 29 POR;x CB 26 ENG;x LB 24 CRO;x DM 24 SCO;x AM 25 ARG;x RW 26 ENG;x AM 23 FRA;x LW 24 BEL;x CF 26 NOR;b GK 34 ARG;b DF 28 POR;b LB 21 ENG;b RB 22 ENG;b DM 19 FRA;b CM 26 GHA;b FW 26 SEN;r 13 Bettinelli GK 34 ENG;r 21 Aït-Nouri DF 25 ALG;r 22 Vitor Reis CB 20 BRA;r 8 Kovačić DM 32 CRO;r 16 Samba CM 17 ?;r 37 Allan FW 22 BRA;r 56 McAidoo FW 18 ENG",
+  liv: "x GK 34 BRA;x RB 27 URU;x CB 21 FRA;x CB 35 NED;x LB 23 HUN;x DM 28 ARG;x DM 26 HUN;x RW 24 FRA;x AM 23 GER;x LW 27 NED;x CF 27 SWE;b GK 26 GEO;b LB 30 GRE;b RB 26 NED;b DM 19 ENG;b DM 24 NED;b FW 18 ENG;b FW 23 ESP;r 28 Woodman GK 29 ENG;r - Davies GK 23 ENG;r - Jaroš GK 25 CZE;r 2 Gomez RB 29 ENG;r 12 Bradley DF 23 NIR;r 44 Chambers DF 22 ENG;r 3 Endo DM 33 JPN;r 53 McConnell CM 22 ENG;r 14 Chiesa FW 29 ITA;r 22 Ekitike FW 24 FRA;r 67 Koumas CF 21 ENG",
+  dor: "x GK 29 SUI;x CB 19 FRA;x CB 30 GER;x CB 27 GER;x CM 29 NOR;x CM 26 GER;x CM 28 NED;x CM 21 ENG;x CM 24 SWE;x CF 30 GUI;x CF 24 GER;b GK 35 GER;b CB 31 ALG;b DF 21 ITA;b AM 19 BEL;b CM 23 ENG;b CF 24 POR;b FW 19 ENG;r 30 Drewes GK 33 GER;r 31 Ostrzinski GK 23 GER;r 49 Reggiani DF 17 ?;r - Dos Santos DF 22 ?;r 20 Sabitzer CM 32 AUT;r 23 Can CM 32 GER;r 45 Konstantelias CM 23 GRE;r 40 Inacio FW 18 ITA;r 41 Albert FW 17 USA",
+  atl: "x GK 33 SVN;x RB 31 ESP;x CB 23 ESP;x CB 29 SVK;x LB 31 ESP;x CM 24 ARG;x CM 23 ESP;x CM 34 ESP;x CM 25 ESP;x CF 25 KOR;x CF 26 ARG;b GK 32 ARG;b CB 28 ARG;b CB 30 ESP;b CM 25 USA;b CM 27 DEN;b CF 29 NGA;b CF 26 CAN;r - de Luis GK 24 ESP;r 27 Dominguez DF 17 ESP;r 29 M. Llorente RB 18 ?;r 30 Martinez LB 22 ESP;r - Yaakobishvili DF 22 HUN;r 3 Vargas CM 21 USA;r 4 Mendoza CM 21 ESP;r 16 Ortiz CM 25 ESP;r 9 Sørloth FW 31 NOR",
+  che: "x GK 34 ARG;x RB 23 FRA;x CB 20 ENG;x CB 23 ENG;x LB 28 ESP;x CM 25 ECU;x DM 22 BEL;x RW 26 POR;x AM 24 ENG;x LW 24 ENG;x CF 25 BRA;b GK 21 BEL;b CB 26 FRA;b CB 26 FRA;b DF 20 NED;b CM 36 ENG;b AM 19 BRA;b CF 36 ENG;r 28 Sharman-Lowe GK 23 ENG;r 44 Słonina GK 22 USA;r 2 Palestra RB 21 ITA;r 24 James DF 27 ENG;r 4 Barco CM 22 ARG;r 23 Quenda CM 19 GNB;r 11 Bynoe-Gittens FW 22 ENG;r 22 Emegha CF 23 NED",
+  mun: "x GK 24 BEL;x RB 21 FRA;x CB 33 ENG;x CB 28 ARG;x LB 27 POR;x DM 29 BEL;x DM 21 ENG;x RW 27 CMR;x AM 32 POR;x LW 24 CIV;x CF 27 BRA;b GK 36 ENG;b LB 31 ENG;b RB 29 MAR;b CB 20 ENG;b DM 22 BRA;b AM 27 ENG;b FW 29 ENG;r 22 Heaton GK 40 ENG;r - Mee GK 24 NIR;r 4 de Ligt CB 27 NED;r 13 Dorgu DF 22 DEN;r 20 Baleba DM 22 CMR;r 25 Ugarte CM 25 URU;r 11 Zirkzee CF 25 NED;r 30 Šeško FW 23 SVN;r 31 Lacey FW 19 ENG",
+  fen: "x GK 33 BRA;x RB 33 POR;x CB 31 SVK;x CB 31 NED;x LB 24 ENG;x DM 35 FRA;x DM 27 FRA;x RW 26 TUR;x AM 25 ENG;x LW 28 TUR;x CF 32 KOS;b GK 37 TUR;b LB 26 GER;b CB 22 GHA;b AM 31 TUR;b DM 27 TUR;b CM 30 ESP;b CF 33 BEL;r 13 Çetin GK 29 TUR;r 14 Demir DF 22 TUR;r 18 Müldür RB 27 TUR;r 24 Oosterwolde DF 25 NED;r 67 Üregen DF 18 TUR;r 77 Mimović DF 22 SRB;r 8 Yandaş CM 32 TUR;r 28 Elmaz CM 23 TUR;r 45 Dorgeles FW 24 MLI",
+  mil: "x GK 31 FRA;x CB 24 BEL;x CB 26 ESP;x CB 25 SRB;x CM 22 POR;x CM 24 USA;x CM 41 CRO;x CM 31 FRA;x CM 20 ITA;x CF 25 POR;x CF 28 USA;b GK 21 ITA;b DF 28 ECU;b CB 20 FRA;b AM 20 ITA;b CM 24 SUI;b FW 23 JAM;b FW 27 NGA;r 1 P. Terracciano GK 36 ITA;r 23 Tomori CB 29 ENG;r 42 F. Terracciano DF 23 ITA;r 46 Gabbia DF 27 ITA;r 8 Loftus-Cheek AM 30 ENG;r 38 Bondo CM 23 FRA;r 56 Saelemaekers CM 27 BEL;r 25 Valletta FW 34 LUX;r 73 Camarda FW 18 ITA",
+  juv: "x GK 30 ITA;x CB 26 FRA;x CB 29 BRA;x CB 28 COL;x CM 29 TUR;x CM 28 USA;x CM 28 BRA;x CM 28 NED;x CM 26 ITA;x CF 28 FRA;x CF 21 TUR;b GK 37 BRA;b CB 28 ITA;b CM 24 SEN;b AM 28 ARG;b FW 19 BIH;b CF 24 GER;b FW 24 POR;r 1 Grabara GK 27 POL;r 23 Pinsoglio GK 36 ITA;r - Mangiapoco GK 22 ITA;r 6 Kelly CB 28 ENG;r 24 Rugani DF 32 ITA;r 32 Cabal LB 25 COL;r 66 Felipe DF 22 BRA;r 5 Locatelli CM 28 ITA;r 19 Thuram CM 25 FRA;r 73 Rouhi CM 22 SWE;r 11 Zhegrova FW 27 KOS;r 13 Boga FW 29 CIV;r 14 Milik FW 32 POL;r 18 Ekhator CF 20 ITA",
+  gal: "x GK 30 TUR;x RB 29 HUN;x CB 30 COL;x CB 32 TUR;x LB 27 SEN;x DM 30 URU;x DM 27 BRA;x RW 26 TUR;x AM 21 RUS;x LW 26 TUR;x CF 27 NGA;b GK 35 TUR;b LB 26 TUR;b RB 25 CIV;b DM 33 GAB;b CF 22 SWE;b FW 27 POR;b FW 30 GER;r 24 J. Yılmaz GK 22 TUR;r 23 Ayhan DF 32 TUR;r 88 Karataş DF 23 TUR;r 91 Ünyay DF 19 TUR;r 5 Aydin CM 22 TUR;r 18 Ugochukwu CM 22 FRA;r 20 Gündoğan CM 36 GER;r 74 Nhaga CM 19 GNB;r - Zaha FW 34 CIV",
+  bes: "x GK 30 GER;x RB 30 PAN;x CB 29 CIV;x CB 26 TUR;x LB 25 TUR;x DM 28 TUR;x CM 25 TUR;x RW 29 CZE;x CM 24 BEN;x LW 32 BEL;x CF 26 SRB;b GK 24 TUR;b CB 26 POR;b LB 22 FRA;b RB 20 GER;b CM 20 FRA;b CM 30 NGA;b CF 25 KOR;r 50 Akdağ DF 23 ROU;r 58 Y. Özcan DF 20 TUR;r 7 Rashica CM 30 KOS;r 8 K. Yılmaz CM 26 TUR;r 21 Miretti CM 23 ITA;r 17 Poku FW 22 NED;r 23 Hekimoğlu FW 19 TUR;r 90 Kılıçsoy FW 21 TUR;r - Keles FW 25 AUT",
+  tra: "x GK 30 CMR;x RB 24 POR;x CB 35 MNE;x CB 23 NGA;x LB 24 NED;x DM 33 BRA;x CM 30 TUR;x RW 34 EGY;x CM 25 ALB;x LW 22 BEL;x CF 32 NGA;b GK 20 TUR;b CB 26 TUR;b CM 31 TUR;b CM 26 FRA;b CM 25 MAR;b FW 29 TUR;b FW 24 TUR;r 25 Çevikkan GK 20 TUR;r 4 Akaydin CB 32 TUR;r 44 Batagov DF 24 UKR;r 5 Yokuşlu CM 32 TUR;r 17 Malinovskyi CM 33 UKR;r 26 Folcarelli CM 27 FRA;r 9 Djú CF 22 GNB;r 14 Nayir FW 33 TUR;r 61 Çanak FW 21 BEL;r 77 Mimaroğlu FW 32 TUR;r 99 Habeşoğlu FW 22 TUR",
+  ibf: "x GK 29 TUR;x RB 25 POL;x CB 23 TUR;x CB 28 ENG;x LB 18 GEO;x DM 30 CMR;x DM 24 POL;x RW 26 DEN;x AM 31 UZB;x LW 25 CRO;x CF 31 GER;b GK 21 TUR;b CB 31 SEN;b RB 34 TUR;b LB 29 CIV;b DM 26 TUR;b CF 24 TUR;b FW 23 UZB;r 1 Babacan GK 38 TUR;r 6 Bulut CB 32 TUR;r 15 Güreler DF 20 TUR;r 4 Ergün CM 34 TUR;r 10 Višća CM 36 BIH;r 19 Özcan CM 28 TUR;r 7 Sarı FW 28 TUR;r 17 Bozok CF 30 TUR",
+  sam: "x GK 31 TUR;x RB 23 SWE;x CB 22 ITA;x CB 22 POL;x LB 26 ISL;x DM 26 SCO;x CM 22 MLI;x RW 25 FRA;x AM 26 POR;x LW 32 TUR;x CF 28 GUI;b GK 27 NED;b DF ? ?;b CM ? ?;b CM 27 TUR;b FW ? ?;b FW 27 GER;b FW 25 NED;r - Üstün GK 18 TUR;r - Eraković CB 25 SRB;r 22 Çift CB 23 TUR;r 23 Albak DF 21 TUR;r 29 Tan DF 21 TUR;r 44 Yurtsever DF 19 ?;r 5 Yüksel CM 28 TUR;r 8 Onur CM 24 TUR;r 24 Akyüz CM 18 TUR;r 70 Kurtulus CM 17 ?;r - Assoumou FW 24 MLI;r - Øhlenschlæger FW 22 DEN;r 30 Jarju FW 19 GAM",
+  goz: "x GK 24 TUR;x CB 26 CMR;x CB 23 TUR;x CB 30 GAM;x CM 24 MKD;x CM 28 BRA;x CM 24 TAN;x AM 26 SUI;x CM 22 GHA;x CF 24 BRA;x CF 25 BRA;b GK 27 GEO;b CB 19 TUR;b CB 33 BRA;b CM 22 ENG;b CM 25 ENG;b CF 27 BRA;b CF 23 IRL;r 16 Bayrak DF 28 TUR;r 23 Bayır DF 26 TUR;r 10 Bekiroğlu CM 31 GER;r 14 Böke FW 27 TUR;r 17 Bayrakdar FW 25 TUR",
+  kas: "x GK 34 GRE;x RB 32 BRA;x CB 24 ROU;x CB 22 TUN;x LB 22 TUR;x DM 33 GER;x DM 21 FRA;x RW 24 ENG;x AM 32 BIH;x LW 25 TUR;x CF 26 POL;b GK 28 TUR;b LB 22 DEN;b CB 26 FRA;b DM 24 ISL;b AM 22 SWE;b CM 23 MLI;b FW 27 TUR;r 18 Bayram DF 35 TUR;r 21 Frimpong DF 27 NED;r 22 Çörekçi DF 34 TUR;r 24 Arici DF 18 ?;r 30 Dagbasi DF 21 ?;r 8 Müjde CM 23 TUR;r 66 Boz CM 20 ?;r 12 Ouanes FW 32 TUN;r 34 Diabaté FW 31 MLI;r 35 Deniz FW 19 ?",
+  koc: "x GK 22 TUR;x RB 30 SUR;x CB 22 TUR;x CB 28 CRO;x LB 28 HON;x CM 21 ESP;x CM 28 TUR;x CM 24 TUR;x RW 20 POR;x CF 29 FRA;x LW 28 GER;b GK 32 TUR;b CB 23 FRA;b LB 34 MLI;b CM 27 ANG;b CM 33 TUR;b FW 29 ENG;b FW 23 TUR;r 1 Jovanović GK 34 SRB;r 3 Cinan DF 28 TUR;r 41 Öztonga DF 26 TUR;r 8 Gulliksen CM 23 NOR;r 27 Bilim CM 20 TUR;r 9 Petković FW 32 CRO;r 29 Demir FW 18 ?;r 89 Yildiz FW 21 ?",
+  kon: "x GK 30 TUR;x RB 30 CGO;x CB 27 TUR;x CB 27 TUR;x LB 33 COD;x DM 26 TUR;x DM 33 SRB;x RW 33 TUR;x AM 29 POR;x LW 31 FRA;x CF 27 COD;b GK 21 TUR;b CB 29 TUR;b CB 29 NGA;b RB 33 TUR;b DM 22 HUN;b CF 24 TUR;b FW 26 GAM;r 3 Boşluk DF 23 TUR;r 16 Yanik DF 16 ?;r 41 Da Mata DF 20 BRA;r 10 Bardhi CM 31 MKD;r 45 Bars CM 21 TUR;r - Ndao CM 30 SEN;r 42 Mohamed FW 29 EGY",
+  riz: "x GK 26 FRA;x RB 26 TUR;x CB 27 FRA;x CB 26 HUN;x LB 22 FRA;x DM 31 TUR;x CM 30 ALB;x RW 22 SCO;x CM 29 NGA;x LW 26 TUR;x CF 32 GAM;b GK 26 TUR;b CB 21 FRA;b DF 27 TUR;b CM 24 TUR;b CM 23 MLI;b CF 26 ITA;b FW 19 ROU;r 97 Doğan GK 22 TUR;r 2 Aliqulov DF 27 UZB;r 19 Erdem DF 22 TUR;r 37 Şahin DF 26 TUR;r - Yaşar DF 24 TUR;r 8 Varešanović CM 25 BIH;r 47 Yilmaz CM 22 ?;r 70 Bozdoğan CM 25 GER;r 94 Ayan CM 18 TUR;r 7 Mihăilă FW 26 ROU",
+  gen: "x GK 28 TUR;x RB 28 POR;x CB 24 TUR;x CB 32 GRE;x LB 28 BRA;x DM 19 GUI;x CM 28 TUR;x RW 24 ITA;x CM 31 MLI;x LW 25 POR;x CF 27 POR;b GK 31 TUR;b CB 21 TUR;b RB 27 TUR;b LB 28 TUR;b DM 26 SEN;b CM 21 POR;b CF 27 MLI;r 33 Aydın GK 26 TUR;r 3 Aydar LB 18 TUR;r 11 Rodrigues DF 32 POR;r 53 Cavusoglu DF 23 ?;r 5 Etebo CM 31 NGA;r 48 Uçan CM 32 TUR;r 52 Erdem CM 23 TUR;r 17 Erk FW 18 TUR;r 45 Martor FW 19 ?;r 99 Ozcan FW 16 ?;r - Onyekuru FW 29 NGA",
+  ala: "x GK 39 BRA;x CB 29 TUR;x CB 33 KOS;x CB 25 POR;x CM 32 KOS;x CM 29 CGO;x CM 21 TUR;x CM 25 TUR;x CM 21 BRA;x CF 34 KOR;x CF 20 TUR;b GK 21 TUR;b CB 23 TUR;b CM 23 ANG;b CM 28 ROU;b CM 28 ESP;b CM 25 TUR;b CF 25 ESP;r 8 Keskin CM 25 TUR;r 14 Demir CM 22 TUR;r 26 Çelik CM 22 TUR;r 32 Kigbafory CM 19 ?;r 9 Ali FW 22 TUN;r 12 Elia FW 29 COD",
+  gfk: "x GK 24 POL;x RB 31 ESP;x CB 32 SUR;x CB 28 TUR;x LB 29 ROU;x CM 22 NGA;x CM 24 CIV;x RW 27 CIV;x CM 36 ROU;x LW 23 POL;x CF 27 TUR;b GK 27 TUR;b LB 24 GER;b CB 21 TUR;b CB 23 CIV;b CM 29 CUW;b DM 27 TUR;b CF 26 JAM;r 30 Sangaré CB 32 TUR;r 77 Destici DF 26 TUR;r 11 Cihan CM 26 TUR;r 16 Ablak CM 23 TUR;r 17 Gassama CM 21 GAM;r 22 Hansen CM 24 NED;r 79 Sirma CM 17 ?;r - Ndiaye CM 36 SEN;r 19 Dursun FW 35 TUR;r 27 Kulašin FW 23 BIH;r 97 Bavuk FW 26 TUR;r - Gumus FW 22 ?",
+  eyp: "x GK 22 TUR;x RB 25 TUR;x CB 29 SCO;x CB 24 TUR;x LB 22 POR;x CM 25 FRA;x DM 27 CGO;x RW 29 POL;x AM 28 FRA;x LW ? ?;x CF 23 TUR;b GK 28 ROU;b CB 34 MAR;b LB 25 ITA;b DM 32 AZE;b CM 28 TUR;b FW 26 FRA;r 23 Keseci GK 22 ?;r 54 Yerlikaya GK 18 TUR;r 3 Popov DF 20 BUL;r 14 Ndoye DF 18 SEN;r 27 Y. Demir DF 22 ?;r 42 Berhan DF 20 TUR;r 43 Bedir DF 19 ?;r 53 Karakas DF 22 ?;r 10 Sabiri CM 30 MAR;r 18 Akman RW 22 TUR;r 56 Aydogdu CM 18 TUR;r 69 Ay CM 18 TUR;r - Omer CM 20 TUR;r 44 Ceyhan FW 19 TUR;r 84 Sadia CF 19 CIV;r - Rotariu FW 31 ROU",
+  amd: "x GK 27 FRA;x RB 28 TUR;x CB 30 SCO;x CB 27 KOS;x LB 31 TUR;x DM 29 MAD;x DM 31 TUR;x RW 25 SUI;x AM 34 ISR;x LW 28 KOS;x CF 24 NGA;b GK 26 TUR;b AM 26 NGA;b AM 23 COM;b AM 26 TUR;b CM 25 AUT;b CM 28 GER;b CF 35 SEN;r 3 Kaldırım DF 37 TUR;r 47 Demirtaş DF 32 TUR;r - Acer DF 30 TUR;r - Cissé CM 20 FRA;r - Traoré CM 31 MLI;r - Demir FW 23 GER;r - Yıldırım FW 21 TUR",
+  cor: "x GK 30 BRA;x CB 26 CRO;x CB 30 TUR;x CB ? ?;x CM 26 GRE;x DM 30 ALB;x CM 25 CIV;x CM 32 TUR;x CM 21 ROU;x CF 28 VEN;x CF 29 TUR;b GK 31 TUR;b CB 23 TUR;b DF 28 TUR;b CM 36 ANG;b CM 28 TUR;b CM 26 NOR;b CM 21 AUT;r - Sertel DF 26 TUR;r 8 Akkaynak CM 27 GER;r 66 Ildız CM 30 TUR;r - Abdulkareem CM 27 IRQ;r 7 Gürlük FW 23 TUR;r - Thiam FW 34 SEN;r - Bulut FW 27 TUR",
+  erz: "x GK 37 TUR;x CB 28 BIH;x CB 24 KOS;x CB 39 TUR;x CM 38 TUR;x CM 25 BEL;x CM 29 GHA;x CM 25 TUR;x CM 30 GEO;x CF 35 TUR;x CF 32 POR;b GK 26 CRO;b CB 23 TUR;b DF 27 TUR;b DF ? ?;b DF 24 IRL;b CM 26 TUR;b FW 31 NED;r - Anapa GK 28 TUR;r - Rencber DF 18 TUR;r 30 Acar CM 21 TUR;r 77 Agyekum CM 23 GHA;r - Sarikaya CM 28 TUR",
+  tot: "x GK 23 CZE;x RB 27 ESP;x CB 26 NED;x CB 25 NED;x LB 32 SCO;x DM 26 ITA;x DM 22 POR;x RW 26 GHA;x AM 27 EGY;x LW 21 FRA;x CF 29 ENG;b GK 37 SVK;b CB 29 ARG;b LB 24 ITA;b AM 30 ENG;b CM 26 SWE;b CM 23 NED;r 40 Austin GK 27 ENG;r 4 Adarabioyo CB 29 ENG;r 33 Davies DF 33 WAL;r 8 Gallagher CM 26 ENG;r - Gray CM 20 ENG;r - Bergvall CM 20 SWE;r 30 Bentancur DM 29 URU;r 9 Richarlison CF 29 BRA;r - Sávio FW 22 BRA;r 27 Mudryk FW 25 UKR;r 28 Odobert FW 22 FRA;r 68 Barnett FW 18 ENG",
+  avl: "x GK 24 JPN;x RB 29 POL;x CB 32 SWE;x CB 29 ESP;x LB 24 NED;x DM 27 FRA;x DM 25 BRA;x RW 32 SCO;x AM 21 SUI;x LW 29 ARG;x CF 25 SEN;b GK 35 NED;b LB 24 ITA;b RB 29 ENG;b CM 25 BEL;b DM 33 ENG;b CM ? ?;r 42 Wright GK 22 ENG;r 4 Harwood-Bellis RB 24 ENG;r 5 Mings CB 33 ENG;r 26 Bogarde DF 22 NED;r 27 Goretzka DM 31 GER;r 47 Edward AM 20 BRA;r - Garnacho FW 22 ARG;r 18 Abraham FW 29 ENG;r 19 Mbaye FW 18 FRA;r 39 Madjo FW 17 ENG;r 53 Hemmings FW 19 ENG",
+  new: "x GK 24 CZE;x CB 25 GER;x CB 26 NED;x CB 34 ENG;x CM 24 BIH;x CM 20 ENG;x DM 24 ESP;x AM 27 ENG;x CM 22 ENG;x CF 31 ENG;x CF 29 ENG;b GK 34 ENG;b DF 24 ENG;b CB 35 SUI;b CM 30 BRA;b FW 30 COD;b FW 24 SWE;r 24 Jaouen GK 20 FRA;r 29 Gillespie GK 34 ENG;r - Steur DM 18 NED;r - Touré CM 20 CIV;r 41 Ramsey DM 25 ENG;r 10 Osula CF 23 DEN;r 20 Pardo CF 21 BEL",
+  ath: "x GK 29 ESP;x RB 23 ESP;x CB 26 ESP;x CB 32 ESP;x LB 36 ESP;x DM 33 ESP;x DM 23 ESP;x RW 31 ESP;x AM 24 ESP;x LW 24 ESP;x CF 32 GHA;b GK 23 ESP;b CB 27 ESP;b CB 31 ESP;b AM 26 ESP;b CM 23 ESP;b DM 25 ESP;b FW 30 ESP;r - Santos GK 22 ESP;r - Areso RB 27 ESP;r - Rego DF 23 ESP;r 31 Louis-Jean LB 22 FRA;r - Eguíluz DF 24 ESP;r - Monreal DF 21 ESP;r - Sannadi CF 25 ESP;r - Serrano FW 23 ESP;r 25 Djaló FW 27 ESP;r 28 Canales FW 21 ESP",
+  vil: "x GK 36 HUN;x RB 22 USA;x CB 24 URU;x CB 23 POR;x LB 27 ESP;x CM 27 CAN;x CM 27 SEN;x CM 30 ESP;x CM 23 ESP;x CF 26 GEO;x CF 33 ESP;b GK 25 BRA;b DF 25 ESP;b CB 28 ARG;b CB 25 CPV;b CF 34 ESP;b RW 31 CIV;b RW 22 MAR;r - Gómez GK 24 ESP;r 6 Navarro CB 21 ESP;r 5 Diatta CM 21 SEN;r - Macia CM 17 ?;r - Saliba CM 22 CAN;r 30 Thiam CM 19 ?;r - Oluwaseyi CF 26 NGA;r 27 El Jmili FW 21 ?",
+  bet: "x GK 29 ESP;x RB 31 ESP;x CB 35 ESP;x CB 25 BRA;x LB 27 ESP;x DM 30 ESP;x DM 30 ESP;x RW 26 BRA;x AM 34 ESP;x LW 25 MAR;x CF 27 COL;b GK 28 ESP;b CB 33 ESP;b CM 30 ARG;b CM 30 ESP;b CM 29 ESP;b AM 26 ESP;b CF 24 IRL;r 31 González GK 19 ESP;r 40 de Pablo GK 23 ?;r - Ortiz RB 22 ESP;r - Gómez CB 23 ARG;r 23 Firpo LB 30 ESP;r 6 Bernal DM 23 URU;r - Deossa DM 26 COL;r 25 Ceballos DM 30 ESP;r - Losada FW 25 ESP;r 27 Morante FW 18 ?;r 39 Alonso FW 21 ?",
+  nap: "x GK 29 SRB;x CB 33 ITA;x CB 32 KOS;x CB 24 ESP;x CM 33 ITA;x CM 31 CMR;x CM 25 SCO;x CM 30 SCO;x CM 27 NED;x CF 35 BEL;x CF 23 DEN;b GK 29 ITA;b DF 27 ITA;b LB 33 ITA;b CB 28 NED;b LB 29 URU;b CM 32 SVK;b FW 29 BRA;r - Contini GK 30 ITA;r 2 Favasuli DF 22 ITA;r 5 Badiashile CB 25 FRA;r 35 Marianucci DF 22 ITA;r 26 Vergara CM 23 ITA;r - Lucca CF 26 ITA;r - Giovane FW 23 BRA;r 27 Santos FW 24 BRA;r - Ambrosino FW 23 ITA",
+  rom: "x GK 27 SRB;x CB 30 ITA;x CB 27 CIV;x CB 31 ESP;x CM 28 ARG;x CM 25 FRA;x CM 31 ITA;x AM 23 ARG;x CM 23 BRA;x CF 33 ARG;x CF 27 NED;b GK 31 ITA;b CB 23 GRE;b CM 30 ITA;b CM 19 POR;b CM 23 NED;b CF 22 ARG;r 32 Vasquez GK 28 COL;r 26 Balerdi CB 27 ARG;r 87 Ghilardi DF 23 ITA;r 8 Baldanzi CM 23 ITA;r - de Roon CM 35 NED;r 61 Pisilli CM 22 ITA;r 77 Lulli RW 18 ?",
+  ata: "x GK 26 ITA;x CB 24 DEN;x CB 23 ITA;x CB 33 BIH;x CM 34 ITA;x DM 31 CRO;x DM 27 BRA;x AM 27 MKD;x AM 24 POL;x CF 25 BEL;x CF 26 MNE;b GK 34 ITA;b RB 26 ITA;b LB 23 ITA;b DM 26 ITA;b AM 23 ENG;b DM 30 CIV;b CF 27 ITA;r - Rossi GK 35 ITA;r 22 Pompei GK 19 ?;r 2 Idele DF 19 ITA;r 3 Kossounou DF 25 CIV;r 4 Hien DF 27 SWE;r 40 Obrić CB 20 SVN;r 10 Samardžić CM 24 SRB;r 7 Sulemana FW 24 GHA;r 18 Raspadori FW 26 ITA",
+  lev: "x GK 33 NED;x RB 23 ENG;x CB 27 BFA;x CB 27 ARG;x LB 25 ESP;x DM 29 ESP;x DM 24 ARG;x RW 21 GER;x AM 24 USA;x LW 21 POR;x CF 30 CZE;b GK 35 GER;b DF 32 GER;b CB 26 FRA;b CM ? ?;b CM 27 ENG;b CM 29 FRA;b CF 20 CMR;r 36 Lomb GK 33 GER;r - Oermann DF 23 GER;r - Vázquez RB 35 ESP;r - Doué DF 24 CIV;r 7 Hofmann AM 34 GER;r - Diaby AM 27 FRA;r 42 Culbreath CM 19 GER;r 22 Boniface FW 26 NGA",
+  rbl: "x GK 24 BEL;x RB 28 GER;x CB 34 HUN;x CB 24 FRA;x LB 28 GER;x CM 25 MAR;x CM 21 NED;x RW ? ?;x AM 29 FRA;x LW 21 NOR;x CF 24 BRA;b GK 36 NOR;b RB 29 GER;b CM 27 AUT;b DM 25 AUT;b CM 24 GER;b CM 20 GER;b CM ? ?;r 25 Zingerle GK 32 GER;r 2 Koné DF 21 FRA;r 3 Estève CB 24 FRA;r - Klostermann DF 30 GER;r 35 Finkgräfe DF 22 GER;r 30 Maksimović AM 19 SRB;r 9 Guiu FW 20 ESP;r 11 Bakayoko FW 23 BEL;r 27 Gomis CF 20 FRA",
+  oma: "x GK 28 NED;x RB 26 USA;x CB 23 ENG;x CB 30 MAR;x LB 32 ITA;x DM 31 DEN;x DM 23 NGA;x RW 27 ALG;x AM 29 MAR;x LW 26 BRA;x CF 26 FRA;b GK 22 BEL;b DF 25 CIV;b CM ? ?;b DM 33 CTA;b AM 26 ENG;b CF 30 FRA;r - Vermot GK 29 FRA;r 3 Mbondo DF 20 FRA;r - Bezahaf RB 20 ALG;r 25 Garcia LB 30 SUI;r - Cornelius DF 29 CAN;r - Abdallah FW 20 FRA;r 29 Moumbagna FW 26 CMR",
+  mon: "x GK 37 FIN;x CB 27 NED;x CB 32 ENG;x CB 22 SEN;x CM 25 BRA;x CM 22 SEN;x CM 30 SUI;x AM 30 RUS;x CM 23 POR;x CF 23 FRA;x CF 20 GER;b GK 28 SUI;b DF 27 GHA;b AM 31 JPN;b CM 24 ESP;b CF 25 USA;b FW 23 DEN;r - Elebi DF 21 FRA;r - Diop CM 22 FRA;r 7 Detourbet CM 19 FRA;r - Belmokhtar CM 17 ?;r - Idumbo-Muzambo AM 21 BEL;r 19 Touré CM 18 ?;r - Coulibaly AM 22 FRA;r 46 Soubeir CM 19 ?",
+  ben: "x GK 24 POR;x RB 29 DEN;x CB 24 POR;x CB 31 FRA;x LB 23 SWE;x DM 31 POR;x DM 24 UKR;x RW 20 ARG;x AM 33 POR;x LW 22 NOR;x CF 28 GRE;b GK 25 UKR;b DM 31 NOR;b CM ? ?;b DM 26 LUX;b CM 24 POL;b FW 29 BEL;b CF 23 COL;r 3 Circati CB 23 AUS;r 34 El Karouani LB 26 MAR;r 58 Banjaqui RB 18 POR;r 62 Neto DF 18 POR;r 5 Barrenechea DM 25 ARG;r - Manu DM 25 POR;r 30 Echeverri AM 20 ARG;r 73 Figueiredo CM 18 POR;r 88 Chemong CM 24 THA",
+  pto: "x GK 27 POR;x RB 23 POR;x CB 30 POL;x CB 26 POL;x LB 29 NGA;x CM 29 NED;x CM 20 DEN;x CM 24 ESP;x RW 29 BRA;x CF 31 POR;x RW 20 BRA;b GK 35 POR;b LB 27 POR;b LB 20 POR;b CM 25 ARG;b CM 30 KOR;b CF 22 ESP;b LW 25 ESP;r 24 Andorinha GK 30 POR;r 6 Smalling DF 37 ENG;r - Pérez DF 26 ARG;r - Prpić DF 22 CRO;r 33 Souza DF 20 BRA;r 42 Fofana CM 31 CIV;r 56 Kauê CM 22 BRA;r 97 Veron CM 24 BRA;r 29 Giménez FW 25 MEX;r 37 Mec FW 18 BRA;r 77 Pietuszewski LW 18 POL",
+  spo: "x GK 32 POR;x RB 22 ESP;x CB 24 POR;x CB 25 POR;x LB 26 URU;x CM 25 ESP;x CM 22 DEN;x RW 25 MOZ;x CM 23 ITA;x LW 19 POR;x CF 29 COL;b GK ? ?;b CB 23 BEL;b AM 27 URU;b CM ? ?;b CM ? ?;b CM 31 POR;b FW 26 GRE;r 30 Kaique GK 23 BRA;r 41 Callai GK 22 BRA;r - Vagiannidis DF 25 GRE;r 50 Dias DF 21 POR;r 55 Ba CB 21 SEN;r 70 Blopa DF 19 POR;r - Zekri DF 18 MAR;r 8 Simões CM 19 POR;r 21 Lima CM 23 BRA;r 40 Tanlongo CM 23 ARG;r 73 Felicíssimo CM 19 POR;r 96 Justo CM 22 POR;r 9 Nel FW 21 POR;r 19 Irankunda FW 20 AUS;r 28 Derry FW 19 ENG;r 31 Guilherme FW 20 BRA",
+  aja: "x GK 34 GER;x RB 26 BRA;x CB 19 NED;x CB 23 NED;x LB 27 NED;x CM 18 BEL;x CM 33 NED;x CM 30 GER;x RW 35 NED;x CF 26 NGA;x LW 22 ISR;b GK 28 NED;b DF 29 BRA;b DF 36 NED;b CM ? ?;b FW 23 BRA;b FW 29 DEN;b FW ? ?;r 51 Setford GK 22 ENG;r 3 Gaaei RB 24 DEN;r 6 Kehrer CB 30 GER;r 21 Torrents LB 19 ESP;r 36 Janse CB 20 NED;r 4 Amrabat CM 30 MAR;r 28 Bissouma CM 30 MLI;r 43 Bounida CM 20 BEL;r 7 Adingra FW 24 CIV;r 11 Tsygankov RW 29 UKR;r - Edvardsen FW 27 NOR",
+  psv: "x GK 26 CZE;x RB 26 USA;x CB 27 NED;x CB 26 NED;x LB 34 SRB;x DM 23 JPN;x CM 27 BRA;x AM 26 NED;x RW 22 NED;x CF 29 NED;x LW 37 CRO;b GK 31 NED;b DF 29 NED;b DF ? ?;b DF 23 NED;b CM 21 AUT;b CF 23 USA;b FW 33 FRA;r 3 Gasiorowski CB 21 ESP;r 25 Sildillia DF 24 FRA;r 39 Nagalo DF 24 BFA;r 29 Lammers CM 29 NED;r 31 Fernandez CM 21 BEL;r 11 Bouhamdi FW 17 ?;r - Bajraktarevic FW 21 USA;r 23 Hansen FW 17 DEN;r 27 Man FW 28 ROU;r 35 Santos FW 21 NED",
+  cel: "x GK 25 FIN;x RB 20 SCO;x CB 28 USA;x CB 28 IRL;x LB 29 SCO;x DM 33 SCO;x AM 25 SWE;x RW 24 KOR;x AM 22 GER;x LW 24 COL;x CF 26 DEN;b GK 28 SCO;b DF 28 CAN;b CB 28 USA;b CM ? ?;b DM 33 ENG;b FW 27 POR;b FW 24 FRA;r 26 Johnstone GK 33 ENG;r 3 Lotomba DF 28 SUI;r 47 Murray CB 23 SCO;r 56 Ralston DF 28 SCO;r - McCowan AM 29 SCO;r - Tounekti AM 24 TUN;r - Sørensen AM 24 DEN;r - Osmand AM 21 WAL;r 35 van den Berg DM 19 NED;r 49 Forrest CM 35 SCO",
+  hil: "x GK 35 MAR;x RB 24 KSA;x CB 35 SEN;x CB 27 KSA;x LB 29 FRA;x CM 29 POR;x CM 32 KSA;x RW 25 NED;x CM 31 SRB;x LW 25 BRA;x CF 30 ENG;b GK 35 KSA;b CB 30 KSA;b CM 35 KSA;b CM 32 KSA;b FW ? ?;b CF 19 FRA;r - Al Rubaie GK 28 ?;r - M. Al Yami GK 29 KSA;r 4 Akçiçek CB 20 TUR;r 24 Al Harbi LB 26 KSA;r 55 Al Dawood DF 17 ?;r 88 Al Tuhayfan DF 27 KSA;r 6 N. Al Dawsari CM 28 KSA;r 18 Al Hawsawi CM 25 KSA;r 77 Al Habashi CM 28 KSA;r 93 Al Anazi CM 23 KSA;r 96 Al Zaid CM 22 KSA;r - H. Al Yami CM 27 KSA;r 70 Bouabré FW 20 FRA;r 72 Dahal FW 17 ?",
+  nas: "x GK 27 BRA;x RB 27 KSA;x CB 26 FRA;x CB 29 KSA;x LB 35 ESP;x CM 30 KSA;x CM 26 POR;x RW 22 BRA;x CM 27 POR;x LW 34 SEN;x CF 41 POR;b GK 26 KSA;b DF 32 KSA;b DF 25 KSA;b DF 30 KSA;b CM 30 FRA;b CM ? ?;b FW 27 KSA;r 6 Al Nasser DF 25 KSA;r 50 Qasheesh DF 25 KSA;r 70 Aman LB 21 KSA;r 83 Al Najdi LB 23 KSA;r - O. Al Sharari DF 23 KSA;r 8 Abdulkareem CM 22 IRQ;r - Al Naji CM 29 KSA;r - Maran FW 25 KSA;r 29 Ghareeb FW 29 KSA",
+  mia: "x GK 29 CAN;x CB 24 JAM;x CB 26 BRA;x CB 25 ARG;x CM 23 VEN;x CM 32 ARG;x CM 34 BRA;x CM 25 ITA;x CM 28 ARG;x CF 39 ARG;x CF 39 URU;b GK 30 USA;b LB 30 ESP;b RB 27 ARG;b DF ? ?;b CB 29 URU;b CM 27 ARG;b CM 24 ARG;r 34 Rocco Ríos GK 24 ARG;r - Caicedo CM 18 ?;r - Morales CM 19 USA;r 80 Galarza CM 24 PAR;r 11 Riquelme FW 20 BRA;r 24 Silvetti FW 20 ARG;r 54 Delinois FW 22 HAI;r 56 Pinter FW 19 USA;r - Fillipi FW 20 BRA"
+};
+var NAT = { ALB: "Albania", ALG: "Algeria", ANG: "Angola", ARG: "Argentina", ARM: "Armenia", AUS: "Australia", AUT: "Austria", AZE: "Azerbaijan", BEL: "Belgium", BEN: "Benin", BFA: "Burkina Faso", BIH: "Bosnia and Herzegovina", BRA: "Brazil", BUL: "Bulgaria", CAN: "Canada", CGO: "Congo", CIV: "Côte d'Ivoire", CMR: "Cameroon", COD: "DR Congo", COL: "Colombia", COM: "Comoros", CPV: "Cape Verde", CRO: "Croatia", CTA: "Central African Republic", CUW: "Curaçao", CZE: "Czechia", DEN: "Denmark", ECU: "Ecuador", EGY: "Egypt", ENG: "England", ESP: "Spain", FIN: "Finland", FRA: "France", GAB: "Gabon", GAM: "Gambia", GEO: "Georgia", GER: "Germany", GHA: "Ghana", GNB: "Guinea-Bissau", GRE: "Greece", GUI: "Guinea", HAI: "Haiti", HON: "Honduras", HUN: "Hungary", IRL: "Ireland", IRQ: "Iraq", ISL: "Iceland", ISR: "Israel", ITA: "Italy", JAM: "Jamaica", JPN: "Japan", KOR: "South Korea", KOS: "Kosovo", KSA: "Saudi Arabia", LUX: "Luxembourg", MAD: "Madagascar", MAR: "Morocco", MEX: "Mexico", MKD: "North Macedonia", MLI: "Mali", MNE: "Montenegro", MOZ: "Mozambique", NED: "Netherlands", NGA: "Nigeria", NIR: "Northern Ireland", NOR: "Norway", PAN: "Panama", PAR: "Paraguay", POL: "Poland", POR: "Portugal", ROU: "Romania", RUS: "Russia", SCO: "Scotland", SEN: "Senegal", SRB: "Serbia", SUI: "Switzerland", SUR: "Suriname", SVK: "Slovakia", SVN: "Slovenia", SWE: "Sweden", TAN: "Tanzania", THA: "Thailand", TUN: "Tunisia", TUR: "Turkey", UKR: "Ukraine", URU: "Uruguay", USA: "United States", UZB: "Uzbekistan", VEN: "Venezuela", WAL: "Wales" };
+/* people:end */
+
+var LINE = { GK: 'GK', LB: 'DEF', RB: 'DEF', CB: 'DEF', DF: 'DEF', DM: 'MID', CM: 'MID', AM: 'MID', LW: 'FWD', RW: 'FWD', FW: 'FWD', CF: 'FWD' };
+var GUESS_AGE = 26, cache = {};
+
+/* One club's people: { xi: [{ pos, age, nat }], bench: [the same], rest: [{ num, name, pos, age, nat }] }. A guessed age carries est. */
+function of(id) {
+  if (cache[id] !== undefined) return cache[id];
+  var text = DATA.hasOwnProperty(id) ? DATA[id] : null, out = null;
+  if (text) {
+    out = { xi: [], bench: [], rest: [] };
+    text.split(';').forEach(function (row) {
+      var w = row.split(' '), kind = w.shift(), nat = w.pop(), age = w.pop(), pos = w.pop(), p = {};
+      if (kind === 'r') { p.num = w[0] === '-' ? 0 : +w[0]; p.name = w.slice(1).join(' '); }
+      p.pos = pos; p.age = age === '?' ? GUESS_AGE : +age; p.nat = nat === '?' ? '' : nat;
+      if (age === '?') p.est = true;
+      (kind === 'x' ? out.xi : kind === 'b' ? out.bench : out.rest).push(p);
+    });
+  }
+  return (cache[id] = out);
+}
+function country(code) { return NAT.hasOwnProperty(code) ? NAT[code] : ''; }
+
+var api = { of: of, country: country, LINE: LINE, NAT: NAT, asOf: 'December 2026' };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+root.People = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -3852,7 +4003,7 @@ function overall(club, list) { var by = index(list), s = 0, n = 0; (club.xi || [
 
 /* A club to start with: a thousand coins and sixteen modest cards (two keepers, five defenders, five midfielders, four forwards). */
 function newClub(list, rng) {
-  var club = { name: 'My Squad', short: 'MYS', coins: 1000, owned: [], xi: [], formation: START, shirt: 6, trim: 9, pattern: 'plain', crest: '', packs: 0 }, need = { GK: 2, DEF: 5, MID: 5, FWD: 4 };
+  var club = { v: 2, name: 'My Squad', short: 'MYS', coins: 1000, owned: [], xi: [], formation: START, shirt: 6, trim: 9, pattern: 'plain', crest: '', packs: 0 }, need = { GK: 2, DEF: 5, MID: 5, FWD: 4 };
   LINES.forEach(function (role) {
     var lo = 63, hi = 71, from; do { from = list.filter(function (c) { return c.role === role && c.ovr >= lo && c.ovr <= hi; }); lo--; hi++; } while (from.length < need[role] + 2 && lo > 59);
     for (var n = 0; n < need[role] && from.length; n++) club.owned.push(from.splice(Math.floor(rng() * from.length), 1)[0].id);
@@ -3927,17 +4078,28 @@ function cleanShort(v, name, tr) {
   var up = function (x) { x = String(x || ''); return (tr ? x.toLocaleUpperCase('tr') : x.toUpperCase()).replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '').slice(0, 3); }, s = up(v);
   if (s.length < 2) s = up(name); return s.length < 2 ? 'MYS' : s;
 }
+/* December 2026: seven benches changed when the squad lists were read (two men were listed twice, five had left their clubs). A card
+   saved before that names a place on a bench, so this says where each of those men is now; null: he is no longer a card, and his
+   owner is paid for him. A club carries v: 2 once it has been through this. */
+var GONE_PAY = 150, MOVED = { 'atl:b3': 'atl:9', 'atl:b4': 'atl:b3', 'atl:b5': 'atl:b4', 'atl:b6': 'atl:b5', 'mil:b4': 'mil:10', 'mil:b5': 'mil:b4', 'mil:b6': 'mil:b5', 'tot:b6': 'juv:b2', 'avl:b0': 'che:0',
+  'new:b4': 'juv:b5', 'new:b5': 'new:b4', 'new:b6': 'new:b5', 'oma:b1': null, 'oma:b2': 'oma:b1', 'oma:b3': 'oma:b2', 'oma:b4': 'oma:b3', 'oma:b5': 'oma:b4', 'oma:b6': 'oma:b5',
+  'mon:b1': null, 'mon:b2': 'mon:b1', 'mon:b3': 'mon:b2', 'mon:b4': 'mon:b3', 'mon:b5': 'mon:b4', 'mon:b6': 'mon:b5' };
 /* A saved club made safe to use. Cards that no longer exist are dropped, the eleven is mended, numbers are put back in range.
    Nothing at all is no club. Too few cards to field a side is no club either, unless rng is given: then the club is topped up with
    a draw of starter cards and keeps its coins, its name and the cards that are still good. */
 function tidy(o, list, rng) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.owned)) return null;
-  var by = index(list), seen = {}, club = { owned: [] };
-  o.owned.forEach(function (id) { if (typeof id === 'string' && by[id] && !seen[id]) { seen[id] = 1; club.owned.push(id); } });
+  var by = index(list), seen = {}, club = { owned: [] }, old = !(o.v >= 2), paid = 0, now = function (id) { return old && typeof id === 'string' && MOVED.hasOwnProperty(id) ? MOVED[id] : id; };
+  o.owned.forEach(function (id) {
+    var to = now(id);
+    if (to !== id && (to === null || seen[to])) { paid += GONE_PAY; return; }      // he is no longer a card, or I now hold him twice
+    if (typeof to === 'string' && by[to] && !seen[to]) { seen[to] = 1; club.owned.push(to); }
+  });
   club.name = cleanName(o.name) || 'My Squad'; club.short = cleanShort(o.short, club.name); club.coins = whole(o.coins, 0, 99999999, 0); club.packs = whole(o.packs, 0, 9999999, 0);
   club.formation = forms()[o.formation] ? o.formation : START; club.shirt = whole(o.shirt, 0, COLORS.length - 1, 6); club.trim = whole(o.trim, 0, COLORS.length - 1, 9); club.pattern = PATTERNS.indexOf(o.pattern) >= 0 ? o.pattern : 'plain';
   club.crest = typeof o.crest === 'string' && /^[a-z]{2,12} [a-z]{2,12}$/.test(o.crest) ? o.crest : '';      // a shape and a pattern for the badge, by name; the drawing code decides whether it knows them
-  club.xi = Array.isArray(o.xi) ? o.xi.slice(0, 11) : [];
+  club.xi = Array.isArray(o.xi) ? o.xi.slice(0, 11).map(now) : []; club.v = 2;
+  if (paid) club.coins = clamp(club.coins + paid, 0, 99999999);
   if (fill(club, list, true)) return club;
   if (!rng) return null;
   newClub(list, rng).owned.forEach(function (id) { if (!seen[id]) { seen[id] = 1; club.owned.push(id); } });
@@ -3948,6 +4110,610 @@ var api = { TIERS: TIERS, PACKS: PACKS, COLORS: COLORS, PATTERNS: PATTERNS, tier
   best: best, overall: overall, mine: mine, team: team, reward: reward, drillReward: drillReward, cleanName: cleanName, cleanShort: cleanShort };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Cards = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* Floodlight Cup: manager career. One real club over as many seasons as you like: its whole squad (the eleven, the bench and the
+   rest, from people.js), who plays, buying and selling in two windows a season, players who grow and grow old, an academy, a board
+   that wants something of you, and other clubs that will offer you a job or take one away.
+   Nothing here draws or plays football. A career is plain data (it is saved as it is); everything else is worked out from it and
+   from the world, which is the game's own teams and people and never changes. Money is in millions of euros, to a tenth.
+   Players are named by an id: "fen:3" is the fourth man of Fenerbahçe's eleven, "fen:b2" the third on its bench, "fen:r5" the sixth
+   of the rest, "m12" an invented player (an academy boy, or the youngster who takes a retired man's place at another club). */
+(function (root) {
+'use strict';
+
+var LINE = { GK: 'GK', LB: 'DEF', RB: 'DEF', CB: 'DEF', DF: 'DEF', DM: 'MID', CM: 'MID', AM: 'MID', LW: 'FWD', RW: 'FWD', FW: 'FWD', CF: 'FWD' };
+var MAX_SQUAD = 30, MIN_SQUAD = 16;
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return (h ^ (h >>> 15)) >>> 0; }
+function tenth(v) { return Math.round(v * 10) / 10; }
+function mean(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : 0; }
+
+/* Where a place in a shape is on the pitch, as a position: y below nought is the right-hand side. */
+function slotPos(f) {
+  var role = f[0], x = f[1], y = f[2];
+  if (role === 'GK') return 'GK';
+  if (role === 'DEF') return Math.abs(y) > 0.5 ? (y < 0 ? 'RB' : 'LB') : 'CB';
+  if (role === 'MID') return x < -0.2 ? 'DM' : x > 0.02 ? 'AM' : 'CM';
+  return Math.abs(y) > 0.5 ? (y < 0 ? 'RW' : 'LW') : 'CF';
+}
+
+/* What a player is worth. It doubles about every five points of overall; the young cost more and the old much less. */
+var AGE_F = [[21, 1.25], [23, 1.15], [27, 1], [28, 0.92], [29, 0.82], [30, 0.7], [31, 0.58], [32, 0.46], [33, 0.36], [34, 0.27], [35, 0.2]];
+function value(ovr, age, line) {
+  var f = 0.14, i; for (i = 0; i < AGE_F.length; i++) if (age <= AGE_F[i][0]) { f = AGE_F[i][1]; break; }
+  return Math.max(0.1, tenth(120 * Math.pow(1.16, ovr - 90) * f * (line === 'GK' ? 0.8 : 1)));
+}
+
+/* ------------------------------------------------------------------ the world: what is true before any career begins */
+function world(teams, people, formations) {
+  var W = { clubs: [], players: {}, byClub: {}, team: {}, formations: formations, level: {} };
+  teams.forEach(function (t) {
+    var s = t.group === 'real' ? people.of(t.id) : null, form = formations[t.formation]; if (!s || !form) return;
+    var list = [], low = {}, lowXI = {};
+    var add = function (id, p, who, line, r, est) {
+      var q = { id: id, club: t.id, name: p.name, num: p.num || 0, look: p.look === undefined ? hash(id) % 20 : p.look, pos: who.pos, line: line, age: who.age, nat: who.nat, ovr: r.ovr, r: r.pac === undefined ? null : r, est: !!est };
+      if (who.est) q.ageEst = true;
+      W.players[id] = q; list.push(id); if (!low[line] || q.ovr < low[line]) low[line] = q.ovr; return q;
+    };
+    t.players.forEach(function (p, k) { var r = p.r || { ovr: t.rating[form[k][0] === 'GK' ? 'gk' : form[k][0] === 'DEF' ? 'def' : form[k][0] === 'MID' ? 'mid' : 'att'], est: true }; add(t.id + ':' + k, p, s.xi[k], form[k][0], r, r.est); });
+    for (var k in low) lowXI[k] = low[k];
+    t.bench.forEach(function (p, k) { add(t.id + ':b' + k, p, s.bench[k], p.pos, p.r || { ovr: (low[p.pos] || 70) - 1, est: true }, !p.r || p.r.est); });
+    /* the rest: nobody looked their ratings up, so each is put a little below the weakest man of his line, and lower still while he is young */
+    var lowAll = {}; for (k in low) lowAll[k] = low[k];
+    s.rest.forEach(function (p, k) {
+      var id = t.id + ':r' + k, line = LINE[p.pos], top = (lowXI[line] || 70) - 1, base = (lowAll[line] || 70) - 2 - Math.max(0, 22 - p.age) * 1.5 - hash(id) % 3;
+      add(id, p, p, line, { ovr: clamp(Math.round(base), 45, top) }, true);
+    });
+    W.byClub[t.id] = list; W.team[t.id] = t; W.clubs.push({ id: t.id, name: t.name, short: t.short, lg: t.lg });
+    W.level[t.id] = Math.round(mean(t.players.map(function (p, i) { return W.players[t.id + ':' + i].ovr; })) * 10) / 10;
+  });
+  return W;
+}
+
+/* ------------------------------------------------------------------ a player over the years
+   What he may become is fixed the day the career starts (by his age, with a little luck that is his own); each summer he moves
+   towards it while he is young, holds through his best years, and then goes back. A keeper lasts about three years longer. */
+function potential(b) {
+  var h = hash(b.id + '/pot'), a = b.age, up = a <= 20 ? 4 + h % 7 : a <= 21 ? 3 + h % 5 : a <= 23 ? 1 + h % 4 : a <= 25 ? h % 3 : a <= 27 ? h % 2 : 0;
+  return clamp(b.ovr + up, b.ovr, Math.max(b.ovr, 94));
+}
+function summer(ovr, age, pot, gk, h) {
+  var a = gk ? age - 3 : age;
+  if (a < 24) return ovr < pot ? Math.min(pot, ovr + Math.max(1, Math.round((pot - ovr) * (0.3 + (h % 20) / 100)))) : ovr;
+  if (a < 30) return ovr < pot ? ovr + 1 : ovr;
+  if (a < 32) return ovr - h % 2;
+  if (a < 34) return ovr - 1 - h % 2;
+  if (a < 36) return ovr - 2 - h % 2;
+  return ovr - 3 - h % 2;
+}
+function memo(c) {
+  if (!c.__m || c.__m.rev !== c.rev) {
+    var m = { rev: c.rev, made: {}, list: (c.made || []).map(dec), squads: null, line: {}, team: {}, man: {} };
+    m.list.forEach(function (p) { m.made[p.id] = p; });
+    Object.defineProperty(c, '__m', { value: m, enumerable: false, writable: true, configurable: true });
+  }
+  return c.__m;
+}
+/* An invented player is kept in the save as one line of text: id|club|position|age|country|overall|potential|the year he came|looks|name. */
+function enc(p) { return [p.id, p.club, p.pos, p.age, p.nat, p.ovr, p.pot, p.year0, p.look, p.name].join('|'); }
+function dec(s) { var f = String(s).split('|'); return { id: f[0], club: f[1], pos: f[2], line: LINE[f[2]] || 'MID', age: +f[3], nat: f[4], ovr: +f[5], pot: +f[6], year0: +f[7], look: +f[8], name: f.slice(9).join('|'), num: 0 }; }
+function touch(c) { c.rev = ((c.rev | 0) + 1) % 1e9; }
+function baseOf(W, c, pid) { return W.players.hasOwnProperty(pid) ? W.players[pid] : memo(c).made[pid] || null; }
+
+/* A player as he is this season: { id, name, num, pos, line, age, nat, ovr, pot, value, club, est, look, made }. */
+function player(W, c, pid) {
+  var m = memo(c); if (m.man[pid]) return m.man[pid];
+  var b = baseOf(W, c, pid); if (!b) return null;
+  var years = c.year - (b.year0 || 0), pot = b.pot || potential(b), ovr = b.ovr, y;
+  for (y = 0; y < years; y++) ovr = summer(ovr, b.age + y, pot, b.line === 'GK', hash(pid + '/' + ((b.year0 || 0) + y)));
+  ovr = clamp(ovr + ((c.boost && c.boost[pid]) | 0), 40, 99);
+  var age = b.age + years, club = c.moved.hasOwnProperty(pid) ? c.moved[pid] : b.club;
+  return (m.man[pid] = { id: pid, name: b.name, num: b.num, pos: b.pos, line: b.line, age: age, nat: b.nat, ovr: ovr, pot: Math.max(pot, ovr), value: value(ovr, age, b.line), club: club, est: !!b.est, look: b.look, made: pid.indexOf(':') < 0, base: b });
+}
+
+/* Who is at a club now: its own men who have not left, the men who have come, and the invented ones it has. */
+function squads(W, c) {
+  var m = memo(c); if (m.squads) return m.squads;
+  var out = {}, id, pid, to;
+  for (id in W.byClub) out[id] = W.byClub[id].filter(function (p) { return !c.moved.hasOwnProperty(p); });
+  for (pid in c.moved) { to = c.moved[pid]; if (out[to]) out[to].push(pid); }
+  m.list.forEach(function (p) { if (!c.moved.hasOwnProperty(p.id) && out[p.club]) out[p.club].push(p.id); });
+  return (m.squads = out);
+}
+function squad(W, c, id) { return (squads(W, c)[id] || []).slice(); }
+function better(a, b) { return b.ovr - a.ovr || a.age - b.age || (a.id < b.id ? -1 : 1); }
+
+/* ------------------------------------------------------------------ who plays
+   My own club plays whom I pick. Another club keeps its usual eleven while those men are there; a place that falls empty goes to the
+   best man of that line, and from the second season a man three points better than the one in his place takes it from him. */
+function pickFor(W, c, id, keep, formation, challenge, skip) {
+  var form = W.formations[formation], men = squad(W, c, id).map(function (pid) { return player(W, c, pid); }).filter(function (p) { return !skip || !skip[p.id]; }).sort(better), used = {}, xi = [], k, i, p;
+  /* the best man left for a place: of its own line if sameLine; among equals, the one whose position it is */
+  var bestFor = function (k, sameLine) {
+    var want = slotPos(form[k]), role = form[k][0], best = null, bs = -1;
+    for (i = 0; i < men.length; i++) {
+      p = men[i]; if (used[p.id] || (p.line === 'GK') !== (k === 0) || (sameLine && p.line !== role)) continue;
+      var s = p.ovr * 100 + (p.line === role ? 50 : 0) + (p.pos === want ? 1 : 0);
+      if (s > bs) { bs = s; best = p; }
+    }
+    return best;
+  };
+  for (k = 0; k < 11; k++) { p = keep && keep[k] ? player(W, c, keep[k]) : null; if (p && p.club === id && !used[p.id] && (!skip || !skip[p.id]) && (p.line === 'GK') === (k === 0)) { xi[k] = p; used[p.id] = 1; } else xi[k] = null; }
+  if (challenge) for (k = 0; k < 11; k++) { if (!xi[k]) continue; p = bestFor(k, true); if (p && p.ovr >= xi[k].ovr + 3) { delete used[xi[k].id]; xi[k] = p; used[p.id] = 1; } }
+  /* the empty places, a line at a time: the best men of the line first, then each to the place that is his where there is one */
+  ['GK', 'DEF', 'MID', 'FWD'].forEach(function (role) {
+    var slots = [], chosen = [], j;
+    for (k = 0; k < 11; k++) if (!xi[k] && form[k][0] === role) slots.push(k);
+    for (i = 0; i < men.length && chosen.length < slots.length; i++) if (!used[men[i].id] && men[i].line === role) { chosen.push(men[i]); used[men[i].id] = 1; }
+    slots.forEach(function (k) { for (j = 0; j < chosen.length; j++) if (chosen[j] && chosen[j].pos === slotPos(form[k])) { xi[k] = chosen[j]; chosen[j] = null; return; } });
+    slots.forEach(function (k) { if (xi[k]) return; for (j = 0; j < chosen.length; j++) if (chosen[j]) { xi[k] = chosen[j]; chosen[j] = null; return; } });
+  });
+  for (k = 0; k < 11; k++) if (!xi[k]) { p = bestFor(k, false); if (!p && k === 0) for (i = 0; i < men.length; i++) if (!used[men[i].id]) { p = men[i]; break; } if (p) { xi[k] = p; used[p.id] = 1; } }
+  return { xi: xi, used: used, men: men };
+}
+function benchFor(men, used, keep) {
+  var out = [], i, p, by = {};
+  men.forEach(function (q) { by[q.id] = q; });
+  (keep || []).forEach(function (pid) { p = by[pid]; if (p && !used[pid] && out.length < 7) { out.push(p); used[pid] = 1; } });
+  if (!out.some(function (q) { return q.line === 'GK'; })) for (i = 0; i < men.length; i++) if (!used[men[i].id] && men[i].line === 'GK') { if (out.length >= 7) delete used[out.pop().id]; out.unshift(men[i]); used[men[i].id] = 1; break; }
+  for (i = 0; i < men.length && out.length < 7; i++) if (!used[men[i].id] && men[i].line !== 'GK') { out.push(men[i]); used[men[i].id] = 1; }
+  var order = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+  return out.sort(function (a, b) { return order[a.line] - order[b.line] || better(a, b); });
+}
+function untouched(W, c, id) { var list = W.byClub[id], now = squads(W, c)[id]; if (!now || now.length !== list.length) return false; for (var i = 0; i < list.length; i++) if (now.indexOf(list[i]) < 0) return false; return true; }
+
+/* { formation, xi: [pid], bench: [pid] } for any club. Men who cannot play (c.out) are left out of my side; nobody tracks that for the others. */
+function lineup(W, c, id) {
+  var m = memo(c); if (m.line[id]) return m.line[id];
+  var t = W.team[id]; if (!t) return null;
+  var mine = id === c.club, formation = mine ? c.squad.formation : t.formation, base = W.byClub[id], keepXI, keepBench, r, bench, skip = null;
+  if (mine) { keepXI = c.squad.xi; keepBench = c.squad.bench; skip = notFit(c); }
+  else { keepXI = base.slice(0, 11); keepBench = c.year === 0 ? base.slice(11, 11 + t.bench.length) : null; }
+  r = pickFor(W, c, id, keepXI, formation, !mine && c.year > 0, skip);
+  if (skip && !r.xi.every(Boolean)) r = pickFor(W, c, id, keepXI, formation, false, null);      // too many are out to make eleven: better a tired or carded man than nobody
+  bench = benchFor(r.men, r.used, keepBench);
+  return (m.line[id] = { formation: formation, xi: r.xi.map(function (p) { return p ? p.id : null; }), bench: bench.map(function (p) { return p.id; }) });
+}
+
+/* A club as the match engine and the menus want it: the game's own team with today's men in it. */
+function ratings(p) {
+  var b = p.base, d = p.ovr - b.ovr, r = { ovr: p.ovr };
+  if (!b.r) { r.est = true; return r; }
+  ['pac', 'sho', 'pas', 'dri', 'def', 'phy'].forEach(function (k) { r[k] = clamp(b.r[k] + d, 20, 99); });
+  if (b.est) r.est = true;
+  return r;
+}
+function team(W, c, id) {
+  var m = memo(c); if (m.team[id]) return m.team[id];
+  var t = W.team[id], lu = lineup(W, c, id); if (!t || !lu) return null;
+  var out = {}, k, used = {}, form = W.formations[lu.formation], sum = {}, cnt = {}, free = 12;
+  for (k in t) out[k] = t[k];
+  var men = lu.xi.concat(lu.bench).map(function (pid) { return player(W, c, pid); });
+  men.forEach(function (p) { if (p.num >= 1 && p.num <= 99 && !used[p.num]) used[p.num] = p.id; });      // a man keeps his own number if nobody ahead of him has it
+  var numOf = function (p) { if (used[p.num] === p.id) return p.num; while (used[free]) free++; used[free] = p.id; return free; };
+  out.formation = lu.formation;
+  out.players = men.slice(0, 11).map(function (p, i) { var role = form[i][0]; sum[role] = (sum[role] || 0) + p.ovr; cnt[role] = (cnt[role] || 0) + 1; return { pid: p.id, name: p.name, num: numOf(p), look: p.look, r: ratings(p) }; });
+  out.bench = men.slice(11).map(function (p) { return { pid: p.id, name: p.name, num: numOf(p), pos: p.line, look: p.look, r: ratings(p) }; });
+  out.rating = { att: Math.round(sum.FWD / cnt.FWD), mid: Math.round(sum.MID / cnt.MID), def: Math.round(sum.DEF / cnt.DEF), gk: sum.GK };
+  return (m.team[id] = out);
+}
+/* ------------------------------------------------------------------ my own selection */
+function notFit(c) { var skip = {}, pid; for (pid in c.out) if (c.out[pid] > 0) skip[pid] = 1; return skip; }
+/* Put one of my men in a place of the eleven. If he is in the eleven already the two swap; from the bench, the man he replaces takes his seat. */
+function setSlot(W, c, k, pid) {
+  var s = c.squad, p = player(W, c, pid), j, was;
+  if (!(k >= 0 && k < 11) || k !== Math.floor(k) || !p || p.club !== c.club || (p.line === 'GK') !== (k === 0)) return false;
+  was = s.xi[k]; j = s.xi.indexOf(pid);
+  if (j === k) return true;
+  if (j >= 0) { var other = player(W, c, was); if (other && (other.line === 'GK') !== (j === 0)) return false; s.xi[j] = was; }
+  else { j = s.bench.indexOf(pid); if (j >= 0) { if (was) s.bench[j] = was; else s.bench.splice(j, 1); } }
+  s.xi[k] = pid; touch(c); return true;
+}
+function setBench(W, c, pid, on) {
+  var s = c.squad, p = player(W, c, pid), j = s.bench.indexOf(pid);
+  if (!on) { if (j < 0) return false; s.bench.splice(j, 1); touch(c); return true; }
+  if (!p || p.club !== c.club || j >= 0 || s.xi.indexOf(pid) >= 0 || s.bench.length >= 7) return false;
+  s.bench.push(pid); touch(c); return true;
+}
+/* The strongest side I can put out today, and the best of the rest on the bench. */
+function best(W, c) {
+  var skip = notFit(c), r = pickFor(W, c, c.club, null, c.squad.formation, false, skip);
+  c.squad.xi = r.xi.map(function (p) { return p.id; }); c.squad.bench = benchFor(r.men, r.used, null).map(function (p) { return p.id; }); touch(c);
+}
+/* A new shape: the same eleven men, each in a place of his own line where there is one. */
+function setFormation(W, c, f) {
+  var form = W.formations[f], s = c.squad, men, xi = [], k, i;
+  if (!form) return false;
+  men = s.xi.map(function (pid) { return player(W, c, pid); });
+  for (k = 0; k < 11; k++) { xi[k] = null; for (i = 0; i < men.length; i++) if (men[i] && men[i].line === form[k][0] && (men[i].pos === slotPos(form[k]) || !men.some(function (q) { return q && q !== men[i] && q.line === form[k][0] && q.pos === slotPos(form[k]); }))) { xi[k] = men[i].id; men[i] = null; break; } }
+  for (k = 1; k < 11; k++) if (!xi[k]) for (i = 0; i < men.length; i++) if (men[i] && men[i].line !== 'GK') { xi[k] = men[i].id; men[i] = null; break; }
+  if (!xi[0]) for (i = 0; i < men.length; i++) if (men[i]) { xi[0] = men[i].id; men[i] = null; break; }
+  s.formation = f; s.xi = xi; touch(c); return true;
+}
+/* The men of mine who must sit a match out: [{ id, matches, why }]. why: 'ban' (cards), 'hurt', or just 'out'. */
+function unavailable(W, c) {
+  return squad(W, c, c.club).filter(function (pid) { return c.out[pid] > 0; }).map(function (pid) { return { id: pid, matches: c.out[pid], why: (c.why && c.why[pid]) || 'out' }; });
+}
+
+/* ------------------------------------------------------------------ buying and selling
+   Two windows a season: the summer one before the first match and a winter one at the half-way point. */
+function news(c, text) { c.news.unshift({ y: c.year, text: text }); if (c.news.length > 30) c.news.length = 30; }
+function money(v) { return '\u20ac' + (v >= 10 ? Math.round(v) : tenth(v)) + 'M'; }
+function clubName(W, id) { return id === 'free' ? 'free agents' : W.team[id] ? W.team[id].name : id; }
+/* 2: he is in his club's eleven, 1: on its bench, 0: neither. */
+function standing(W, c, p) { if (!W.team[p.club]) return 0; var lu = lineup(W, c, p.club); return lu.xi.indexOf(p.id) >= 0 ? 2 : lu.bench.indexOf(p.id) >= 0 ? 1 : 0; }
+/* What his club asks: more than he is worth on paper if he starts for them, about that if he does not. A free agent costs nothing. */
+function price(W, c, pid) {
+  var p = player(W, c, pid); if (!p || p.club === 'free') return 0;
+  return Math.max(0.1, tenth(p.value * [0.95, 1.15, 1.35][standing(W, c, p)] * (1 + (hash(pid + '/ask/' + c.year) % 21) / 100)));
+}
+/* Would he come? Not if he is much better than my side; a man who does not start where he is will step down a little further. */
+function keen(W, c, p) { var L = level(W, c, c.club); return p.club === 'free' ? p.ovr <= L + 12 : p.ovr <= L + (standing(W, c, p) === 2 ? 5 : 8); }
+function count(W, c, id, line) { return squad(W, c, id).filter(function (pid) { return !line || player(W, c, pid).line === line; }).length; }
+/* '' if I can sign him now; otherwise why not: nobody, mine, closed, full, keen (he will not come), club (they cannot spare him), money. */
+function canBuy(W, c, pid) {
+  var p = player(W, c, pid);
+  if (!p || p.club === 'gone') return 'nobody';
+  if (p.club === c.club) return 'mine';
+  if (!c.window) return 'closed';
+  if (count(W, c, c.club) >= MAX_SQUAD) return 'full';
+  if (!keen(W, c, p)) return 'keen';
+  if (W.team[p.club] && (count(W, c, p.club) <= 14 || (p.line === 'GK' && count(W, c, p.club, 'GK') <= 2))) return 'club';
+  return price(W, c, pid) > c.money + 1e-9 ? 'money' : '';
+}
+function buy(W, c, pid) {
+  if (canBuy(W, c, pid) !== '') return false;
+  var p = player(W, c, pid), cost = price(W, c, pid);
+  c.money = tenth(c.money - cost); c.moved[pid] = c.club;
+  news(c, p.club === 'free' ? 'Signed ' + p.name + ', who was without a club.' : 'Signed ' + p.name + ' from ' + clubName(W, p.club) + ' for ' + money(cost) + '.');
+  touch(c); return true;
+}
+/* The men for sale, the best first: [{ ...player, price, keen }]. o: line, club, free, maxPrice, maxAge, sort ('ovr', 'pot', 'price', 'age'), limit (60). */
+function market(W, c, o) {
+  o = o || {}; var out = [], add = function (pid) {
+    var p = player(W, c, pid), k, x; if (!p || p.club === c.club || p.club === 'gone') return;
+    if ((o.free && p.club !== 'free') || (o.club && p.club !== o.club) || (o.line && p.line !== o.line) || (o.maxAge && p.age > o.maxAge)) return;
+    x = {}; for (k in p) if (k !== 'base') x[k] = p[k]; x.price = price(W, c, pid);
+    if (o.maxPrice !== undefined && o.maxPrice !== null && x.price > o.maxPrice) return;
+    x.keen = keen(W, c, p); out.push(x);
+  }, pid;
+  for (pid in W.players) add(pid);
+  memo(c).list.forEach(function (m) { add(m.id); });
+  var by = o.sort === 'pot' ? function (a, b) { return b.pot - a.pot || better(a, b); } : o.sort === 'price' ? function (a, b) { return a.price - b.price || better(a, b); } : o.sort === 'age' ? function (a, b) { return a.age - b.age || better(a, b); } : better;
+  return out.sort(by).slice(0, o.limit || 60);
+}
+/* My eleven and bench after a man has gone: his place goes to the best man of his line. */
+function mend(W, c) {
+  var r = pickFor(W, c, c.club, c.squad.xi, c.squad.formation, false, null), mine = {};
+  squad(W, c, c.club).forEach(function (pid) { mine[pid] = 1; });
+  c.squad.xi = r.xi.map(function (p) { return p.id; });
+  c.squad.bench = c.squad.bench.filter(function (pid) { return mine[pid] && c.squad.xi.indexOf(pid) < 0; });
+}
+/* '' if I can sell him now (or, with free, let him go for nothing); otherwise why not: nobody, closed, few (the squad is at its smallest), keeper, bid (no club wants him). */
+function canSell(W, c, pid, free) {
+  var p = player(W, c, pid);
+  if (!p || p.club !== c.club) return 'nobody';
+  if (!c.window) return 'closed';
+  if (count(W, c, c.club) <= MIN_SQUAD) return 'few';
+  if (p.line === 'GK' && count(W, c, c.club, 'GK') <= 2) return 'keeper';
+  return free || bid(W, c, pid) ? '' : 'bid';
+}
+function canLetGo(W, c, p) { return !!p && canSell(W, c, p.id, true) === ''; }
+/* The offer on the table for one of my men: { club, amount }, the same all window long; null if nobody wants him. */
+function bid(W, c, pid) {
+  var p = player(W, c, pid); if (!p || p.club !== c.club || !c.window) return null;
+  var h = hash(pid + '/bid/' + c.year + '/' + c.window), who = W.clubs.filter(function (x) { var L = level(W, c, x.id); return x.id !== c.club && L >= p.ovr - 7 && L <= p.ovr + 4; });
+  if (!who.length) return null;
+  return { club: who[h % who.length].id, amount: Math.max(0.1, tenth(p.value * (0.85 + ((h >>> 8) % 31) / 100))) };
+}
+function leave(W, c, pid, to) { c.moved[pid] = to; delete c.out[pid]; touch(c); mend(W, c); touch(c); }
+function sell(W, c, pid) {
+  var p = player(W, c, pid), b = bid(W, c, pid); if (!b || !canLetGo(W, c, p)) return false;
+  c.money = tenth(c.money + b.amount); leave(W, c, pid, b.club);
+  news(c, 'Sold ' + p.name + ' to ' + clubName(W, b.club) + ' for ' + money(b.amount) + '.'); return true;
+}
+function release(W, c, pid) {
+  var p = player(W, c, pid); if (!canLetGo(W, c, p)) return false;
+  leave(W, c, pid, 'free'); news(c, 'Let ' + p.name + ' go.'); return true;
+}
+
+function level(W, c, id) { var lu = lineup(W, c, id); return Math.round(mean(lu.xi.map(function (pid) { return player(W, c, pid).ovr; })) * 10) / 10; }
+
+/* ------------------------------------------------------------------ the league a club plays in, and what the board wants */
+function leagueOf(W, c, id) {
+  var lg = W.team[id].lg, by = function (a, b) { return level(W, c, b) - level(W, c, a) || (W.team[a].name < W.team[b].name ? -1 : 1); };
+  var own = W.clubs.filter(function (x) { return x.lg === lg; }).map(function (x) { return x.id; });
+  if (own.length >= 6) return { name: LEAGUE_NAMES[lg] || 'League', ids: own.sort(by), mixed: false };
+  var count = {}; W.clubs.forEach(function (x) { count[x.lg] = (count[x.lg] || 0) + 1; });
+  return { name: 'Continental League', ids: W.clubs.filter(function (x) { return count[x.lg] < 6; }).map(function (x) { return x.id; }).sort(by), mixed: true };
+}
+var LEAGUE_NAMES = { tr: 'Süper Lig', en: 'Premier League', es: 'La Liga', it: 'Serie A', de: 'Bundesliga', fr: 'Ligue 1', pt: 'Liga Portugal', nl: 'Eredivisie', row: 'Rest of the world' };
+var GOALS = ['title', 'top4', 'half', 'safe'];
+/* The place the board asks for. n: sides in the league. */
+function goalPlace(goal, n) { return goal === 'title' ? 1 : goal === 'top4' ? (n >= 12 ? 4 : 2) : goal === 'half' ? Math.ceil(n / 2) : (n >= 12 ? n - 3 : n - 1); }
+function goalFor(rank, n) { return rank <= (n >= 12 ? 2 : 1) ? 'title' : rank <= Math.max(2, Math.ceil(n * 0.25)) ? 'top4' : rank <= Math.ceil(n * 0.6) ? 'half' : 'safe'; }
+
+/* ------------------------------------------------------------------ the season
+   The league, and for a club that has earned it the Continental Cup (thirty-two sides: groups, then a last sixteen), its seven
+   rounds spread through the league season. c.cal is the order of play: 'L' a league matchday, 'C' a cup round. */
+var CUP_AT = [0.12, 0.24, 0.36, 0.55, 0.68, 0.8, 0.92], CUP_STAGES = ['Group stage', 'Round of 16', 'Quarter-final', 'Semi-final', 'Final', 'Winner'];
+function byLevel(W, c) { return W.clubs.map(function (x) { return x.id; }).sort(function (a, b) { return level(W, c, b) - level(W, c, a) || (W.team[a].name < W.team[b].name ? -1 : 1); }); }
+function newCup(W, c, rng, earned) {
+  var all = byLevel(W, c), ids = all.slice(0, 32);
+  if (earned === undefined) earned = ids.indexOf(c.club) >= 0;      // the first season: the thirty-two strongest clubs
+  if (!earned) { c.cup = null; return; }
+  if (ids.indexOf(c.club) < 0) { ids = all.filter(function (id) { return id !== c.club; }).slice(0, 31).concat([c.club]).sort(function (a, b) { return all.indexOf(a) - all.indexOf(b); }); }
+  c.cup = root.Season.newTour({ ids: ids, me: c.club, legs: 1, name: 'Continental Cup', rng: rng });
+}
+function calendar(c) {
+  var R = c.league.rounds.length, n = CUP_AT.length, at = CUP_AT.map(function (f) { return Math.max(1, Math.floor(R * f)); }), cal = [], i, k = 0;
+  for (i = 1; i < n; i++) if (at[i] <= at[i - 1]) at[i] = at[i - 1] + 1;
+  for (i = n - 1; i >= 0; i--) at[i] = Math.min(at[i], R - 1 - (n - 1 - i));
+  for (i = 0; i < R; i++) { cal.push('L'); while (c.cup && k < n && at[k] === i + 1) { cal.push('C'); k++; } }
+  c.cal = cal; c.at = 0;
+}
+/* My next match: { kind: 'league' | 'cup', home, away, knockout, stage }, or null when the season is over. */
+function next(W, c) {
+  if (c.phase === 'end' || c.at >= c.cal.length) return null;
+  var cup = c.cal[c.at] === 'C', nx = root.Season.next(cup ? c.cup : c.league);
+  return nx ? { kind: cup ? 'cup' : 'league', home: nx.home, away: nx.away, knockout: nx.knockout, stage: nx.stage } : null;
+}
+function stat(c, pid) { return c.stats[pid] || (c.stats[pid] = [0, 0, 0, 0, 0, 0]); }      // appearances, goals, assists, yellow cards, red cards, man of the match
+function sitOut(c, pid, n, why) { if (!(c.out[pid] >= n)) c.out[pid] = n; if (!c.why) c.why = {}; c.why[pid] = why; }
+/* A match of mine that nobody played: who would have done what. */
+function invent(W, c, res, side, rng) {
+  var xi = lineup(W, c, c.club).xi, names = {}, out = { score: res.score, pens: res.pens, goals: [], played: xi.slice(), cards: [], hurt: [] };
+  xi.forEach(function (pid) { var n = player(W, c, pid).name; if (!names[n]) names[n] = pid; });
+  (res.goals || []).forEach(function (g) {
+    if (g.id !== c.club) { out.goals.push(g); return; }
+    var pid = names[g.name] || xi[10], mates = xi.filter(function (q, k) { return k > 0 && q !== pid; });
+    out.goals.push({ id: g.id, name: g.name, pid: pid, assist: rng() < 0.6 ? mates[Math.floor(rng() * mates.length)] : null });
+  });
+  xi.forEach(function (pid) { var x = rng(); if (x < 0.008) out.cards.push({ pid: pid, red: true }); else if (x < 0.118) out.cards.push({ pid: pid, red: false }); else if (x > 0.985) out.hurt.push({ pid: pid, matches: 1 + Math.floor(rng() * 4) }); });
+  return out;
+}
+/* Write my match into the records. mine: { score, goals: [{ id, pid, assist }], played: [pid], cards: [{ pid, red }], hurt: [{ pid, matches }], motm: pid }. */
+function record(W, c, mine, nx) {
+  var pid, served = {}, home = nx.home === c.club, gf = mine.score[home ? 0 : 1], ga = mine.score[home ? 1 : 0], opp = home ? nx.away : nx.home, mineAt = function (q) { var p = q && player(W, c, q); return !!p && p.club === c.club; };
+  for (pid in c.out) if (c.out[pid] > 0) served[pid] = 1;      // whoever was out before this match has now sat one out
+  c.played = (c.played | 0) + 1;
+  (mine.played || []).forEach(function (q) { if (mineAt(q)) stat(c, q)[0]++; });
+  (mine.goals || []).forEach(function (g) { if (g.id !== c.club) return; if (mineAt(g.pid)) stat(c, g.pid)[1]++; if (mineAt(g.assist) && g.assist !== g.pid) stat(c, g.assist)[2]++; });
+  (mine.cards || []).forEach(function (k) {
+    if (!mineAt(k.pid)) return; var st = stat(c, k.pid);
+    if (k.red) { st[4]++; sitOut(c, k.pid, 1, 'ban'); } else if (++st[3] % 5 === 0) sitOut(c, k.pid, 1, 'ban');
+  });
+  (mine.hurt || []).forEach(function (h) { if (mineAt(h.pid) && h.matches > 0) sitOut(c, h.pid, Math.min(12, Math.round(h.matches)), 'hurt'); });
+  if (mineAt(mine.motm)) stat(c, mine.motm)[5]++;
+  for (pid in served) { c.out[pid]--; if (c.out[pid] <= 0) { delete c.out[pid]; if (c.why) delete c.why[pid]; } }
+  if (nx.kind === 'league') {      // the board: more for beating a stronger side, less patience for losing to a weaker one
+    var d = level(W, c, c.club) - level(W, c, opp), dc = gf > ga ? (d < -2 ? 4 : 3) : gf < ga ? (d > 3 ? -5 : d < -3 ? -2 : -3) : (d > 3 ? -2 : d < -3 ? 1 : 0);
+    c.board.conf = clamp(c.board.conf + dc, 0, 100);
+  } else if (nx.knockout && (gf > ga || (mine.pens && mine.pens[home ? 0 : 1] > mine.pens[home ? 1 : 0]))) c.board.conf = clamp(c.board.conf + 2, 0, 100);
+}
+/* Play what is next. mine: my own match as it was played (see record; it needs score and, in a knockout that ended level, pens),
+   or null to have it worked out like everybody else's. sim(home, away, knockout, rng) gives a result for any other match.
+   Returns my match: { kind, home, away, score, pens, stage }. */
+function advance(W, c, mine, sim, rng) {
+  var nx = next(W, c), S = root.Season, cup, res, half;
+  if (!nx) return null;
+  cup = nx.kind === 'cup';
+  if (!mine) mine = invent(W, c, sim(nx.home, nx.away, nx.knockout, rng), 0, rng);
+  if (nx.knockout && mine.score[0] === mine.score[1] && !mine.pens) mine.pens = rng() < 0.5 ? [4, 3] : [3, 4];
+  S.play(cup ? c.cup : c.league, { score: mine.score, pens: mine.pens || null, goals: (mine.goals || []).map(function (g) { return { id: g.id, name: g.name }; }) }, sim, rng);
+  record(W, c, mine, nx);
+  res = { kind: nx.kind, home: nx.home, away: nx.away, score: [mine.score[0], mine.score[1]], pens: mine.pens || null, stage: nx.stage };
+  c.window = null; c.phase = 'season'; c.at++;
+  while (c.at < c.cal.length && c.cal[c.at] === 'C' && !S.next(c.cup)) { S.play(c.cup, null, sim, rng); c.at++; }      // cup rounds I am not in are played without me
+  half = c.league.rounds.length / 2;
+  if (!cup && c.league.round === half) { c.window = 'winter'; news(c, 'The winter transfer window is open until your next match.'); }
+  touch(c);
+  if (c.at >= c.cal.length) endSeason(W, c, rng);
+  return res;
+}
+/* ------------------------------------------------------------------ the end of a season, and the summer after it */
+var CUP_PAY = { 'Winner': 0.6, 'Final': 0.35, 'Semi-final': 0.2, 'Quarter-final': 0.1, 'Round of 16': 0.05 };
+function budget(W, id) { return tenth(1.2 * value(Math.round(W.level[id]), 26, 'MID')); }
+/* What a season pays: by the club's standing, from half of what it began with for coming last to nearly one and a half times for the title; a cup run on top. */
+function prize(W, c, pos, n, cup) { var b = budget(W, c.club); return tenth(b * (0.5 + 0.9 * (n - pos) / Math.max(1, n - 1)) + b * (CUP_PAY[cup] || 0)); }
+/* The board at the season's end. In a full league of its own (sixteen sides or more) the bottom three is the sack whatever was asked. */
+function verdict(goal, n, pos, conf, mixed) {
+  var gp = goalPlace(goal, n), met = pos <= gp;
+  conf = clamp(conf + (met ? (pos <= gp - 3 || (pos === 1 && goal !== 'title') ? 25 : 15) : pos === gp + 1 ? -6 : -(10 + 5 * Math.min(6, pos - gp))), 0, 100);      // one place short is a near miss
+  return { conf: conf, met: met, sacked: (!mixed && n >= 16 && pos > n - 3) || (!met && conf <= 15) };
+}
+/* Who would have me. Out of work: three smaller clubs. In work: one or two bigger ones, if my name is good enough for them. */
+function offers(W, c, sacked, rng) {
+  var L = level(W, c, c.club), all = byLevel(W, c).filter(function (id) { return id !== c.club; }), out = [], pool, i;
+  if (sacked) {
+    pool = all.filter(function (id) { return level(W, c, id) < L; }).slice(0, 8);
+    if (pool.length < 3) pool = all.slice(-6);
+    while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+    return out;
+  }
+  var cap = 52 + c.rep * 0.36;
+  pool = all.filter(function (id) { var l = level(W, c, id); return l > L + 1 && l <= cap; }).slice(-5);
+  for (i = rng() < 0.4 ? 2 : 1; i > 0 && pool.length; i--) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+  return out;
+}
+function cupRun(c) {
+  if (!c.cup) return null;
+  if (c.cup.champion === c.club) return 'Winner';
+  var reached = 0, k; if (c.cup.ko) for (k = 0; k < c.cup.ko.length; k++) if (c.cup.ko[k].some(function (t) { return t.a === c.club || t.b === c.club; })) reached = k + 1;
+  return CUP_STAGES[reached];
+}
+function seasonName(year) { var y = 2026 + year; return y + '-' + ('0' + ((y + 1) % 100)).slice(-2); }
+function ordinal(n) { var v = n % 100; return n + (v > 10 && v < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); }
+function endSeason(W, c, rng) {
+  var S = root.Season, table = S.standing(c.league), n = table.length, pos = 1, k, cup = cupRun(c), v, top = S.scorers(c.league, 1)[0] || null, best = null, bs = 0, pid;
+  for (k = 0; k < n; k++) if (table[k].id === c.club) pos = k + 1;
+  v = verdict(c.board.goal, n, pos, c.board.conf, c.mixed);
+  for (pid in c.stats) { var st = c.stats[pid], sc = st[1] + st[2] * 0.7 + st[5] * 1.5 + st[0] * 0.02; if (sc > bs && player(W, c, pid)) { bs = sc; best = pid; } }
+  c.result = { pos: pos, n: n, pts: table[pos - 1].pts, champion: c.league.champion, goal: c.board.goal, place: goalPlace(c.board.goal, n), met: v.met, prize: prize(W, c, pos, n, cup), cup: cup, sacked: v.sacked, offers: [], scorer: top, best: best };
+  c.money = tenth(c.money + c.result.prize); c.board.conf = v.conf;
+  if (pos === 1) c.trophies.push({ year: c.year, name: c.league.name });
+  if (cup === 'Winner') c.trophies.push({ year: c.year, name: 'Continental Cup' });
+  c.rep = clamp(c.rep + (pos === 1 ? 8 : 0) + (v.met ? (pos <= c.result.place - 3 ? 5 : 3) : pos === c.result.place + 1 ? -1 : -5) + (cup === 'Winner' ? 6 : cup === 'Final' ? 3 : 0) - (v.sacked ? 6 : 0), 5, 99);
+  c.phase = 'end'; c.window = null; touch(c);
+  c.result.offers = offers(W, c, v.sacked, rng);
+  news(c, seasonName(c.year) + ': ' + (pos === 1 ? 'champions of the ' + c.league.name : ordinal(pos) + ' in the ' + c.league.name) + (cup === 'Winner' ? ', and winners of the Continental Cup' : '') + '. ' + (v.sacked ? 'The board has let you go.' : v.met ? 'The board is pleased.' : 'The board wanted more.'));
+}
+
+/* Invented players: the boys my academy sends up, and the youngster who takes a retired man's place elsewhere. Their names are
+   common surnames with an initial; nobody real is meant. */
+var NAMES = {
+  TUR: 'Aksoy Bulut Doğan Erdem Kaplan Korkmaz Özer Polat Tekin Uçar Yavuz Keskin Ateş Bozkurt Kurt Tuna Altun Çiftçi Sezer Toprak',
+  ENG: 'Ashworth Barlow Carver Dunne Ellison Fenwick Garside Holt Irwin Kettle Lowry Marsh Norwood Oakes Penrose Quigley Radford Stott Thorne Whitlock',
+  ESP: 'Aguirre Beltrán Calvo Domingo Esteban Fuentes Gallego Herrero Iglesias Lozano Marín Navas Ortega Pascual Quintana Robles Soler Trujillo Vidal Zamora',
+  ITA: 'Amato Bellini Caruso Fabbri Galli Leone Marchetti Neri Orlando Pagano Rinaldi Sartori Testa Valentini Vitale Barone Coppola Ferraro Gatto Bassi',
+  GER: 'Albrecht Bauer Dietrich Engel Fuchs Graf Hahn Jung Keller Lang Maurer Neumann Otto Pohl Roth Seidel Thiel Ulrich Vogt Ziegler',
+  FRA: 'Aubert Blanchard Colin Dumas Fabre Garnier Hubert Jacob Leclerc Marchand Noël Perrin Renard Roussel Tessier Vasseur Barbier Carpentier Dupuis Gaillard',
+  POR: 'Almeida Barros Correia Duarte Esteves Faria Guerra Henriques Lopes Macedo Nogueira Pacheco Queirós Rocha Sequeira Teixeira Valente Xavier Brito Matias',
+  NED: 'Bakker Bos Dekker Evers Groen Hoekstra Jansen Kok Maas Peeters Postma Smit Timmer Veenstra Visser Vos Willems Zijlstra Mulder Kuipers',
+  KSA: 'Al Qahtani,Al Shehri,Al Mutairi,Al Zahrani,Al Otaibi,Al Harthi,Al Malki,Al Subaie,Al Juhani,Al Bishi,Al Ruwaili,Al Enezi',
+  USA: 'Bennett Carter Dawson Ellis Foster Grant Hayes Jensen Lawson Mercer Nolan Parker Reyes Sutton Tate Vaughn Walsh Yates Brooks Harlan',
+  SCO: 'Baird Cairns Drummond Ferrier Gilchrist Hendry Innes Kerr Lennox MacKay Nairn Ogilvie Paterson Rennie Sinclair Tulloch Urquhart Wardlaw Buchan Geddes'
+};
+var LIKE = { BRA: 'POR', ARG: 'ESP' }, HOME = { tr: 'TUR', en: 'ENG', es: 'ESP', it: 'ITA', de: 'GER', fr: 'FRA', pt: 'POR', nl: 'NED' }, HOME_CLUB = { cel: 'SCO', hil: 'KSA', nas: 'KSA', mia: 'USA' };
+var ABROAD = ['BRA', 'ARG', 'FRA', 'ESP', 'POR', 'GER', 'NED'], POS_OF = { GK: ['GK'], DEF: ['CB', 'CB', 'LB', 'RB'], MID: ['CM', 'CM', 'DM', 'AM'], FWD: ['CF', 'CF', 'LW', 'RW'] }, INITIALS = 'ABCDEFGHIJKLMNOPRSTUVY';
+function homeOf(W, id) { return HOME_CLUB[id] || HOME[W.team[id].lg] || 'ENG'; }
+function invented(W, c, club, line, nat, age, ovr, pot) {
+  var id = 'm' + (c.next++), h = hash(id + '/' + c.seed), list = NAMES[LIKE[nat] || nat] || NAMES.ENG, names = list.indexOf(',') >= 0 ? list.split(',') : list.split(' '), taken = {}, name, i = 0;
+  squad(W, c, club).forEach(function (pid) { taken[player(W, c, pid).name] = 1; });
+  do { name = INITIALS.charAt((h + i * 7) % INITIALS.length) + '. ' + names[((h >>> 5) + i) % names.length]; i++; } while (taken[name] && i < 60);
+  var p = { id: id, club: club, name: name, num: 0, look: h % 20, pos: POS_OF[line][(h >>> 9) % POS_OF[line].length], line: line, age: age, nat: nat, ovr: ovr, pot: pot, year0: c.year };
+  c.made.push(enc(p)); touch(c); return p;
+}
+function retireAge(b) { return (b.line === 'GK' ? 37 : 35) + hash(b.id + '/ret') % 4; }
+function everyone(W, c) { return Object.keys(W.players).concat(memo(c).list.map(function (m) { return m.id; })); }
+/* Other clubs' business: a bigger club takes the best man it can find, at a smaller one, for the weakest place in its eleven. */
+function deals(W, c, rng) {
+  var buyers = byLevel(W, c).filter(function (id) { return id !== c.club; }).slice(0, 20), done = [], i;
+  for (i = 0; i < 16; i++) {
+    var b = buyers[Math.floor(rng() * buyers.length)], lu = lineup(W, c, b), L = level(W, c, b), weak = null, form = W.formations[lu.formation], k, best = null;
+    for (k = 1; k < 11; k++) { var q = player(W, c, lu.xi[k]); if (!weak || q.ovr < weak.ovr) weak = { ovr: q.ovr, line: form[k][0] }; }
+    W.clubs.forEach(function (x) {
+      if (x.id === b || x.id === c.club || level(W, c, x.id) > L - 1 || count(W, c, x.id) <= 18) return;
+      squad(W, c, x.id).forEach(function (pid) { var p = player(W, c, pid); if (p.line === weak.line && p.ovr >= weak.ovr + 2 && p.ovr <= L + 4 && p.age <= 30 && (!best || better(p, best) < 0)) best = p; });
+    });
+    if (best) { done.push({ id: best.id, name: best.name, from: best.club, to: b, ovr: best.ovr }); c.moved[best.id] = b; touch(c); }
+  }
+  return done;
+}
+/* Start the next season. to: the club whose offer I take (one of c.result.offers); without it I stay, which a sacked manager cannot. */
+function newSeason(W, c, rng, to) {
+  var res = c.result, pid, p, gone = [], lost = [], i;
+  if (c.phase !== 'end' || !res) return false;
+  if (to !== undefined && to !== null) { if (res.offers.indexOf(to) < 0) return false; } else if (res.sacked) return false;
+  c.history.push({ year: c.year, club: c.club, league: c.league.name, pos: res.pos, n: res.n, pts: res.pts, champion: res.champion, cup: res.cup, goal: res.goal, met: res.met, sacked: res.sacked });
+  if (c.history.length > 60) c.history.shift();
+  var moves = deals(W, c, rng);
+  /* a young man who played half my matches comes on a point faster */
+  for (pid in c.stats) { p = player(W, c, pid); if (p && p.club === c.club && p.age <= 23 && p.ovr < p.pot && c.stats[pid][0] * 2 >= (c.played || 0) && (c.boost[pid] | 0) < 6) c.boost[pid] = (c.boost[pid] | 0) + 1; }
+  touch(c);
+  everyone(W, c).forEach(function (id) { p = player(W, c, id); if (p.club !== 'gone' && p.age >= retireAge(p.base)) { if (p.club === c.club) gone.push(p.name); else if (W.team[p.club]) lost.push({ club: p.club, line: p.line }); c.moved[id] = 'gone'; } });
+  c.made = c.made.filter(function (m) { var id = m.slice(0, m.indexOf('|')); if (c.moved[id] !== 'gone') return true; delete c.moved[id]; delete c.boost[id]; return false; });      // an invented player who has retired is forgotten
+  c.year++; touch(c);
+  if (to) {      // a new job: that club's men as they would line up without me, its money, and a board with an open mind
+    var lu = lineup(W, c, to); c.club = to; c.squad = { formation: lu.formation, xi: lu.xi.slice(), bench: lu.bench.slice() }; c.money = budget(W, to); c.board.conf = 60; touch(c);
+    news(c, 'You are the new manager of ' + clubName(W, to) + '.');
+  }
+  /* every other club: a youngster for each man who retired, and more if a line has run short */
+  lost.forEach(function (x) { if (x.club !== c.club) regen(W, c, x.club, x.line); });
+  W.clubs.forEach(function (x) {
+    if (x.id === c.club) return; var need = { GK: 2, DEF: 6, MID: 6, FWD: 4 }, line, guard = 0;
+    for (line in need) while (count(W, c, x.id, line) < need[line] && guard++ < 12) regen(W, c, x.id, line);
+    while (count(W, c, x.id) < 20 && guard++ < 24) regen(W, c, x.id, ['DEF', 'MID', 'FWD'][guard % 3]);
+  });
+  /* my academy: two boys a summer */
+  var L = level(W, c, c.club), boys = [];
+  for (i = 0; i < 2; i++) { var x = rng(), line = x < 0.1 ? 'GK' : x < 0.4 ? 'DEF' : x < 0.75 ? 'MID' : 'FWD', ovr = clamp(Math.round(L - 22 + rng() * 10), 46, 68), luck = rng(); boys.push(invented(W, c, c.club, line, homeOf(W, c.club), 16 + Math.floor(rng() * 3), ovr, Math.min(92, ovr + 8 + Math.floor(luck * luck * 18)))); }      // most will make a squad player; now and then one is a star
+  if (moves.length) { moves.sort(function (a, b) { return b.ovr - a.ovr; }); news(c, 'Elsewhere: ' + moves.slice(0, 3).map(function (m) { return m.name + ' joined ' + clubName(W, m.to) + ' from ' + clubName(W, m.from); }).join('; ') + '.'); }
+  if (gone.length) news(c, 'Retired: ' + gone.join(', ') + '.');
+  news(c, 'From the academy: ' + boys.map(function (b) { return b.name + ' (' + b.age + ', ' + b.pos + ')'; }).join(' and ') + '.');
+  c.stats = {}; c.out = {}; c.why = {}; c.played = 0; c.result = null; c.phase = 'pre'; c.window = 'summer';
+  mend(W, c); touch(c);
+  var conf = c.board.conf; newLeague(W, c, rng); c.board.conf = conf;
+  newCup(W, c, rng, to ? undefined : (res.pos <= (res.n >= 12 ? 4 : 2) || res.cup === 'Winner')); calendar(c); touch(c);
+  news(c, seasonName(c.year) + ' begins. The board wants ' + GOAL_TEXT[c.board.goal](c.league.ids.length) + '.');
+  return true;
+}
+function regen(W, c, club, line) {
+  var L = level(W, c, club), h = hash(club + '/' + c.next + '/' + c.seed), ovr = clamp(Math.round(L - 15 + h % 8), 45, 78), home = homeOf(W, club);
+  return invented(W, c, club, line, (h >>> 4) % 4 === 0 ? ABROAD[(h >>> 7) % ABROAD.length] : home, 17 + (h >>> 11) % 3, ovr, Math.min(93, ovr + 6 + (h >>> 14) % 11));
+}
+/* The same in three words or so, for a list. */
+var GOAL_SHORT = { title: function () { return 'the title'; }, top4: function (n) { return n >= 12 ? 'top four' : 'top two'; }, half: function () { return 'top half'; }, safe: function (n) { return n >= 12 ? 'not the bottom three' : 'not last'; } };
+var GOAL_TEXT = {
+  title: function () { return 'the title'; }, top4: function (n) { return n >= 12 ? 'a place in the top four' : 'a place in the top two'; },
+  half: function () { return 'a place in the top half'; }, safe: function (n) { return n >= 12 ? 'a finish clear of the bottom three' : 'anything but last place'; }
+};
+
+/* ------------------------------------------------------------------ a career begins */
+function newLeague(W, c, rng) {
+  var lg = leagueOf(W, c, c.club);
+  c.league = root.Season.newLeague({ ids: lg.ids, me: c.club, legs: 2, name: lg.name, rng: rng }); c.mixed = lg.mixed;
+  c.board = { goal: goalFor(lg.ids.indexOf(c.club) + 1, lg.ids.length), conf: c.board ? c.board.conf : 60 };
+}
+function start(W, id, rng) {
+  if (!W.team.hasOwnProperty(id)) return null;
+  var t = W.team[id], c = { v: 1, rev: 0, seed: Math.floor(rng() * 1e9), year: 0, club: id, money: 0, moved: {}, made: [], next: 1, boost: {}, out: {}, cards: {}, stats: {}, squad: null, league: null, cup: null, board: null, rep: 0,
+    news: [], history: [], trophies: [], phase: 'pre', window: 'summer', result: null, cal: [], at: 0, why: {}, played: 0, mixed: false };
+  c.squad = { formation: t.formation, xi: W.byClub[id].slice(0, 11), bench: W.byClub[id].slice(11, 11 + t.bench.length) };
+  c.money = budget(W, id);
+  c.rep = clamp(Math.round(W.level[id]) - 25, 30, 70);
+  newLeague(W, c, rng); c.board.conf = 60; newCup(W, c, rng); calendar(c);
+  return c;
+}
+
+/* ------------------------------------------------------------------ a saved career, made safe to use
+   Whatever was stored comes back as a career that works, or as null. What can be mended is (a stranger in the eleven, a number out
+   of range, rubbish in a list); a career whose club, league or calendar cannot be trusted is refused. */
+function tidy(W, o) {
+  var num = function (v) { return typeof v === 'number' && v === v && isFinite(v); }, int = function (v, a, b, or) { return num(v) ? clamp(Math.round(v), a, b) : or; };
+  var known = function (id) { return typeof id === 'string' && W.team.hasOwnProperty(id); }, obj = function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); }, c = o, pid, k, L;
+  if (!obj(c) || c.v !== 1 || !known(c.club) || !num(c.year) || c.year < 0 || c.year > 500 || c.year !== Math.floor(c.year)) return null;
+  if (['pre', 'season', 'end'].indexOf(c.phase) < 0 || !obj(c.moved) || !obj(c.squad) || !Array.isArray(c.squad.xi) || !Array.isArray(c.squad.bench)) return null;
+  L = c.league; if (!obj(L) || L.kind !== 'league' || !Array.isArray(L.ids) || !L.ids.every(known) || L.me !== c.club || !Array.isArray(L.rounds) || !Array.isArray(L.res) || !num(L.round) || !obj(L.goals)) return null;
+  if (!Array.isArray(c.cal) || !c.cal.length || !c.cal.every(function (x) { return x === 'L' || x === 'C'; })) return null;
+  if (c.cup !== null) { L = c.cup; if (!obj(L) || L.kind !== 'tour' || !Array.isArray(L.ids) || !L.ids.every(known) || L.me !== c.club || !Array.isArray(L.groups) || L.groups.length !== 8 || !obj(L.goals)) return null; }
+  else if (c.cal.indexOf('C') >= 0) return null;
+  /* where the season stands is known from the league itself: the next league matchday, or a cup round that comes just before it */
+  var nextL = 0, prevL = -1, seenL = 0;
+  for (nextL = 0; nextL < c.cal.length; nextL++) if (c.cal[nextL] === 'L') { if (seenL === c.league.round) break; seenL++; prevL = nextL; }
+  if (c.phase === 'end') { var r = c.result; if (!obj(r) || !num(r.pos) || !num(r.n) || !Array.isArray(r.offers) || !r.offers.every(known) || typeof r.sacked !== 'boolean') return null; c.at = c.cal.length; }
+  else { c.result = null; if (nextL >= c.cal.length) return null; if (!num(c.at) || c.at !== Math.floor(c.at) || c.at <= prevL || c.at > nextL) c.at = nextL; }
+  c.made = (Array.isArray(c.made) ? c.made : []).filter(function (s) { if (typeof s !== 'string') return false; var f = s.split('|'); return f.length >= 10 && /^m\d+$/.test(f[0]) && known(f[1]) && !!LINE[f[2]] && [3, 5, 6, 7, 8].every(function (i) { return /^\d+$/.test(f[i]); }) && f[9].length > 0; });
+  var rev = int(c.rev, 0, 1e9, 0); c.rev = rev;
+  for (pid in c.moved) { var to = c.moved[pid]; if (!(known(to) || to === 'free' || to === 'gone') || !baseOf(W, c, pid)) delete c.moved[pid]; }
+  c.money = num(c.money) ? clamp(tenth(c.money), 0, 99999) : budget(W, c.club);
+  c.board = obj(c.board) && GOALS.indexOf(c.board.goal) >= 0 ? { goal: c.board.goal, conf: int(c.board.conf, 0, 100, 60) } : { goal: 'half', conf: 60 };
+  c.rep = int(c.rep, 5, 99, 40); c.seed = int(c.seed, 0, 1e9, 1); c.played = int(c.played, 0, 999, 0); c.mixed = !!c.mixed;
+  var top = 0; c.made.forEach(function (s) { top = Math.max(top, +s.slice(1, s.indexOf('|'))); }); c.next = Math.max(int(c.next, 1, 1e9, 1), top + 1);
+  touch(c);
+  var mine = {}; squad(W, c, c.club).forEach(function (p) { mine[p] = 1; });
+  var clean = function (src, test, fix) { var out = {}; if (obj(src)) for (k in src) if (baseOf(W, c, k) && test(src[k])) out[k] = fix ? fix(src[k]) : src[k]; return out; };
+  c.boost = clean(c.boost, num, function (v) { return clamp(Math.round(v), 0, 6); });
+  c.out = clean(c.out, function (v) { return num(v) && v >= 1; }, function (v) { return clamp(Math.round(v), 1, 12); }); for (k in c.out) if (!mine[k]) delete c.out[k];
+  c.why = clean(c.why, function (v) { return v === 'ban' || v === 'hurt'; }); for (k in c.why) if (!c.out[k]) delete c.why[k];
+  c.stats = clean(c.stats, function (v) { return Array.isArray(v) && v.length === 6 && v.every(num); });
+  c.news = (Array.isArray(c.news) ? c.news : []).filter(function (n) { return obj(n) && num(n.y) && typeof n.text === 'string'; }).slice(0, 30);
+  c.history = (Array.isArray(c.history) ? c.history : []).filter(function (h) { return obj(h) && num(h.year) && known(h.club) && num(h.pos) && num(h.n); }).slice(-60);
+  c.trophies = (Array.isArray(c.trophies) ? c.trophies : []).filter(function (t) { return obj(t) && num(t.year) && typeof t.name === 'string'; }).slice(-200);
+  c.window = c.window === 'summer' || c.window === 'winter' ? c.window : null;
+  if (!W.formations[c.squad.formation]) c.squad.formation = W.team[c.club].formation;
+  var seen = {}; c.squad.xi = c.squad.xi.slice(0, 11).map(function (p) { if (typeof p !== 'string' || !mine[p] || seen[p]) return null; seen[p] = 1; return p; }); while (c.squad.xi.length < 11) c.squad.xi.push(null);
+  c.squad.bench = c.squad.bench.filter(function (p) { if (typeof p !== 'string' || !mine[p] || seen[p]) return false; seen[p] = 1; return true; }).slice(0, 7);
+  mend(W, c); touch(c);
+  if (c.__m) delete c.__m; c.rev = rev;      // nothing worked out along the way is kept, and a good career comes back exactly as it was saved
+  return c.squad.xi.every(Boolean) ? c : null;
+}
+
+var api = { world: world, value: value, start: start, player: player, squad: squad, lineup: lineup, team: team, level: level, touch: touch, tidy: tidy, next: next, advance: advance, newSeason: newSeason, prize: prize, verdict: verdict, offers: offers, seasonName: seasonName, GOAL_TEXT: GOAL_TEXT, GOAL_SHORT: GOAL_SHORT, budget: budget, CUP_STAGES: CUP_STAGES, market: market, price: price, canBuy: canBuy, buy: buy, bid: bid, canSell: canSell, sell: sell, release: release, money: money, setSlot: setSlot, setBench: setBench, setFormation: setFormation, best: best, unavailable: unavailable, leagueOf: leagueOf, goalPlace: goalPlace, GOALS: GOALS, LINE: LINE, MAX_SQUAD: MAX_SQUAD, MIN_SQUAD: MIN_SQUAD, slotPos: slotPos };
+if (typeof module !== 'undefined' && module.exports) { module.exports = api; if (!root.Season) root.Season = require('./season.js'); }
+root.Career = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -6873,7 +7639,7 @@ var KEY = 'floodlight-cup-v1', STEP = 1 / 60;
 function idx(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return i; return 0; }
 function has(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return true; return false; }      // idx gives the first side for an id it does not know: ask this first
 /* cheers and squads: words and player names the player typed, by team id. */
-var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, comm: 'voice', gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, me: null, club: null, mineAt: -1, best: { fk: 0, pensW: 0, pensP: 0 }, binds: null, cup: null, league: null, tour: null };
+var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, comm: 'voice', gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, me: null, club: null, career: null, mineAt: -1, best: { fk: 0, pensW: 0, pensP: 0 }, binds: null, cup: null, league: null, tour: null };
 var R = null, snd = new Sound(), match = null, isDemo = true, paused = false, mode = 'cup', acc = 0, last = 0, cur = 'title', helpFrom = 'title', helpTab = 'key';
 var EDGES = ['pass', 'driven', 'switchP', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'skip'], IDLE = { mx: 0, my: 0, sprint: false, sprintAmt: 0, slow: false, rush: false };
 var binds = Binds.defaults(), keyIx = Binds.index(binds.key);      // which key and button does what; the player can change them
@@ -6881,7 +7647,7 @@ var rec = null, replay = null, skipped = false, capture = null;     // the last 
 var keys = {}, edge = {}, flick = null, dev = 'key';                       // dev: what the player is using, key, pad or touch
 var touch = { mx: 0, my: 0, sx: 0, sy: 0, run: false, on: false, kind: null }, pad = IDLE, padWas = null, padGp = null, direct = null, navDir = '', navT = 0, buzzT = 0, buzzP = 0, buzzes = [];
 var fans = null, bannerT = 0, lowerT = 0, toastT = 0, fullT = -1, demoT = -1, breakLock = 0, lastOpts = null, cache = {}, lastHint = '', confetti = null, uid = 0;
-var SCREENS = ['title', 'teams', 'squad', 'train', 'drill', 'me', 'club', 'tactics', 'cup', 'comp', 'break', 'pause', 'help', 'subs'];
+var SCREENS = ['title', 'teams', 'squad', 'train', 'drill', 'me', 'club', 'career', 'tactics', 'cup', 'comp', 'break', 'pause', 'help', 'subs'];
 var ROLE = { GK: 'Goalkeeper', DEF: 'Defence', MID: 'Midfield', FWD: 'Attack' };
 var ROUNDS = ['Quarter-finals', 'Semi-finals', 'Final'], ROUND1 = ['quarter-final', 'semi-final', 'final'];
 
@@ -6924,6 +7690,7 @@ function load(extra) {
   if (s.tour && s.tour.kind === 'tour' && Array.isArray(s.tour.ids) && s.tour.ids.every(known) && known(s.tour.me) && Array.isArray(s.tour.groups) && s.tour.groups.length === 8) st.tour = s.tour;
   if (S.legs !== 1) S.legs = 2;
   if (s.binds) { binds = Binds.merge(s.binds); keyIx = Binds.index(binds.key); st.binds = binds; }
+  try { st.career = s.career ? Career.tidy(world(), s.career) : null; } catch (e) { st.career = null; try { console.error('Floodlight Cup: the saved career could not be read', e); } catch (e2) {} }      // a career that cannot be trusted is left behind; everything else is kept
 }
 function setBinds(b) { binds = b; keyIx = Binds.index(b.key); st.binds = b; lastHint = null; save(); }
 /* A team with the player's own names in it, if they typed any. */
@@ -7403,8 +8170,9 @@ function startDemo() {
 
 function startMatch(o) {
   var s = st.settings;
-  var opts = { home: teamOf(o.home), away: teamOf(o.away), human: o.human, halfSeconds: s.half, difficulty: s.difficulty, offside: s.offside, assist: s.assist, knockout: !!o.knockout, two: !!o.two, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 };
-  if (s.formation) opts['formation' + o.human] = s.formation;
+  var side = function (i) { return o.career ? careerTeam(T[i].id) : teamOf(i); };      // in a career a club is the men it has now, not the men it began with
+  var opts = { home: side(o.home), away: side(o.away), human: o.human, halfSeconds: s.half, difficulty: s.difficulty, offside: s.offside, assist: s.assist, knockout: !!o.knockout, two: !!o.two, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 };
+  if (s.formation && !o.career) opts['formation' + o.human] = s.formation;
   if (o.drill === 'fk') opts.halfSeconds = 3600;      // no half-time in the middle of a practice
   opts['tactics' + o.human] = tidyTac(s.tac);
   lastOpts = o; o.kept = false; o.xp = false; o.paid = false; drill = null; drillKick = 0; two = !!o.two; act2 = [IDLE, IDLE]; edge2 = [{}, {}]; flick2 = [null, null]; padPrev = {}; seatNow = seatsNow(devices()); keySide = seatNow[0].key ? 0 : 1; subSide = o.human;
@@ -7560,12 +8328,12 @@ function showBreak() {
   var s = [['Shots', a.stats.shots, b.stats.shots], ['On target', a.stats.onTarget, b.stats.onTarget], ['Possession', p0 + '%', (100 - p0) + '%'], ['Passes', a.stats.passOk, b.stats.passOk], ['Tackles', a.stats.tackles, b.stats.tackles], ['Fouls', a.stats.fouls, b.stats.fouls], ['Corners', a.stats.corners, b.stats.corners], ['Offsides', a.stats.offsides, b.stats.offsides]];
   $('br-stats').innerHTML = s.map(function (r) { return '<b>' + r[1] + '</b><span>' + r[0] + '</span><b>' + r[2] + '</b>'; }).join('');
   var go = $('b-br-go'), alt = $('b-br-alt');
-  go.firstChild.textContent = kind === 'half' ? 'Second half' : kind === 'extra' ? 'Play extra time' : kind === 'extra2' ? 'Second half of extra time' : kind === 'pens' ? 'Take the penalties' : (lastOpts && lastOpts.comp === 'league' ? 'Back to the table' : lastOpts && (lastOpts.cup || lastOpts.comp) ? 'Back to the cup' : 'Menu');
+  go.firstChild.textContent = kind === 'half' ? 'Second half' : kind === 'extra' ? 'Play extra time' : kind === 'extra2' ? 'Second half of extra time' : kind === 'pens' ? 'Take the penalties' : (lastOpts && lastOpts.career ? 'Back to the career' : lastOpts && lastOpts.comp === 'league' ? 'Back to the table' : lastOpts && (lastOpts.cup || lastOpts.comp) ? 'Back to the cup' : 'Menu');
   var best = kind === 'full' ? m.motm() : null; $('br-motm').hidden = !best; if (best) $('br-motm').innerHTML = 'Man of the match: <b>' + esc(best.name) + '</b> · ' + esc(m.teams[best.team].data.name) + (best.st.goals ? ' · ' + best.st.goals + (best.st.goals > 1 ? ' goals' : ' goal') : '') + (best.st.assists ? ' · ' + best.st.assists + (best.st.assists > 1 ? ' assists' : ' assist') : '') + (best.st.saves ? ' · ' + best.st.saves + ' saves' : '');
-  alt.hidden = !(kind === 'full' && !(lastOpts && (lastOpts.cup || lastOpts.comp))); $('b-br-hl').hidden = !(kind === 'full' && highlights.length);
+  alt.hidden = !(kind === 'full' && !(lastOpts && (lastOpts.cup || lastOpts.comp || lastOpts.career))); $('b-br-hl').hidden = !(kind === 'full' && highlights.length);
   $('br-xp').hidden = true;
   if (kind === 'full' && lastOpts && lastOpts.drill === 'pens' && !lastOpts.kept) { lastOpts.kept = true; st.best.pensP++; if (m.winner === m.human) st.best.pensW++; save(); }
-  if (kind === 'full' && st.me && st.me.on && lastOpts && !lastOpts.drill && !lastOpts.xp) {      // my own player gets better for having played
+  if (kind === 'full' && st.me && st.me.on && lastOpts && !lastOpts.drill && !lastOpts.career && !lastOpts.xp) {      // my own player gets better for having played
     var did = Modes.played(m, two ? 0 : m.human, st.me) || (two ? Modes.played(m, 1, st.me) : null);      // with two at the pad he may be in either side
     if (did) { lastOpts.xp = true; var got = Modes.earn(st.me, { goals: did.goals, assists: did.assists, motm: !!did.man && best === did.man }); save(); $('br-xp').hidden = false; $('br-xp').textContent = st.me.name + ' earned ' + got + (got > 1 ? ' points' : ' point') + ' to spend on My player.'; }
   }
@@ -7584,6 +8352,7 @@ function showBreak() {
     var ids = [a.data.id, b.data.id]; lastOpts.kept = true;
     Season.play(compOf(lastOpts.comp), { score: [a.score, b.score], pens: m.pens || null, goals: m.goals.filter(function (g) { return !g.og; }).map(function (g) { return { id: ids[g.team], name: g.name }; }) }, simResult, freshRng()); save();
   }
+  if (kind === 'full' && lastOpts && lastOpts.career && !lastOpts.kept && st.career) { lastOpts.kept = true; caRecord(m); }
   $('lower').classList.remove('on'); $('banner').classList.remove('on');
   show('break');
 }
@@ -7599,7 +8368,8 @@ function breakGo() {
     if (!pens) banner(m.half === 2 ? 'Second half' : m.half === 3 ? 'Extra time' : 'Extra time: second half', two ? m.teams[0].data.short + ' now attack ' + (m.teams[0].dir > 0 ? 'right' : 'left') : 'You now attack ' + (m.teams[m.human].dir > 0 ? 'right' : 'left'), 2.6);
     return;
   }
-  if (lastOpts && lastOpts.comp) { startDemo(); showComp(lastOpts.comp); }
+  if (lastOpts && lastOpts.career) { startDemo(); openCareer(); }
+  else if (lastOpts && lastOpts.comp) { startDemo(); showComp(lastOpts.comp); }
   else if (lastOpts && lastOpts.cup) { startDemo(); showCup(); }
   else { startDemo(); refreshTitle(); show('title'); }
 }
@@ -7635,6 +8405,244 @@ function makeSub() {
   if (m.sub(subSide, o, n)) { snd.ui(); toast(n.name + ' is ready', 'He comes on for ' + o.name + ' the next time play stops'); subPick = { out: null, in: null }; }
   fillSubs();
 }
+/* ------------------------------------------------------------------ manager career (career.js has the rules)
+   One real club over many seasons. The career itself is st.career; the world is the game's teams and people as career.js reads them. */
+var WORLD = null, caTab = 'home', caBack = null, caF = { line: '', sort: 'ovr', show: 'all' }, caLg = 'tr', caKind = 'league';
+var CA_NO = { closed: 'The transfer window is shut.', money: 'You cannot afford him.', full: 'Your squad is full: thirty is the most.', keen: 'He would not come: he is too good for this side as it stands.', club: 'His club cannot spare him.',
+  few: 'You cannot go below sixteen players.', keeper: 'You must keep two keepers.', bid: 'No club has made an offer for him.', mine: 'He is yours already.', nobody: 'He is not for sale.' };
+function world() { return WORLD || (WORLD = Career.world(Teams.TEAMS, People, Sim.FORMATIONS)); }
+function careerTeam(id) { return Career.team(world(), st.career, id); }
+var careerSim = Season.simWith({ team: function (id) { return careerTeam(id); }, quick: Sim.quickSim, formations: Sim.FORMATIONS });
+function euro(v) { return Career.money(v); }
+function caMan(pid) { return Career.player(world(), st.career, pid); }
+function pidKey(pid) { return pid.replace(':', '_'); }
+function caLine(p) { return p.pos + ' \u00b7 ' + p.age + (p.nat ? ' \u00b7 ' + p.nat : ''); }
+function caChanged() { save(); fillCareer(); }
+function winNote(c) { var half = c.league.rounds.length / 2; return c.phase !== 'end' && c.league.round < half ? 'The transfer window is shut. It opens again after matchday ' + half + '.' : 'The transfer window is shut until the summer.'; }
+/* One player as a row to press: his overall, his name, a line about him and something on the right. */
+function caRow(p, o) {
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'cardrow ' + TIER[Cards.tier(p.ovr)] + (o.cls ? ' ' + o.cls : ''); if (o.id) b.id = o.id; b.setAttribute('data-pid', p.id);
+  b.innerHTML = '<b>' + (p.est ? '~' : '') + p.ovr + '</b><span class="nm">' + esc(p.name) + '</span><small>' + esc(o.small || caLine(p)) + '</small>' + (o.right ? '<i>' + esc(o.right) + '</i>' : '');
+  b.onclick = function () { snd.ui(); o.on(p); }; return b;
+}
+function caFill(id, rows, none) { var el = $(id); el.innerHTML = ''; rows.forEach(function (r) { el.appendChild(r); }); if (!rows.length && none) el.innerHTML = '<p class="fine">' + esc(none) + '</p>'; }
+/* A sheet laid over the page: a heading, a line of text, a list of rows and a row of buttons. */
+function caSheet(title, info, rows, buttons, back) {
+  $('ca-sheet-title').textContent = title; $('ca-sheet-info').textContent = info || ''; caFill('ca-sheet-list', rows || []);
+  var row = $('ca-sheet-row'); row.innerHTML = '';
+  (buttons || []).forEach(function (b) { var el = document.createElement('button'); el.type = 'button'; el.className = 'btn' + (b.primary ? ' primary' : ''); el.id = b.id; el.innerHTML = '<span></span>'; el.firstChild.textContent = b.text; el.disabled = !!b.off; el.onclick = function () { snd.ui(); b.on(); }; row.appendChild(el); });
+  caBack = back || (cursor && cursor.id) || null; $('ca-sheet').hidden = false;
+  setCursor(row.querySelector('.btn.primary:not([disabled])') || $('ca-sheet-list').querySelector('button') || row.querySelector('button:not([disabled])') || $('ca-sheet-close'));
+}
+function closeCaSheet() {
+  if ($('ca-sheet').hidden) return false;
+  $('ca-sheet').hidden = true; $('ca-sheet-list').innerHTML = ''; $('ca-sheet-row').innerHTML = '';
+  var back = caBack && $(caBack); caBack = null; if (back && !back.disabled && back.offsetParent !== null) setCursor(back); else focusFirst($('scr-career')); return true;
+}
+function openCareer() { caTab = st.career ? 'home' : 'new'; $('ca-sheet').hidden = true; caBack = null; fillCareer(); show('career'); }
+function fillCareer() {
+  var c = st.career, at = cursor && cursor.id, W = world(), tabs = ['home', 'squad', 'market', 'table', 'club'];
+  if (!c) caTab = 'new'; else if (tabs.indexOf(caTab) < 0) caTab = 'home';
+  ['new'].concat(tabs).forEach(function (k) { $('ca-' + k).hidden = caTab !== k; });
+  $('ca-tabs').hidden = !c; $('b-ca-sim').hidden = !c || c.phase === 'end'; $('b-ca-tac').hidden = !c || c.phase === 'end'; $('b-ca-play').hidden = !c || (c.phase === 'end' && c.result.sacked);
+  if (!c) { $('ca-tabs').innerHTML = ''; $('ca-crest').innerHTML = ''; $('ca-title').textContent = 'Manager career'; $('ca-sub').textContent = 'A club of your own'; $('ca-money').textContent = ''; fillCaNew(); }
+  else {
+    var t = T[idx(c.club)], nx = Career.next(W, c);
+    $('ca-crest').innerHTML = crest(t); $('ca-title').innerHTML = nm(t); $('ca-sub').textContent = Career.seasonName(c.year) + ' \u00b7 ' + c.league.name + (c.year ? ' \u00b7 season ' + (c.year + 1) : ''); $('ca-money').textContent = euro(c.money);
+    chips('ca-tabs', [['home', 'Home'], ['squad', 'Squad'], ['market', 'Transfers'], ['table', 'Table'], ['club', 'Club']], caTab, function (v) { caTab = v; fillCareer(); });
+    $('b-ca-play').firstChild.textContent = c.phase === 'end' ? 'Next season' : 'Kick off v ' + T[idx(nx.home === c.club ? nx.away : nx.home)].short;
+    if (caTab === 'home') fillCaHome(); else if (caTab === 'squad') fillCaSquad(); else if (caTab === 'market') fillCaMarket(); else if (caTab === 'table') fillCaTable(); else fillCaClub();
+  }
+  if (at && $(at) && cur === 'career' && !$(at).disabled && $(at).offsetParent !== null) restore($(at));
+}
+/* No career yet: a league, then a club. Each shows how good it is, what its board would want and what there is to spend. */
+function fillCaNew() {
+  var W = world(), lgs = Teams.LEAGUES.filter(function (l) { return W.clubs.some(function (x) { return x.lg === l.id; }); });
+  if (!lgs.some(function (l) { return l.id === caLg; })) caLg = lgs[0].id;
+  chips('ca-lg', lgs.map(function (l) { return [l.id, l.name]; }), caLg, function (v) { caLg = v; fillCareer(); });
+  var list = W.clubs.filter(function (x) { return x.lg === caLg; }).sort(function (a, b) { return W.level[b.id] - W.level[a.id] || (a.name < b.name ? -1 : 1); });
+  caFill('ca-clubs', list.map(function (x) {
+    var t = T[idx(x.id)], c = Career.start(W, x.id, Sim.makeRng(1)), b = document.createElement('button'); b.type = 'button'; b.className = 'cardrow ' + TIER[Cards.tier(Math.round(W.level[x.id]))]; b.id = 'ca-n-' + x.id;
+    b.innerHTML = '<b>' + Math.round(W.level[x.id]) + '</b><span class="nm">' + nm(t) + '</span><small>Goal: ' + esc(Career.GOAL_SHORT[c.board.goal](c.league.ids.length)) + '</small><i>' + euro(c.money) + '</i>';
+    b.onclick = function () { snd.ui(); caSheet('Take charge of ' + t.name + '?', 'You start in the summer of 2026 with ' + euro(c.money) + ' to spend and ' + W.byClub[x.id].length + ' players. The board wants ' + Career.GOAL_TEXT[c.board.goal](c.league.ids.length) + ' in the ' + c.league.name + '.', [],
+      [{ id: 'b-ca-yes', text: 'Start', primary: true, on: function () { st.career = Career.start(W, x.id, freshRng()); caTab = 'home'; $('ca-sheet').hidden = true; caBack = null; caChanged(); focusFirst($('scr-career')); } }, { id: 'b-ca-no', text: 'Not now', on: closeCaSheet }], b.id); };
+    return b;
+  }));
+}
+function fillCaHome() {
+  var c = st.career, W = world(), nx = Career.next(W, c), rows = Season.standing(c.league), at = 1, me = T[idx(c.club)], out = Career.unavailable(W, c), h, r = c.result;
+  rows.forEach(function (x, k) { if (x.id === c.club) at = k + 1; }); var mine = rows[at - 1];
+  if (c.phase === 'end') {
+    var champ = T[idx(r.champion)], bp = r.best ? caMan(r.best) : null, bs = r.best ? c.stats[r.best] : null;
+    h = '<span class="label">' + Career.seasonName(c.year) + ' \u00b7 the season is over</span><h3>' + (r.pos === 1 ? 'Champions' : ord(r.pos) + ' of ' + r.n) + '</h3>' +
+      '<p>' + (r.pos === 1 ? esc(me.name) + ' win the ' + esc(c.league.name) + ' with ' + r.pts + ' points.' : esc(me.name) + ' finish ' + ord(r.pos) + ' with ' + r.pts + ' points. The title goes to ' + esc(champ.name) + '.') + '</p>' +
+      (r.cup ? '<p>Continental Cup: ' + (r.cup === 'Winner' ? 'you won it.' : r.cup === 'Final' ? 'beaten in the final.' : 'out at the ' + r.cup.toLowerCase() + '.') + '</p>' : '') + '<p>Prize money: ' + euro(r.prize) + '.</p>' +
+      (r.scorer ? '<p>League top scorer: ' + esc(r.scorer.name) + ' (' + esc(T[idx(r.scorer.id)].short) + '), ' + r.scorer.goals + ' goals.</p>' : '') +
+      (bp && bs ? '<p>Your player of the season: ' + esc(bp.name) + ', ' + bs[1] + (bs[1] === 1 ? ' goal' : ' goals') + ' and ' + bs[2] + (bs[2] === 1 ? ' assist' : ' assists') + ' in ' + bs[0] + ' matches.</p>' : '');
+  } else {
+    var opp = T[idx(nx.home === c.club ? nx.away : nx.home)], home = nx.home === c.club;
+    h = '<span class="label">' + esc(nx.kind === 'cup' ? 'Continental Cup' : c.league.name) + ' \u00b7 ' + esc(nx.stage) + '</span><h3>' + (home ? nm(me) + ' v ' + nm(opp) : nm(opp) + ' v ' + nm(me)) + '</h3>' +
+      '<p>' + (home ? 'At home. ' : 'Away. ') + esc(opp.name) + ' are rated ' + Math.round(Career.level(W, c, opp.id)) + ' to your ' + Math.round(Career.level(W, c, c.club)) + '.' + (nx.knockout ? ' One match: level after ninety minutes means extra time, then penalties.' : '') + '</p>' +
+      '<p>' + (mine.p ? 'You are ' + ord(at) + ' of ' + rows.length + ' in the league with ' + mine.pts + (mine.pts === 1 ? ' point' : ' points') + ' from ' + mine.p + (mine.p === 1 ? ' match.' : ' matches.') : 'Nobody has played yet.') + '</p>';
+  }
+  $('ca-next').innerHTML = h;
+  var conf = c.board.conf, mood = conf >= 75 ? 'delighted' : conf >= 55 ? 'content' : conf >= 35 ? 'uneasy' : conf >= 20 ? 'worried' : 'losing patience';
+  $('ca-board').innerHTML = '<span class="label">The board</span><p>' + (c.phase === 'end' ? (r.sacked ? 'It wanted ' : r.met ? 'It asked for ' : 'It wanted ') + esc(Career.GOAL_TEXT[r.goal](r.n)) + (r.sacked ? ' and has let you go.' : r.met ? ' and got it.' : ' and did not get it.') : 'Wants ' + esc(Career.GOAL_TEXT[c.board.goal](c.league.ids.length)) + '. It is ' + mood + '.') + '</p>' +
+    '<div class="meter" role="img" aria-label="The board\'s confidence in you: ' + conf + ' of 100"><u style="--v:' + conf + '%"></u></div>' +
+    '<p id="ca-win-home">' + esc(c.window ? 'The ' + c.window + ' transfer window is open until your ' + (c.phase === 'pre' ? 'first' : 'next') + ' match.' : winNote(c)) + '</p>' +
+    (out.length ? '<p id="ca-out">Out: ' + out.map(function (o) { return esc(caMan(o.id).name) + ' (' + (o.why === 'ban' ? 'suspended' : o.why === 'hurt' ? 'hurt' : 'out') + ', ' + o.matches + (o.matches > 1 ? ' matches' : ' match') + ')'; }).join(', ') + '.</p>' : '');
+  var ob = $('ca-offers'), offers = c.phase === 'end' ? r.offers : [];
+  ob.hidden = !offers.length && !(c.phase === 'end' && r.sacked);
+  if (!ob.hidden) {
+    ob.innerHTML = '<span class="label">' + (r.sacked ? 'A new job' : 'Job offers') + '</span><p>' + (r.sacked ? 'These clubs would have you. Pick one to carry on.' : 'These clubs have asked for you. Take one, or stay and press Next season.') + '</p><div class="calist" id="ca-offer-list"></div>';
+    caFill('ca-offer-list', offers.map(function (id) {
+      var t = T[idx(id)], b = document.createElement('button'); b.type = 'button'; b.className = 'cardrow ' + TIER[Cards.tier(Math.round(Career.level(W, c, id)))]; b.id = 'ca-o-' + id;
+      b.innerHTML = '<b>' + Math.round(Career.level(W, c, id)) + '</b><span class="nm">' + nm(t) + '</span><small>' + esc(Career.leagueOf(W, c, id).name) + '</small><i>' + euro(Career.budget(W, id)) + '</i>';
+      b.onclick = function () { snd.ui(); caSheet('Take the job at ' + t.name + '?', 'You leave ' + me.name + ' and its money behind, and start next season with ' + t.name + '\'s squad and ' + euro(Career.budget(W, id)) + '.', [],
+        [{ id: 'b-ca-yes', text: 'Take the job', primary: true, on: function () { caNewSeason(id); } }, { id: 'b-ca-no', text: 'Not now', on: closeCaSheet }], b.id); };
+      return b;
+    }));
+  }
+  $('ca-news').innerHTML = '<span class="label">News</span>' + (c.news.length ? c.news.slice(0, 7).map(function (n) { return '<p>' + esc(n.text) + '</p>'; }).join('') : '<p>Nothing yet.</p>');
+}
+function caStatus(p, lu, out) { var c = st.career, o = out[p.id]; return o ? (o.why === 'ban' ? 'suspended' : o.why === 'hurt' ? 'hurt' : 'out') + ' ' + o.matches : c.squad.xi.indexOf(p.id) >= 0 ? 'eleven' : lu.bench.indexOf(p.id) >= 0 ? 'bench' : 'reserve'; }
+function fillCaSquad() {
+  var c = st.career, W = world(), form = Sim.FORMATIONS[c.squad.formation], lu = Career.lineup(W, c, c.club), rows = { FWD: [], MID: [], DEF: [], GK: [] }, out = {}, order = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+  Career.unavailable(W, c).forEach(function (o) { out[o.id] = o; });
+  form.forEach(function (f, k) { rows[f[0]].push(k); });
+  $('ca-rows').innerHTML = ['FWD', 'MID', 'DEF', 'GK'].map(function (role) {
+    return '<div class="line">' + rows[role].sort(function (a, b) { return form[a][2] - form[b][2]; }).map(function (k) {
+      var p = caMan(c.squad.xi[k]), o = out[p.id], stand = o ? caMan(lu.xi[k]) : null, oop = p.line !== role;
+      return '<button type="button" class="slot ' + TIER[Cards.tier(p.ovr)] + (o ? ' outm' : oop ? ' oop' : '') + '" id="ca-s-' + k + '" data-k="' + k + '"><b>' + (p.est ? '~' : '') + p.ovr + '</b><span class="nm">' + esc(p.name) + '</span><small>' +
+        esc(o ? (o.why === 'ban' ? 'Suspended: ' : 'Hurt: ') + stand.name + ' plays' : p.pos + ' \u00b7 ' + p.age + (oop ? ' \u00b7 out of position' : '')) + '</small></button>';
+    }).join('') + '</div>';
+  }).join('');
+  [].forEach.call($('ca-rows').querySelectorAll('.slot'), function (b) { b.onclick = function () { snd.ui(); openCaSlot(+b.getAttribute('data-k')); }; });
+  chips('ca-form', Object.keys(Sim.FORMATIONS).map(function (f) { return [f, f]; }), c.squad.formation, function (f) { Career.setFormation(W, c, f); fillCareer(); });
+  caFill('ca-bench', lu.bench.map(function (pid, i) { return caRow(caMan(pid), { id: 'ca-b-' + i, on: function () { openCaBench(i); } }); }), 'Nobody is left for the bench.');
+  var sq = Career.squad(W, c, c.club).map(caMan).sort(function (a, b) { return order[a.line] - order[b.line] || b.ovr - a.ovr || (a.id < b.id ? -1 : 1); });
+  $('ca-all-label').textContent = 'Everybody \u00b7 ' + sq.length + ' players';
+  caFill('ca-all', sq.map(function (p) {
+    var s = c.stats[p.id], st2 = caStatus(p, lu, out);
+    return caRow(p, { id: 'ca-p-' + pidKey(p.id), small: caLine(p) + ' \u00b7 ' + st2 + (s && s[0] ? ' \u00b7 ' + s[0] + (s[0] === 1 ? ' match' : ' matches') + (s[1] ? ', ' + s[1] + (s[1] === 1 ? ' goal' : ' goals') : '') : ''), right: euro(p.value), cls: out[p.id] ? 'outm' : '', on: openCaPlayer });
+  }));
+}
+/* Who can go in a place of the eleven: keepers for the goal, everybody else for the rest; men of that line first, then the best. */
+function openCaSlot(k) {
+  var c = st.career, W = world(), role = Sim.FORMATIONS[c.squad.formation][k][0], lu = Career.lineup(W, c, c.club), out = {};
+  Career.unavailable(W, c).forEach(function (o) { out[o.id] = o; });
+  var list = Career.squad(W, c, c.club).map(caMan).filter(function (p) { return (p.line === 'GK') === (k === 0) && !out[p.id]; }).sort(function (a, b) { return (a.line === role ? 0 : 1) - (b.line === role ? 0 : 1) || b.ovr - a.ovr || (a.id < b.id ? -1 : 1); });
+  caSheet('Pick ' + PICK[role], '', list.map(function (p) {
+    var here = c.squad.xi[k] === p.id, inXI = c.squad.xi.indexOf(p.id) >= 0;
+    return caRow(p, { small: caLine(p) + ' \u00b7 ' + caStatus(p, lu, out), right: here ? 'Here now' : inXI ? 'Swap' : '', on: function () { Career.setSlot(W, c, k, p.id); save(); closeCaSheet(); fillCareer(); } });
+  }), [], 'ca-s-' + k);
+}
+/* A seat on the bench: anybody who is not in the eleven. */
+function openCaBench(i) {
+  var c = st.career, W = world(), lu = Career.lineup(W, c, c.club), out = {};
+  Career.unavailable(W, c).forEach(function (o) { out[o.id] = o; });
+  var list = Career.squad(W, c, c.club).map(caMan).filter(function (p) { return lu.xi.indexOf(p.id) < 0 && !out[p.id]; }).sort(function (a, b) { return b.ovr - a.ovr || (a.id < b.id ? -1 : 1); });
+  caSheet('Pick a substitute', 'A keeper is always kept on the bench.', list.map(function (p) {
+    var at = lu.bench.indexOf(p.id);
+    return caRow(p, { small: caLine(p) + ' \u00b7 ' + (at >= 0 ? 'bench' : 'reserve'), right: at === i ? 'Here now' : at >= 0 ? 'Swap' : '', on: function () {
+      var seats = lu.bench.slice(); if (at >= 0) seats[at] = seats[i]; seats[i] = p.id;
+      c.squad.bench.slice().forEach(function (q) { Career.setBench(W, c, q, false); }); seats.forEach(function (q) { Career.setBench(W, c, q, true); });
+      save(); closeCaSheet(); fillCareer();
+    } });
+  }), [], 'ca-b-' + i);
+}
+function caAbout(p) { var s = st.career.stats[p.id]; return caLine(p).replace(p.nat, People.country(p.nat) || p.nat) + ' \u00b7 overall ' + (p.est ? '~' : '') + p.ovr + (p.pot > p.ovr ? ' (may reach ' + p.pot + ')' : '') + ' \u00b7 worth ' + euro(p.value) + (p.made ? ' \u00b7 an invented player' : '') + '.' + (s && s[0] ? ' This season: ' + s[0] + (s[0] === 1 ? ' match, ' : ' matches, ') + s[1] + (s[1] === 1 ? ' goal, ' : ' goals, ') + s[2] + (s[2] === 1 ? ' assist' : ' assists') + (s[3] ? ', ' + s[3] + (s[3] === 1 ? ' yellow card' : ' yellow cards') : '') + (s[4] ? ', ' + s[4] + (s[4] === 1 ? ' red card' : ' red cards') : '') + '.' : ''); }
+/* One of my own men: what there is to know about him, and selling him or letting him go while a window is open. */
+function openCaPlayer(p) {
+  var c = st.career, W = world(), b = Career.bid(W, c, p.id), why = Career.canSell(W, c, p.id), whyFree = Career.canSell(W, c, p.id, true), back = 'ca-p-' + pidKey(p.id);
+  var done = function (head, sub) { save(); $('ca-sheet').hidden = true; caBack = null; fillCareer(); focusFirst($('scr-career')); toast(head, sub); };
+  caSheet(p.name, caAbout(p) + ' ' + (why === '' ? '' : why === 'bid' ? CA_NO.bid + ' You can let him go for nothing.' : CA_NO[why]), [], [
+    { id: 'b-ca-sell', text: b ? 'Sell to ' + T[idx(b.club)].name + ' for ' + euro(b.amount) : 'Sell', off: why !== '', on: function () { if (Career.sell(W, c, p.id)) done(p.name + ' sold', euro(b.amount) + ' from ' + T[idx(b.club)].name); } },
+    { id: 'b-ca-release', text: 'Let him go', off: whyFree !== '', on: function () { if (Career.release(W, c, p.id)) done(p.name + ' has left', 'He is a free agent now'); } },
+    { id: 'b-ca-no', text: 'Close', on: closeCaSheet }], back);
+}
+/* A man at another club, or without one: what he costs and whether I can sign him. */
+function openCaTarget(x) {
+  var c = st.career, W = world(), why = Career.canBuy(W, c, x.id), p = caMan(x.id), back = 'ca-m-' + pidKey(x.id);
+  caSheet(p.name, (p.club === 'free' ? 'Without a club. ' : T[idx(p.club)].name + '. ') + caAbout(p).replace(/ This season:.*$/, '') + (p.club === 'free' ? ' He would cost nothing.' : ' His club asks ' + euro(x.price) + '.') + (why ? ' ' + CA_NO[why] : ''), [], [
+    { id: 'b-ca-sign', text: x.price ? 'Sign for ' + euro(x.price) : 'Sign him', primary: true, off: why !== '', on: function () { if (Career.buy(W, c, x.id)) { save(); $('ca-sheet').hidden = true; caBack = null; fillCareer(); focusFirst($('scr-career')); toast(p.name + ' has signed', x.price ? euro(x.price) + ' to ' + T[idx(p.club)].name : 'A free agent'); } } },
+    { id: 'b-ca-no', text: 'Close', on: closeCaSheet }], back);
+}
+function fillCaMarket() {
+  var c = st.career, W = world(), n = Career.squad(W, c, c.club).length;
+  $('ca-win').textContent = (c.window ? 'The ' + c.window + ' window is open.' : winNote(c) + ' You can look, but not deal.') + ' You have ' + euro(c.money) + ' and ' + n + ' of ' + Career.MAX_SQUAD + ' players. To sell, pick a man on the Squad page.';
+  chips('ca-f-line', [['', 'All'], ['GK', 'Keepers'], ['DEF', 'Defenders'], ['MID', 'Midfielders'], ['FWD', 'Forwards']], caF.line, function (v) { caF.line = v; fillCareer(); });
+  chips('ca-f-sort', [['ovr', 'Best'], ['pot', 'Most promising'], ['price', 'Cheapest'], ['age', 'Youngest']], caF.sort, function (v) { caF.sort = v; fillCareer(); });
+  chips('ca-f-show', [['all', 'Everybody'], ['can', 'I can sign'], ['free', 'Free agents']], caF.show, function (v) { caF.show = v; fillCareer(); });
+  var list = Career.market(W, c, { line: caF.line || undefined, sort: caF.sort, free: caF.show === 'free', limit: caF.show === 'can' ? 5000 : 40 });
+  if (caF.show === 'can') list = list.filter(function (x) { return Career.canBuy(W, c, x.id) === ''; }).slice(0, 40);
+  caFill('ca-list', list.map(function (x) {
+    return caRow(x, { id: 'ca-m-' + pidKey(x.id), small: caLine(x) + ' \u00b7 ' + (x.club === 'free' ? 'no club' : T[idx(x.club)].short) + (x.pot > x.ovr ? ' \u00b7 may reach ' + x.pot : ''), right: x.price ? euro(x.price) : 'Free', cls: Career.canBuy(W, c, x.id) === '' ? '' : 'dim', on: openCaTarget });
+  }), caF.show === 'can' ? (c.window ? 'Nobody you can sign fits that.' : 'Nobody can be signed while the window is shut.') : 'Nobody fits that.');
+}
+function fillCaTable() {
+  var c = st.career, lg = c.league, cup = c.cup, left = '', right = '', r = lg.round, over = lg.done;
+  if (!cup) caKind = 'league';
+  chips('ca-t-kind', cup ? [['league', lg.name], ['cup', 'Continental Cup']] : [['league', lg.name]], caKind, function (v) { caKind = v; fillCareer(); });
+  if (caKind === 'league') {
+    var rows = Season.standing(lg);
+    left = '<div>' + rowsHtml(rows, lg, { full: true, q: Career.goalPlace(c.board.goal, rows.length) }) + '</div>';
+    if (!over) right += boxHtml('Matchday ' + (r + 1), lg.rounds[r].map(function (f) { return fxHtml(lg, lg.ids[f[0]], lg.ids[f[1]], null); }).join(''));
+    if (r > 0) right += boxHtml(over ? 'Last matchday' : 'Matchday ' + r + ' results', lg.rounds[r - 1].map(function (f, k) { return fxHtml(lg, lg.ids[f[0]], lg.ids[f[1]], lg.res[r - 1][k]); }).join(''));
+    right += scorersHtml(lg);
+  } else if (cup.stage === 'groups') {
+    var gi = Season.myGroup(cup), g = cup.groups[gi], fx = '';
+    g.rounds.forEach(function (rd, ri) { fx += '<span class="fxday">Matchday ' + (ri + 1) + '</span>' + rd.map(function (f, k) { return fxHtml(cup, g.ids[f[0]], g.ids[f[1]], g.res[ri][k]); }).join(''); });
+    left = '<div class="groups">' + cup.groups.map(function (x, k) { return rowsHtml(Season.standing(cup, k), cup, { cap: 'Group ' + 'ABCDEFGH'.charAt(k), q: 2 }); }).join('') + '</div>';
+    right = boxHtml('Group ' + 'ABCDEFGH'.charAt(gi) + ' fixtures', fx) + scorersHtml(cup);
+  } else {
+    left = '<div class="bracket four">' + cup.ko.map(function (round, k) { return '<div class="round"><span class="label">' + Season.KO[k] + '</span>' + round.map(function (t) { return '<div class="tie' + (t.a === cup.me || t.b === cup.me ? ' mine' : '') + '">' + koSide(t, t.a) + koSide(t, t.b) + '</div>'; }).join('') + '</div>'; }).join('') + '</div>';
+    right = scorersHtml(cup);
+  }
+  $('ca-t-body').innerHTML = left + '<div class="cpside">' + right + '</div>'; $('ca-t-body').classList.toggle('wide', caKind === 'cup' && cup.stage !== 'groups');
+}
+function fillCaClub() {
+  var c = st.career, W = world(), h = '', mine = Object.keys(c.stats).map(function (pid) { return { p: caMan(pid), s: c.stats[pid] }; }).filter(function (x) { return x.p && x.p.club === c.club && x.s[0] > 0; }).sort(function (a, b) { return b.s[1] - a.s[1] || b.s[2] - a.s[2] || b.s[0] - a.s[0]; });
+  h += '<div class="cpbox"><span class="label">You</span><p>Your name as a manager stands at ' + c.rep + ' of 99. ' + (c.history.length ? c.history.length + (c.history.length === 1 ? ' season' : ' seasons') + ' behind you' : 'This is your first season') + ', ' + (c.trophies.length ? c.trophies.length + (c.trophies.length === 1 ? ' trophy.' : ' trophies.') : 'no trophies yet.') + '</p>' +
+    (c.trophies.length ? '<p id="ca-trophies">' + c.trophies.map(function (t) { return esc(t.name) + ' ' + Career.seasonName(t.year); }).join(' \u00b7 ') + '</p>' : '') + '</div>';
+  if (c.history.length) h += '<table class="lgt" id="ca-history"><caption>Seasons</caption><thead><tr><th class="n">Season</th><th class="n">Club</th><th>Place</th><th>Pts</th><th class="n x">Cup</th><th class="n">Board</th></tr></thead><tbody>' + c.history.slice().reverse().map(function (x) {
+    return '<tr><td class="n">' + Career.seasonName(x.year) + '</td><td class="n"><div>' + crest(T[idx(x.club)]) + '<span>' + nm(T[idx(x.club)]) + '</span></div></td><td>' + x.pos + ' of ' + x.n + '</td><td class="pts">' + x.pts + '</td><td class="n x">' + esc(x.cup || '-') + '</td><td class="n">' + (x.sacked ? 'Sacked' : x.met ? 'Pleased' : 'Wanted more') + '</td></tr>'; }).join('') + '</tbody></table>';
+  h += boxHtml('This season', mine.slice(0, 8).map(function (x) { return '<div class="scr"><span></span><span>' + esc(x.p.name) + '</span><em>' + x.s[0] + (x.s[0] === 1 ? ' match' : ' matches') + (x.s[2] ? ', ' + x.s[2] + (x.s[2] === 1 ? ' assist' : ' assists') : '') + '</em><b>' + x.s[1] + '</b></div>'; }).join('') || '<p>No matches played yet.</p>');
+  h += '<p class="fine">Ages and squads are as of ' + People.asOf + '. The men outside each club\'s eleven and bench have estimated overalls (~). Academy boys and the youngsters who replace retired players are invented. There is no lower division: in a full league, finishing in the bottom three costs you the job instead.</p>';
+  $('ca-c-body').innerHTML = h;
+  var S = st.settings;      // the same two settings as on the Quick match page: they hold for every match I play
+  chips('ca-o-diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard'], ['legend', 'Legend']], S.difficulty, function (v) { S.difficulty = v; fillCareer(); });
+  chips('ca-o-half', [[120, '2 min'], [180, '3 min'], [300, '5 min']], S.half, function (v) { S.half = v; fillCareer(); });
+}
+function caNewSeason(to) { if (Career.newSeason(world(), st.career, freshRng(), to || undefined)) { caTab = 'home'; $('ca-sheet').hidden = true; caBack = null; caChanged(); focusFirst($('scr-career')); } }
+function caPlay() {
+  var c = st.career, nx; if (!c) return;
+  if (c.phase === 'end') { if (!c.result.sacked) caNewSeason(null); return; }
+  nx = Career.next(world(), c); if (!nx) return;
+  startMatch({ home: idx(nx.home), away: idx(nx.away), human: nx.home === c.club ? 0 : 1, knockout: nx.knockout, career: true });
+}
+/* Have my own match worked out like the others. */
+function caSim() {
+  var c = st.career; if (!c || c.phase === 'end') return;
+  var res = Career.advance(world(), c, null, careerSim, freshRng()); save();
+  if (res) toast(T[idx(res.home)].short + ' ' + res.score[0] + ' - ' + res.score[1] + ' ' + T[idx(res.away)].short + (res.pens ? ' (' + res.pens[0] + '-' + res.pens[1] + ' on penalties)' : ''), res.stage);
+  fillCareer(); if (st.career.phase === 'end') focusFirst($('scr-career'));
+}
+/* A match of the career that I played myself, written into its records: the score, who scored and made goals, who played, the cards and the men hurt. */
+function caRecord(m) {
+  var c = st.career, side = m.human, ids = [m.teams[0].data.id, m.teams[1].data.id], rng = freshRng(), best = m.motm();
+  var mine = { score: [m.teams[0].score, m.teams[1].score], pens: m.pens || null,
+    goals: m.goals.filter(function (g) { return !g.og; }).map(function (g) { return { id: ids[g.team], name: g.name, pid: g.pid, assist: g.assistPid }; }),
+    played: (side === 0 ? m.o.home : m.o.away).players.map(function (p) { return p.pid; }).concat(m.book.subs.filter(function (s) { return s.team === side; }).map(function (s) { return s.on; })),
+    cards: m.book.cards.filter(function (k) { return k.team === side; }).map(function (k) { return { pid: k.pid, red: k.red }; }),
+    hurt: m.book.hurt.filter(function (h) { return h.team === side; }).map(function (h) { return { pid: h.pid, matches: 1 + Math.floor(rng() * 3) }; }), motm: best && best.team === side ? best.pid : null };
+  Career.advance(world(), c, mine, careerSim, rng); save();
+}
+function caEnd() {
+  caSheet('End this career?', 'Everything about it is forgotten: the seasons, the squad and the money. The rest of the game is untouched.', [],
+    [{ id: 'b-ca-yes', text: 'End it', on: function () { st.career = null; $('ca-sheet').hidden = true; caBack = null; caChanged(); focusFirst($('scr-career')); } }, { id: 'b-ca-no', text: 'Keep it', primary: true, on: closeCaSheet }], 'b-ca-end');
+}
+
 /* ------------------------------------------------------------------ training and a player of my own (modes.js has the rules) */
 var drill = null, drillKick = 0, POSN = { DEF: 'Defender', MID: 'Midfielder', FWD: 'Forward' };
 function openTrain() {
@@ -7767,7 +8775,7 @@ function tidyTakers(o) { var out = {}; ['pen', 'fk', 'corner'].forEach(function 
 /* What the tactics screen is showing: the match that is on (one of its sides), or my plan for the next one. */
 function tacNow() {
   if (tacFrom === 'pause') { var t = match.teams[tacSide]; return { live: t, name: t.data.name, tac: t.tac, takers: t.takers, men: t.players.map(function (p) { return { i: p.idx, name: p.name, num: p.num }; }), mine: !two && tacSide === match.human }; }
-  var me = T[st.settings.team], names = teamOf(st.settings.team).players;
+  var me = tacFrom === 'career' ? T[idx(st.career.club)] : T[st.settings.team], names = tacFrom === 'career' ? careerTeam(st.career.club).players : teamOf(st.settings.team).players;
   return { live: null, name: me.name, tac: st.settings.tac, takers: st.takers[me.id] || { pen: -1, fk: -1, corner: -1 }, men: names.map(function (p, i) { return { i: i, name: p.name, num: p.num }; }), mine: true, id: me.id };
 }
 function setTac(key, v) {
@@ -7818,6 +8826,7 @@ function toggleSound() {
 var NOPADS = 'This window blocks controllers. Open the game as a page of its own in Chrome or Edge to use one.';
 function refreshTitle() {
   $('b-continue').hidden = !(st.cup && st.cup.champion < 0);
+  $('b-career').firstChild.textContent = st.career ? 'Continue career' : 'Career';
   $('b-league').firstChild.textContent = compLive('league') ? 'Continue season' : 'League season'; $('b-tour').firstChild.textContent = compLive('tour') ? 'Continue group cup' : 'Group cup';
   $('pad-line').textContent = padWas ? padWas.name + ' connected. You can play without touching the keyboard.' : Pads.blocked('gamepad') ? NOPADS : 'Got a DualSense? Connect it by USB or Bluetooth, then press any button.';
 }
@@ -7876,6 +8885,7 @@ addEventListener('keydown', function (e) {
     else if (cur === 'tactics') $('b-tc-back').click();
     else if (cur === 'train') $('b-tr-back').click(); else if (cur === 'me') $('b-mp-done').click(); else if (cur === 'drill') $('b-dr-menu').click();
     else if (cur === 'club') { if (!closeSheet()) $('b-cl-back').click(); }
+    else if (cur === 'career') { if (!closeCaSheet()) $('b-ca-back').click(); }
   } else if (ARROWS[c] && cur && !(e.target && /^(SELECT|TEXTAREA)$/.test(e.target.tagName))) { e.preventDefault(); setDev('key'); moveFocus(ARROWS[c]); }
   else if (cur === 'pause' && (binds.key.pause || []).indexOf(c) >= 0) togglePause();
 });
@@ -8020,11 +9030,11 @@ function menuPad(a, b, dt) {
     if (rs !== rsDir) { rsDir = rs; if (rs && !solo()) { snd.ui(); if (rs === 'r' || rs === 'l') stepTeam('b', rs === 'r' ? 1 : -1); else stepLeague('b', rs === 'd' ? 1 : -1); } }
   }
   if (hit('cross')) { if (cursor && scr.contains(cursor) && cursor.offsetParent !== null) cursor.click(); else focusFirst(scr); }
-  else if (hit('circle')) { if (cur === 'teams') { if (!closePicker()) show('title'); } else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'comp') $('b-cp-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'subs') $('b-sub-back').click(); else if (cur === 'tactics') $('b-tc-back').click(); else if (cur === 'train') $('b-tr-back').click(); else if (cur === 'me') $('b-mp-done').click(); else if (cur === 'drill') $('b-dr-menu').click(); else if (cur === 'club') { if (!closeSheet()) $('b-cl-back').click(); } else if (cur === 'pause') togglePause(); }
+  else if (hit('circle')) { if (cur === 'teams') { if (!closePicker()) show('title'); } else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'comp') $('b-cp-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'subs') $('b-sub-back').click(); else if (cur === 'tactics') $('b-tc-back').click(); else if (cur === 'train') $('b-tr-back').click(); else if (cur === 'me') $('b-mp-done').click(); else if (cur === 'drill') $('b-dr-menu').click(); else if (cur === 'club') { if (!closeSheet()) $('b-cl-back').click(); } else if (cur === 'career') { if (!closeCaSheet()) $('b-ca-back').click(); } else if (cur === 'pause') togglePause(); }
   else if (hit('options')) { var p = (scr.querySelector('.picker:not([hidden])') || scr).querySelector('.btn.primary:not([hidden]):not([disabled])'); if (p) p.click(); }      // with a list laid over the page, the list's own main button
   else if (hit('l1') || hit('r1')) {
     if (cur === 'teams') { if ($('picker').hidden) { snd.ui(); stepLeague(cursor && $('side-b').contains(cursor) && !solo() ? 'b' : 'a', hit('r1') ? 1 : -1); } return; }
-    var tabs = $(cur === 'club' ? 'cl-tabs' : 'help-tabs').children, on = 0, n = tabs.length; if (cur !== 'help' && !(cur === 'club' && $('cl-sheet').hidden)) return;
+    var tabs = $(cur === 'club' ? 'cl-tabs' : cur === 'career' ? 'ca-tabs' : 'help-tabs').children, on = 0, n = tabs.length; if (!n || (cur !== 'help' && !(cur === 'club' && $('cl-sheet').hidden) && !(cur === 'career' && $('ca-sheet').hidden))) return;
     for (var i = 0; i < n; i++) if (tabs[i].getAttribute('aria-pressed') === 'true') on = i;
     tabs[(on + (hit('r1') ? 1 : n - 1)) % n].click();
   }
@@ -8435,6 +9445,9 @@ function boot(data) {
   click('b-tr-fk', function () { startMatch({ home: st.settings.team, away: st.settings.opp, human: 0, knockout: false, drill: 'fk' }); });
   click('b-tr-pens', function () { startMatch({ home: st.settings.team, away: st.settings.opp, human: 0, knockout: true, drill: 'pens' }); });
   click('b-dr-again', function () { startMatch(lastOpts); }); click('b-dr-menu', function () { paused = false; startDemo(); refreshTitle(); show('title'); });
+  click('b-career', openCareer); click('b-ca-back', function () { refreshTitle(); show('title'); }); click('b-ca-play', caPlay); click('b-ca-sim', caSim); click('b-ca-tac', function () { openTactics('career'); }); click('b-ca-end', caEnd);
+  click('ca-sheet-close', closeCaSheet); click('b-ca-best', function () { Career.best(world(), st.career); caChanged(); });
+  $('ca-sheet').addEventListener('click', function (e) { if (e.target === $('ca-sheet')) closeCaSheet(); });
   click('b-club', openClub); click('b-cl-back', function () { refreshTitle(); show('title'); }); click('cl-sheet-close', closeSheet); click('b-cl-ok', closeSheet);
   click('b-cl-ok-best', function () { Cards.best(st.club, POOL); clubTab = 'eleven'; $('cl-sheet').hidden = true; sheetBack = null; clubChanged(); focusFirst($('scr-club')); });
   click('b-cl-best', function () { Cards.best(st.club, POOL); clubChanged(); });
@@ -8463,7 +9476,7 @@ function boot(data) {
   click('pk-close', closePicker);
   $('picker').addEventListener('click', function (e) { if (e.target === $('picker')) closePicker(); });
   click('b-squad', function () { if (T[st.settings.team].group === 'mine') openClub(); else openSquad(); }); click('b-tactics', function () { openTactics('teams'); }); click('b-p-tactics', function () { openTactics('pause'); });
-  click('b-tc-back', function () { if (tacFrom === 'pause') { pauseOpts(); show('pause'); setCursor($('b-p-tactics')); } else { refreshTeams(); show('teams'); setCursor($('b-tactics')); } });
+  click('b-tc-back', function () { if (tacFrom === 'pause') { pauseOpts(); show('pause'); setCursor($('b-p-tactics')); } else if (tacFrom === 'career') { fillCareer(); show('career'); setCursor($('b-ca-tac')); } else { refreshTeams(); show('teams'); setCursor($('b-tactics')); } });
   ['pen', 'fk', 'corner'].forEach(function (k) { click('tc-' + k + '-prev', function () { stepTaker(k, -1); }); click('tc-' + k + '-next', function () { stepTaker(k, 1); }); click('tc-' + k, function () { stepTaker(k, 1); }); });
   click('b-sq-ok', closeSquad);
   click('b-sq-reset', function () { delete st.squads[T[st.settings.team].id]; save(); openSquad(); });
@@ -8534,7 +9547,7 @@ window.__fc = {
   until: function (fn, maxSec) { var n = 0, lim = (maxSec || 60) * 60; while (n < lim && match && !fn(match)) { hookStep(); n++; } return n / 60; },
   get replay() { return replay; }, get binds() { return binds; }, get capture() { return capture; },
   press: function (name) { edge[name] = true; }, keys: function () { return keys; }, screen: function () { return cur; },
-  get fans() { return fans; }, sound: snd, teams: T, pool: POOL, luck: function (seed) { packRng = Sim.makeRng(seed); },
+  get fans() { return fans; }, sound: snd, teams: T, pool: POOL, world: world, get career() { return st.career; }, set career(c) { st.career = c; }, luck: function (seed) { packRng = Sim.makeRng(seed); },
   showComp: function (k) { showComp(k); }, cycleTactic: cycleTactic, get drill() { return drill; }, get highlights() { return highlights; }, get booth() { return booth; }, get two() { return two; }, seats: function () { return seatNow; },
   /* put a team on each side, by name or scoreboard code */
   pick: function (home, away) {

@@ -5,7 +5,11 @@
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 globalThis.Sim = require(path.join(root, 'src/sim.js')); const Teams = require(path.join(root, 'src/teams.js'));
 const LINE = { GK: 'GK', DEF: 'DEF', MID: 'MID', FWD: 'FWD', D: 'DEF', CB: 'DEF', LB: 'DEF', RB: 'DEF', LWB: 'DEF', RWB: 'DEF', M: 'MID', CM: 'MID', DM: 'MID', AM: 'MID', LM: 'MID', RM: 'MID', F: 'FWD', CF: 'FWD', LW: 'FWD', RW: 'FWD', ST: 'FWD' };
-const words = n => n.toLocaleLowerCase('tr').replace(/[.]/g, ' ').split(/\s+/).filter(w => w.length >= 3);
+/* Names are compared without accents or capitals: Pulisic is Pulišić, Kang-in is Kang-In. */
+const plain = n => n.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const words = n => plain(n).replace(/[.]/g, ' ').split(/\s+/).filter(w => w.length >= 3);
+/* Men who had left by December 2026: their old club's page no longer lists them and another club's does (research/people.txt). */
+const GONE = { new: ['Woltemade'], avl: ['Martínez'], oma: ['Balerdi'], mon: ['Kehrer'], tot: ['Sarr'] };
 /* Is this name one of the eleven? Yes if it shares a word with any of them: "Enzo Fernández" is the eleven's "Enzo". */
 const inXI = id => { const set = new Set(); for (const p of team(id).players) for (const w of words(p.name)) set.add(w); return { has: name => words(name).some(w => set.has(w)) }; };
 const text = fs.readFileSync(path.join(root, 'research/squads.txt'), 'utf8').split('\n'), out = {}, notes = [];
@@ -49,7 +53,7 @@ if (fs.existsSync(extra)) { let id = null; for (let l of fs.readFileSync(extra, 
   const add = l.startsWith('+'); if (add) l = l.slice(1);      // "+ ..." adds to the bench found above instead of replacing it
   /* These lists were asked for without the eleven, so only an exact namesake is dropped; and a club's man is dropped if another club fields him (same name, same rating):
      the ratings pages are older than the elevens, and he has moved. */
-  const low = n => n.toLocaleLowerCase('tr'), own = new Set(team(id).players.map(p => low(p.name))), club = team(id).group !== 'nation';
+  const low = plain, own = new Set(team(id).players.map(p => low(p.name)).concat((GONE[id] || []).map(low))), club = team(id).group !== 'nation';
   const moved = p => club && p.ovr && Teams.TEAMS.some(t => t.id !== id && t.group !== 'nation' && t.players.some(q => low(q.name) === low(p.name) && q.r && q.r.ovr === p.ovr));
   pick(id, (add ? pools[id] || [] : []).concat(l.split(',').map(e => { const w = e.trim().split(' '), ovr = /^\d+$/.test(w[w.length - 1]) ? +w.pop() : 0, pos = LINE[w.pop()] || 'MID', num = /^\d+$/.test(w[0]) ? +w.shift() : 0; return { num, name: w.join(' '), pos, starts: 0, ovr }; }).filter(p => { if (!p.name || own.has(low(p.name))) return false; if (moved(p)) { notes.push(id + ': ' + p.name + ' plays elsewhere'); return false; } return true; }))); id = null; } } }
 const file = path.join(root, 'src/teams.js'), src = fs.readFileSync(file, 'utf8'), a = src.indexOf('/* bench:begin'), b = src.indexOf('/* bench:end */');

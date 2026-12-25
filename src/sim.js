@@ -138,6 +138,7 @@ class Match {
     this.two = !!o.two && this.human >= 0;      // two people at one computer: both sides are played, each with its own input
     this.time = 0; this.clock = 0; this.half = 1; this.stateT = 0;
     this.events = []; this.goals = [];
+    this.book = { cards: [], hurt: [], subs: [] };      // for a career: every card, injury and change, by the player's own id where the side gave one
     /* Held: mx, my (0..1 each way), sprint with sprintAmt (0..1, how hard), slow (close control or jockey), rush (keeper out).
        Once per press: the rest. pass, through, lob, skill and the shot are for your ball; switchP, slide and rush for theirs.
        flick is a direction: a skill move with the ball, a change of player without it. skip ends a celebration.
@@ -182,7 +183,7 @@ class Match {
           phy: clamp((rt.phy - 10) / 85, 0.05, 1), stars: rt.dri >= 88 ? 5 : rt.dri >= 83 ? 4 : rt.dri >= 76 ? 3 : 2 };
       }
       var p = {
-        id: i * 11 + k, team: i, idx: k, role: role, slot: { x: f[1], y: f[2] },
+        id: i * 11 + k, team: i, idx: k, role: role, slot: { x: f[1], y: f[2] }, pid: pd.pid || null,
         name: pd.name, num: pd.num, look: pd.look || 0, hair: pd.hair >= 0 ? pd.hair : -1, boots: pd.boots >= 0 ? pd.boots : -1, ovr: Math.round(rating), stars: A.stars, phy: A.phy, foot: pd.foot === 'L' || pd.foot === 'R' ? pd.foot : footOf(pd.name, role, f[2]), wf: weakOf(pd.name, rating),
         x: 0, y: 0, vx: 0, vy: 0, face: dir > 0 ? 0 : Math.PI,
         pace: A.pace * diff.speed, shot: A.shot, pass: A.pass, tackle: A.tackle, ctl: A.ctl,
@@ -199,7 +200,7 @@ class Match {
     var B = data.bench || [], x = this.rngX, lx = function () { return x() - 0.5; };
     for (k = 0; k < B.length; k++) {
       var bd = B[k], br = bd.pos || 'MID', brt = bd.r || null, bo = brt ? brt.ovr : (br === 'GK' ? R.gk : br === 'DEF' ? R.def : br === 'MID' ? R.mid : R.att) - 2, bq = clamp((bo - 52) / 42, 0.08, 1), bl = brt ? function () { return 0; } : lx;
-      t.bench.push({ name: bd.name, num: bd.num, look: bd.look || 0, role: br, ovr: Math.round(bo), est: !brt || !!brt.est, used: false, queued: false, phy: 0.75, stars: br === 'GK' ? 1 : br === 'DEF' ? 2 : 3, foot: footOf(bd.name, br, 0), wf: weakOf(bd.name, bo),
+      t.bench.push({ pid: bd.pid || null, name: bd.name, num: bd.num, look: bd.look || 0, role: br, ovr: Math.round(bo), est: !brt || !!brt.est, used: false, queued: false, phy: 0.75, stars: br === 'GK' ? 1 : br === 'DEF' ? 2 : 3, foot: footOf(bd.name, br, 0), wf: weakOf(bd.name, bo),
         pace: (6.95 + 1.2 * bq + (br === 'FWD' ? 0.2 : br === 'DEF' ? -0.05 : br === 'GK' ? -0.5 : 0.05) + bl() * 0.3) * diff.speed, shot: clamp(bq + (br === 'FWD' ? 0.12 : br === 'DEF' ? -0.22 : 0) + bl() * 0.12, 0.05, 1),
         pass: clamp(bq + (br === 'MID' ? 0.1 : 0) + bl() * 0.12, 0.05, 1), tackle: clamp(bq + (br === 'DEF' ? 0.14 : br === 'FWD' ? -0.2 : 0) + bl() * 0.12, 0.05, 1), ctl: clamp(bq + (br === 'FWD' ? 0.06 : br === 'MID' ? 0.08 : -0.06) + bl() * 0.12, 0.05, 1), gk: br === 'GK' ? bq : 0 });
     }
@@ -1215,7 +1216,7 @@ class Match {
 
   _foul(q, c, slide) {
     var b = this.ball, t = this.teams[q.team], ownGx = -t.dir * HX, ref = this.officials[0];
-    var pen = this.inOwnBox(t, c.x, c.y), card = false, red = false, second = false, through = slide && q.role !== 'GK' && this._cleanThrough(q, c);
+    var pen = this.inOwnBox(t, c.x, c.y), card = false, red = false, second = false, booked = false, through = slide && q.role !== 'GK' && this._cleanThrough(q, c);
     t.stats.fouls++;
     c.state = 'down'; c.stateT = 0.9; c.vx *= 0.3; c.vy *= 0.3;
     // advantage: an ordinary foul outside the area is waved on when a team-mate is free to carry on with the ball
@@ -1229,14 +1230,15 @@ class Match {
       return;
     }
     if (slide) {      // a booking; a second one, or bringing down a man who was clean through, is a sending-off
-      if (q.role === 'GK') { if (!q.yellow) { q.yellow = 1; t.stats.yellows++; } card = true; }
+      if (q.role === 'GK') { if (!q.yellow) { q.yellow = 1; t.stats.yellows++; booked = true; } card = true; }
       else if (through && t.reds < 3) red = true;
-      else { q.yellow++; t.stats.yellows++; card = true; if (q.yellow >= 2 && t.reds < 3) { red = true; second = true; } }
-      if (!c.hurt && this.rngX() < 0.16) { c.hurt = true; c.pace *= 0.86; this.ev('injury', { name: c.name, team: c.team }); }      // now and then the man fouled is hurt, and slower for it
+      else { q.yellow++; t.stats.yellows++; card = true; booked = true; if (q.yellow >= 2 && t.reds < 3) { red = true; second = true; } }
+      if (!c.hurt && this.rngX() < 0.16) { c.hurt = true; c.pace *= 0.86; this.ev('injury', { name: c.name, team: c.team }); this.book.hurt.push({ team: c.team, pid: c.pid, name: c.name }); }      // now and then the man fouled is hurt, and slower for it
     }
     b.owner = null; b.held = false; b.vx *= 0.3; b.vy *= 0.3;
     this.ev('whistle', { n: 1 });
     this.ev('foul', { card: card && !red, red: red, name: q.name, pen: pen, team: q.team, onMe: this._who(q, c).onMe });
+    if (red || booked) this.book.cards.push({ team: q.team, pid: q.pid, name: q.name, red: red });
     if (red) { this.ev('red', { name: q.name, team: q.team, second: second }); this._signal(ref, 'red', 2.8, q.x - ref.x, q.y - ref.y); }
     else if (card) this._signal(ref, 'card', 2.4, q.x - ref.x, q.y - ref.y);      // a card is held up toward the man who earned it
     else this._signal(ref, 'point', 1.4, this.teams[c.team].dir, 0);      // otherwise an arm goes out the way the free kick will go
@@ -1290,7 +1292,7 @@ class Match {
         if (b) this.sub(ti, p, b);
       }
       while (t.subQueue.length) {
-        var s = t.subQueue.shift(), old; p = s.out; b = s.in; b.queued = false; if (p.off) continue; old = p.name;
+        var s = t.subQueue.shift(), old; p = s.out; b = s.in; b.queued = false; if (p.off) continue; old = p.name; this.book.subs.push({ team: ti, on: b.pid, off: p.pid }); p.pid = b.pid;
         p.name = b.name; p.num = b.num; p.look = b.look; p.hair = -1; p.boots = -1; p.ovr = b.ovr; p.stars = b.stars; p.phy = b.phy; p.foot = b.foot === 'L' || (p.role === 'DEF' && p.slot.y > 0.55 && b.foot !== 'R!') ? 'L' : 'R'; p.wf = b.wf || 2; p.pace = b.pace; p.shot = b.shot; p.pass = b.pass; p.tackle = b.tackle; p.ctl = b.ctl; if (p.role === 'GK') p.gk = b.gk;
         p.stamina = 1; p.yellow = 0; p.hurt = false; p.est = b.est; p.from = null; p.st = { goals: 0, assists: 0, shots: 0, passes: 0, tackles: 0, saves: 0 };
         b.used = true; t.subsLeft--; this.ev('sub', { team: ti, on: b.name, off: old, num: b.num });
@@ -1508,8 +1510,8 @@ class Match {
     // A shot that goes in off the keeper or a defender still belongs to the player who struck it.
     if (og && b.shooter && b.shooter.team === sc.i && this.time - b.shotTime < 4) { lt = b.shooter; og = false; }
     if (b.shot || !og) sc.stats.onTarget++;
-    var g = { team: sc.i, name: lt ? lt.name : '', og: !!og, minute: this.minute(), scorer: lt, assist: '' };
-    if (lt && !og) { lt.st.goals++; if (lt.from && lt.from.team === lt.team && lt.from !== lt && this.time - lt.fromT < 12) { lt.from.st.assists++; g.assist = lt.from.name; g.assistBy = lt.from; } }
+    var g = { team: sc.i, name: lt ? lt.name : '', og: !!og, minute: this.minute(), scorer: lt, assist: '', pid: lt ? lt.pid : null, assistPid: null };
+    if (lt && !og) { lt.st.goals++; if (lt.from && lt.from.team === lt.team && lt.from !== lt && this.time - lt.fromT < 12) { lt.from.st.assists++; g.assist = lt.from.name; g.assistBy = lt.from; g.assistPid = lt.from.pid; } }
     this.goals.push(g);
     this.state = 'goal'; this.stateT = 0; this.goalSide = side; b.inNet = side; b.owner = null; b.held = false; b.passTarget = null; b.offside = [];
     this._signal(this.officials[0], 'point', 1.8, -this.officials[0].x, -this.officials[0].y);      // the referee points to the centre spot

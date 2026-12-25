@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert');
 globalThis.Sim = require('../../src/sim.js');
 const Teams = require('../../src/teams.js'), T = Teams.TEAMS;
-const NONE = ['gen'];      // no squad list was found for this side: it has nobody to bring on
+const NONE = [];      // sides with nobody to bring on, because no squad list was found: none now
 
 test('every side has men to bring on, one keeper among them and he comes first', () => {
   for (const t of T) {
@@ -15,7 +15,8 @@ test('every side has men to bring on, one keeper among them and he comes first',
 
 test('nobody both starts and sits on the bench; names and shirt numbers are one of a kind within a squad', () => {
   for (const t of T) {
-    const all = t.players.concat(t.bench), names = new Set(all.map(p => p.name.toLocaleLowerCase('tr'))), nums = new Set(all.map(p => p.num));
+    const plain = n => n.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');      // Pulisic is Pulišić, Kang-in is Kang-In
+    const all = t.players.concat(t.bench), names = new Set(all.map(p => plain(p.name))), nums = new Set(all.map(p => p.num));
     assert.strictEqual(names.size, all.length, t.id + ' names: ' + all.map(p => p.name).join(', '));
     assert.strictEqual(nums.size, all.length, t.id + ' numbers: ' + all.map(p => p.num).join(' '));
     for (const p of t.bench) assert.ok(p.num >= 1 && p.num <= 99, t.id + ' ' + p.name + ' #' + p.num);
@@ -42,4 +43,13 @@ test('a rating that was looked up is kept; a guessed one is marked and sits belo
 
 test('an invented club has seven invented substitutes', () => {
   for (const t of T) if (t.group === 'club') { assert.strictEqual(t.bench.length, 7, t.id); assert.ok(!Teams.BENCH[t.id]); }
+});
+
+test('a man who has moved on is not still on the bench of his old club (squad pages of December 2026)', () => {
+  const bench = id => T.find(t => t.id === id).bench.map(p => p.name);
+  assert.ok(!bench('new').includes('Woltemade'));      // at Juventus
+  assert.ok(!bench('avl').includes('Martínez'));       // Chelsea's keeper
+  assert.ok(!bench('oma').includes('Balerdi'));        // at Roma
+  assert.ok(!bench('mon').includes('Kehrer'));         // at Ajax
+  assert.ok(!bench('tot').includes('Sarr'));           // at Juventus
 });

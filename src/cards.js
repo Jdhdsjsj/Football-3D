@@ -65,7 +65,7 @@ function overall(club, list) { var by = index(list), s = 0, n = 0; (club.xi || [
 
 /* A club to start with: a thousand coins and sixteen modest cards (two keepers, five defenders, five midfielders, four forwards). */
 function newClub(list, rng) {
-  var club = { name: 'My Squad', short: 'MYS', coins: 1000, owned: [], xi: [], formation: START, shirt: 6, trim: 9, pattern: 'plain', crest: '', packs: 0 }, need = { GK: 2, DEF: 5, MID: 5, FWD: 4 };
+  var club = { v: 2, name: 'My Squad', short: 'MYS', coins: 1000, owned: [], xi: [], formation: START, shirt: 6, trim: 9, pattern: 'plain', crest: '', packs: 0 }, need = { GK: 2, DEF: 5, MID: 5, FWD: 4 };
   LINES.forEach(function (role) {
     var lo = 63, hi = 71, from; do { from = list.filter(function (c) { return c.role === role && c.ovr >= lo && c.ovr <= hi; }); lo--; hi++; } while (from.length < need[role] + 2 && lo > 59);
     for (var n = 0; n < need[role] && from.length; n++) club.owned.push(from.splice(Math.floor(rng() * from.length), 1)[0].id);
@@ -140,17 +140,28 @@ function cleanShort(v, name, tr) {
   var up = function (x) { x = String(x || ''); return (tr ? x.toLocaleUpperCase('tr') : x.toUpperCase()).replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '').slice(0, 3); }, s = up(v);
   if (s.length < 2) s = up(name); return s.length < 2 ? 'MYS' : s;
 }
+/* December 2026: seven benches changed when the squad lists were read (two men were listed twice, five had left their clubs). A card
+   saved before that names a place on a bench, so this says where each of those men is now; null: he is no longer a card, and his
+   owner is paid for him. A club carries v: 2 once it has been through this. */
+var GONE_PAY = 150, MOVED = { 'atl:b3': 'atl:9', 'atl:b4': 'atl:b3', 'atl:b5': 'atl:b4', 'atl:b6': 'atl:b5', 'mil:b4': 'mil:10', 'mil:b5': 'mil:b4', 'mil:b6': 'mil:b5', 'tot:b6': 'juv:b2', 'avl:b0': 'che:0',
+  'new:b4': 'juv:b5', 'new:b5': 'new:b4', 'new:b6': 'new:b5', 'oma:b1': null, 'oma:b2': 'oma:b1', 'oma:b3': 'oma:b2', 'oma:b4': 'oma:b3', 'oma:b5': 'oma:b4', 'oma:b6': 'oma:b5',
+  'mon:b1': null, 'mon:b2': 'mon:b1', 'mon:b3': 'mon:b2', 'mon:b4': 'mon:b3', 'mon:b5': 'mon:b4', 'mon:b6': 'mon:b5' };
 /* A saved club made safe to use. Cards that no longer exist are dropped, the eleven is mended, numbers are put back in range.
    Nothing at all is no club. Too few cards to field a side is no club either, unless rng is given: then the club is topped up with
    a draw of starter cards and keeps its coins, its name and the cards that are still good. */
 function tidy(o, list, rng) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.owned)) return null;
-  var by = index(list), seen = {}, club = { owned: [] };
-  o.owned.forEach(function (id) { if (typeof id === 'string' && by[id] && !seen[id]) { seen[id] = 1; club.owned.push(id); } });
+  var by = index(list), seen = {}, club = { owned: [] }, old = !(o.v >= 2), paid = 0, now = function (id) { return old && typeof id === 'string' && MOVED.hasOwnProperty(id) ? MOVED[id] : id; };
+  o.owned.forEach(function (id) {
+    var to = now(id);
+    if (to !== id && (to === null || seen[to])) { paid += GONE_PAY; return; }      // he is no longer a card, or I now hold him twice
+    if (typeof to === 'string' && by[to] && !seen[to]) { seen[to] = 1; club.owned.push(to); }
+  });
   club.name = cleanName(o.name) || 'My Squad'; club.short = cleanShort(o.short, club.name); club.coins = whole(o.coins, 0, 99999999, 0); club.packs = whole(o.packs, 0, 9999999, 0);
   club.formation = forms()[o.formation] ? o.formation : START; club.shirt = whole(o.shirt, 0, COLORS.length - 1, 6); club.trim = whole(o.trim, 0, COLORS.length - 1, 9); club.pattern = PATTERNS.indexOf(o.pattern) >= 0 ? o.pattern : 'plain';
   club.crest = typeof o.crest === 'string' && /^[a-z]{2,12} [a-z]{2,12}$/.test(o.crest) ? o.crest : '';      // a shape and a pattern for the badge, by name; the drawing code decides whether it knows them
-  club.xi = Array.isArray(o.xi) ? o.xi.slice(0, 11) : [];
+  club.xi = Array.isArray(o.xi) ? o.xi.slice(0, 11).map(now) : []; club.v = 2;
+  if (paid) club.coins = clamp(club.coins + paid, 0, 99999999);
   if (fill(club, list, true)) return club;
   if (!rng) return null;
   newClub(list, rng).owned.forEach(function (id) { if (!seen[id]) { seen[id] = 1; club.owned.push(id); } });

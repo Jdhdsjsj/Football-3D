@@ -172,3 +172,34 @@ test('a saved club that can no longer field a side is topped up, not thrown away
   const fine = Cards.tidy(JSON.parse(JSON.stringify(c)), POOL, Sim.makeRng(4)); assert.deepEqual(fine.owned, c.owned, 'a club that is whole is given nothing it did not have');
   assert.equal(Cards.tidy(null, POOL, Sim.makeRng(4)), null); assert.equal(Cards.tidy({ name: 'x' }, POOL, Sim.makeRng(4)), null, 'something that never was a club is still nothing');
 });
+
+test('a squad saved before December\'s bench changes keeps its men: a card follows the player, and one who is no longer a card is paid for', () => {
+  const older = seed => { const c = fresh(seed); delete c.v; return c; };      // a club saved before the change carries no version
+  /* the man each of these places on a bench held before: the card must still be him */
+  const was = { 'atl:b3': 'Kang-in', 'atl:b4': 'Cardoso', 'atl:b5': 'Hjulmand', 'atl:b6': 'Lookman', 'mil:b4': 'Pulisic', 'mil:b5': 'Jashari', 'mil:b6': 'Hutchinson', 'tot:b6': 'Sarr', 'avl:b0': 'Martínez',
+    'new:b4': 'Woltemade', 'new:b5': 'Wissa', 'new:b6': 'Elanga', 'oma:b2': 'Meïté', 'oma:b3': 'Timber', 'oma:b4': 'Kondogbia', 'oma:b5': 'Gomes', 'oma:b6': 'Maupay', 'mon:b2': 'Salisu', 'mon:b3': 'Minamino', 'mon:b4': 'Fati', 'mon:b5': 'Balogun', 'mon:b6': 'Biereth' };
+  for (const id of Object.keys(was)) {
+    const start = older(3), before = start.owned.length; start.owned.push(id);
+    const c = Cards.tidy(JSON.parse(JSON.stringify(start)), POOL);
+    assert.equal(c.owned.length, before + 1, id); assert.equal(BY[c.owned[before]].name, was[id], id + ' is now ' + c.owned[before]);
+    assert.equal(c.coins, start.coins); assert.equal(c.v, 2);
+  }
+  for (const gone of ['oma:b1', 'mon:b1']) {      // Balerdi and Kehrer left for clubs where they are not cards
+    const start = older(3), before = start.owned.length; start.owned.push(gone);
+    const c = Cards.tidy(JSON.parse(JSON.stringify(start)), POOL);
+    assert.equal(c.owned.length, before, gone); assert.equal(c.coins, start.coins + 150, gone + ' is paid for');
+  }
+  // he was held twice under two ids (the eleven's and the bench's): one card and the price of the other
+  const two = older(3), n = two.owned.length; two.owned.push('mil:10', 'mil:b4');
+  const c2 = Cards.tidy(JSON.parse(JSON.stringify(two)), POOL);
+  assert.equal(c2.owned.length, n + 1); assert.equal(c2.coins, two.coins + 150);
+  // the eleven follows too
+  const xi = older(3); xi.owned.push('mon:b5'); const k = Sim.FORMATIONS[xi.formation].findIndex(f => f[0] === 'FWD'); xi.xi[k] = 'mon:b5';
+  const c3 = Cards.tidy(JSON.parse(JSON.stringify(xi)), POOL);
+  assert.equal(BY[c3.xi[k]].name, 'Balogun');
+  // and it happens once: a club saved since is left alone
+  const again = Cards.tidy(JSON.parse(JSON.stringify(c3)), POOL);
+  assert.deepEqual(again.owned, c3.owned); assert.equal(again.coins, c3.coins);
+  const now = fresh(4); assert.equal(now.v, 2); now.owned.push('oma:b1');
+  assert.equal(BY[Cards.tidy(JSON.parse(JSON.stringify(now)), POOL).owned.pop()].name, 'Meïté', 'a new club\'s ids mean what they say now');
+});
