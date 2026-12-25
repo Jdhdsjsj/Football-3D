@@ -571,7 +571,7 @@ class Renderer3D extends Base {
 
   draw(m, dt, o) {
     var ctx = this.ctx, W = this.W, H = this.H, t0 = performance.now(); o = o || {};
-    this.t += dt; this.flash = Math.max(0, this.flash - dt * 1.6); this.shake = Math.max(0, this.shake - dt * 1.4); this.roar = Math.max(0, this.roar - dt * 0.28);
+    this.t += dt; this.spinBox = null; this.flash = Math.max(0, this.flash - dt * 1.6); this.shake = Math.max(0, this.shake - dt * 1.4); this.roar = Math.max(0, this.roar - dt * 0.28);
     if (this.tifo > 0 && (m.state === 'play' || m.time > 1.5)) this.tifo = Math.max(0, this.tifo - dt / 3.2);      // the cards come down once the ball is rolling
     var bh = m.behind || null, ball = m.ball;
     if (!!bh !== !!this.bv) { this.cutNext = true; this.trail.length = 0; }
@@ -592,7 +592,7 @@ class Renderer3D extends Base {
     if (this.calm) this.shake = 0;
     if (this.vig) { ctx.globalAlpha = 0.7; ctx.drawImage(this.vig, 0, 0, W, H); ctx.globalAlpha = 1; }
     if (this.flash > 0) { ctx.fillStyle = 'rgba(255,244,214,' + (this.flash * 0.22).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
-    if (o.hud && !bh) this._hud(m, o);
+    if (o.hud && !bh && o.radar !== false) this._hud(m, o); else this.radarBox = null;
     this.frames++; this.frameMs += (performance.now() - t0 - this.frameMs) * 0.1;
   }
 }

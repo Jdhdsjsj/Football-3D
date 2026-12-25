@@ -3,11 +3,11 @@
 (function (root) {
 'use strict';
 
-/* {name} scorer or offender, {team} his side, {home} {away} the two sides, {a} {b} the score, {min} the minute, {w} the winner. */
+/* {name} scorer or offender, {team} his side, {home} {away} the two sides, {a} {b} the score, {min} the minute, {after} how long that is in words, {w} the winner. */
 var L = {
   start: ['And we are under way! {home} against {away}.', 'There goes the first whistle. {home} against {away} is on.', 'The stands are full and the teams are ready. {home} against {away} begins!'],
   second: ['The second half is under way.', 'The teams are back out, and the second half begins.', 'Forty-five more minutes. Off we go again.'],
-  goal: ['GOAL! {name}! {team} score after {min} minutes. It is {a}-{b}.', 'Goal! {name} makes no mistake! {home} {a}, {away} {b}.', 'The net bulges! {name} with the goal. It is {a}-{b}.', '{name}! It is in! {team} celebrate, and it is {a}-{b}.',
+  goal: ['GOAL! {name}! {team} score {after}. It is {a}-{b}.', 'Goal! {name} makes no mistake! {home} {a}, {away} {b}.', 'The net bulges! {name} with the goal. It is {a}-{b}.', '{name}! It is in! {team} celebrate, and it is {a}-{b}.',
     'And it is a goal! {name} finishes it off. {home} {a}, {away} {b}.'],
   level: ['The equaliser! {name} makes it {a}-{b}.', 'Goal, and we are level! {name} puts things right: {a}-{b}.'],
   late: ['A late, late goal! {name}! It is {a}-{b}.', 'In the dying minutes! {name} lifts the roof off: {a}-{b}.'],
@@ -45,7 +45,7 @@ var GAP = { 1: 4.5, 2: 2.2, 3: 0 };      // seconds of quiet a line of each weig
 
 /* Which kind of line an event calls for, and with what names; null for the many events that go without comment. */
 function about(e, c) {
-  var side = function (i) { return i === 0 ? c.home : i === 1 ? c.away : ''; }, o = { home: c.home, away: c.away, a: c.score[0], b: c.score[1], min: c.minute, name: e.name || '', team: side(e.team) };
+  var side = function (i) { return i === 0 ? c.home : i === 1 ? c.away : ''; }, o = { home: c.home, away: c.away, a: c.score[0], b: c.score[1], min: c.minute, after: c.minute <= 1 ? 'after a minute' : 'after ' + c.minute + ' minutes', name: e.name || '', team: side(e.team) };
   switch (e.type) {
     case 'start': case 'second': case 'half': case 'extra': case 'pens': case 'save': case 'post': case 'advantage': case 'tackle': case 'beat': return { key: e.type, o: o };
     case 'goal':

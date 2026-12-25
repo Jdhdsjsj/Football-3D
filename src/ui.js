@@ -1278,15 +1278,20 @@ function refreshTitle() {
   $('b-league').firstChild.textContent = compLive('league') ? 'Continue season' : 'League season'; $('b-tour').firstChild.textContent = compLive('tour') ? 'Continue group cup' : 'Group cup';
   $('pad-line').textContent = padWas ? padWas.name + ' connected. You can play without touching the keyboard.' : Pads.blocked('gamepad') ? NOPADS : 'Got a DualSense? Connect it by USB or Bluetooth, then press any button.';
 }
-function toast(head, sub) { var t = $('toast'); t.innerHTML = '<b>' + esc(head) + '</b>' + esc(sub || ''); t.classList.add('on'); toastT = 3.4; }
+function toast(head, sub) {
+  if (inPlay()) { banner(head, sub, 3.4); return; }      // during a match everything that is announced goes to one place, so that two messages cannot lie on each other
+  var t = $('toast'); t.innerHTML = '<b>' + esc(head) + '</b>' + esc(sub || ''); t.classList.add('on'); toastT = 3.4; }
 
 /* ------------------------------------------------------------------ input */
 function inPlay() { return !!match && !isDemo && !paused && cur === ''; }
 /* Remember what the player is using, so that prompts show the right buttons. */
 function setDev(d) {
   if (dev === d) return;
-  dev = d; lastHint = null; document.body.classList.toggle('pad', d === 'pad'); document.body.classList.toggle('touch', d === 'touch'); showTouch();
+  dev = d; lastHint = null; document.body.classList.toggle('pad', d === 'pad'); document.body.classList.toggle('touch', d === 'touch'); showTouch(); layMode();
 }
+/* How the match screen is laid out: boxes in the corners (keys or a controller on a wide screen), or one column under the scoreboard
+   (a touch screen, or any upright window). The style sheet does the rest. */
+function layMode() { document.body.classList.toggle('stack', dev === 'touch' || innerHeight > innerWidth); }
 
 /* Whose ball is it: 1 ours, -1 theirs, 0 nobody's. Shooting and tackling are one signal to the match, so each key only counts at its own moment. */
 function ballIs(side) { var o = match.ball.owner, me = side === 0 || side === 1 ? side : two ? keySide : match.human; return !o ? 0 : o.team === me ? 1 : -1; }      // 1: we have it, -1: they do
@@ -1600,6 +1605,7 @@ function showLineups() {
 function tickPresent(dt) {
   if (commT > 0 && !paused) { commT -= dt; if (commT <= 0) $('comm').hidden = true; }
   if (lineT > 0) { lineT -= dt; if (lineT <= 0 || !match || isDemo || (match.state !== 'restart' && match.state !== 'intro') || cur !== '') { lineT = 0; $('lineups').hidden = true; } }
+  document.body.classList.toggle('lineup', !$('lineups').hidden);      // while both elevens are up, a small screen shows nothing that is not needed yet (see the style sheet)
 }
 function playHighlight(k) {
   var h = highlights[k]; if (!h) return false;
@@ -1791,7 +1797,7 @@ function tickTester() {
 }
 function openHelp(from) { helpFrom = from; helpTab = dev === 'pad' || dev === 'touch' ? dev : 'key'; cache['pad-status'] = null; refreshHelp(); show('help'); }
 
-function footLine(p) { return p.role === 'GK' ? '' : (p.foot === 'L' ? 'Left' : 'Right') + ' foot \u00b7 weak ' + STARS.slice(0, p.wf || 2) + ' \u00b7 skills ' + STARS.slice(0, p.stars || 1); }
+function footLine(p) { return p.role === 'GK' ? '' : (p.foot === 'L' ? 'Left' : 'Right') + '\u00a0foot \u00b7 weak\u00a0' + STARS.slice(0, p.wf || 2) + ' \u00b7 skills\u00a0' + STARS.slice(0, p.stars || 1); }      // if the line has to fold, it folds at a dot, never inside a part
 var STARS = '\u2605\u2605\u2605\u2605\u2605';
 function hud(dt, ctrl, ctrl2) {
   var m = match;
@@ -1867,7 +1873,7 @@ function frame(ts) {
   if (!isDemo) aim = match.aimNow();
   var ctrl2 = two ? match.teams[1 - match.human].ctrl : null, bhd = match.behind;
   if (two && bhd && bhd.taker && bhd.taker.team !== match.human) { var swp = ctrl; ctrl = ctrl2; ctrl2 = swp; }      // seen from behind the ball, the marked man is the one taking it
-  R.draw(match, paused ? 0 : dt, { hud: !isDemo, ctrl: ctrl, ctrl2: ctrl2, hint: two ? null : hint, aim: aim, aim2: two ? match.aimNow(1 - match.human) : null, names: isDemo ? 'off' : st.settings.names, lock: lockMan(match) });
+  R.draw(match, paused ? 0 : dt, { hud: !isDemo, radar: !(innerHeight > innerWidth && document.body.classList.contains('lineup')), spinAt: dev === 'touch' ? [innerWidth - 74, innerHeight - 228] : null, ctrl: ctrl, ctrl2: ctrl2, hint: two ? null : hint, aim: aim, aim2: two ? match.aimNow(1 - match.human) : null, names: isDemo ? 'off' : st.settings.names, lock: lockMan(match) });
   if (!isDemo) hud(dt, ctrl, ctrl2);
   if (confetti) tickConfetti(dt);
 }
@@ -1993,7 +1999,7 @@ function boot(data) {
       else { var p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () {}); }
     } catch (e) {}
   });
-  addEventListener('resize', function () { R.resize(); if (confetti) { confetti.cv.width = confetti.cv.clientWidth; confetti.cv.height = confetti.cv.clientHeight; } });
+  layMode(); addEventListener('resize', function () { layMode(); R.resize(); if (confetti) { confetti.cv.width = confetti.cv.clientWidth; confetti.cv.height = confetti.cv.clientHeight; } });
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) { try { window.claude.hot.snapshot(function () { return st; }); } catch (e) {} }
   requestAnimationFrame(frame);
 }

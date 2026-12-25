@@ -344,7 +344,7 @@ class Renderer {
   /* ---------------------------------------------------------------- scene */
   draw(m, dt, o) {
     var ctx = this.ctx, W = this.W, H = this.H; o = o || {};
-    this.t += dt;
+    this.t += dt; this.spinBox = null;
     this.flash = Math.max(0, this.flash - dt * 1.6); this.shake = Math.max(0, this.shake - dt * 1.4); this.roar = Math.max(0, this.roar - dt * 0.28);
     if (this.tifo > 0 && (m.state === 'play' || m.time > 1.5)) this.tifo = Math.max(0, this.tifo - dt / 3.2);      // the cards come down once the ball is rolling
     var bh = m.behind || null;
@@ -368,7 +368,7 @@ class Renderer {
     if (this.calm) this.shake = 0;
     if (this.vig) { ctx.globalAlpha = 1; ctx.drawImage(this.vig, 0, 0, W, H); }
     if (this.flash > 0) { ctx.fillStyle = 'rgba(255,244,214,' + (this.flash * 0.22).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
-    if (o.hud) this._hud(m, o);
+    if (o.hud && o.radar !== false) this._hud(m, o); else this.radarBox = null;
   }
 
   /* What the people of one end are doing: sing (0 to 1, how loudly they are singing), cheer (their side has just scored), sad (the
@@ -1124,7 +1124,8 @@ class Renderer {
         ctx.fillStyle = last ? '#ffbe3b' : 'rgba(255,255,255,' + (0.95 - 0.45 * i / path.length).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, 6.2832); ctx.fill();
       }
       // how the ball is being struck: the dot moves off-centre with bend and dip
-      var fk = m.restart.fk, cx = this.W - 74 * dpr, cy = this.H * 0.56, R = 26 * dpr;
+      var fk = m.restart.fk, at = o.spinAt, cx = at ? at[0] * dpr : this.W - 74 * dpr, cy = at ? at[1] * dpr : this.H * 0.56, R = 26 * dpr;      // o.spinAt: where a touch screen has put the pad that turns it
+      this.spinBox = [cx - R - 9 * dpr, cy - R - 9 * dpr, 2 * R + 18 * dpr, 2 * R + 37 * dpr];      // the dial and its label, for whatever must keep clear of them
       ctx.fillStyle = 'rgba(8,12,26,0.78)'; ctx.beginPath(); ctx.arc(cx, cy, R + 9 * dpr, 0, 6.2832); ctx.fill();
       ctx.fillStyle = '#fbfcff'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
       ctx.strokeStyle = 'rgba(26,32,54,0.35)'; ctx.lineWidth = 1.2 * dpr; ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();

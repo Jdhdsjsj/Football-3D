@@ -110,7 +110,7 @@ const tests = {
     check('and then it is back to the TV camera', await p.ev(() => !__fc.replay && __fc.R.shotKind === 'tv'), await p.ev(() => __fc.R.shotKind));
     // the graphics card can take the picture away; the match must go on
     await p.ev(() => { window.__lose = __fc.R.gl.getExtension('WEBGL_lose_context'); window.__lose.loseContext(); }); await p.waitForFunction(() => __fc.R.is3d === false, null, { timeout: 6000 }).catch(() => {});
-    check('if the 3D context is lost the classic picture takes over, and says so', (await state()).join() === 'false,true,true' && /3D stopped/.test(await p.txt('#toast')), [await state(), await p.txt('#toast')]);
+    check('if the 3D context is lost the classic picture takes over, and says so', (await state()).join() === 'false,true,true' && /3D stopped/.test(await p.txt('#banner')), [await state(), await p.txt('#banner')]);
     await p.ev(() => window.__lose.restoreContext()); await p.waitForTimeout(400); await p.click('#t-pause'); await chip(p, '#o-pgfx', '3D'); await p.waitForTimeout(150); await p.click('#b-resume');
     const back = await p.ev(() => { const R = __fc.R; if (!R.is3d) return null; const gl = R.gl, px = new Uint8Array(4); R.cut(); R.draw(__fc.match, 0, {}); const q = R.at(R.cam.fx + 7, -27, 0); gl.readPixels(Math.round(q[0]), Math.round(R.H - q[1]), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [px[0], px[1], px[2]]; });
     check('once the context is back, 3D can be chosen again and draws', !!back && green(back), back); await p.done('gfx3d');
@@ -125,7 +125,8 @@ const tests = {
     const w = await open({ gfx: 'auto', slow: 70 }); check('3D is what a new player gets', await w.ev(() => __fc.R.is3d === true && __fc.st.settings.gfx === '3d'));
     await w.click('#b-quick'); await w.click('#b-start'); await w.waitForTimeout(300); await kickOff(w);
     await w.waitForFunction(() => __fc.R.is3d === false, null, { timeout: 15000 }).catch(() => {});
-    check('when 3D is too slow the classic picture takes over, says so and is remembered', (await w.ev(() => [__fc.R.is3d === true, __fc.st.settings.gfx].join())) === 'false,classic' && /too slow/.test(await w.txt('#toast')), [await w.ev(() => [__fc.R.is3d, __fc.st.settings.gfx]), await w.txt('#toast')]);
+    const slowNote = (await w.txt('#banner')) + ' | ' + (await w.txt('#toast'));      // in the match it is announced with everything else; if it happens before the match is on (this page is slow in the menus too), as a notice
+    check('when 3D is too slow the classic picture takes over, says so and is remembered', (await w.ev(() => [__fc.R.is3d === true, __fc.st.settings.gfx].join())) === 'false,classic' && /too slow/.test(slowNote), [await w.ev(() => [__fc.R.is3d, __fc.st.settings.gfx]), slowNote]);
     await w.click('#t-pause'); await chip(w, '#o-pgfx', '3D'); await w.waitForTimeout(100); await w.click('#b-resume'); await w.waitForTimeout(7000);
     check('but a player who asks for 3D again keeps it', await w.ev(() => __fc.R.is3d === true && __fc.st.settings.gfx === '3d'), await w.ev(() => [__fc.R.is3d, __fc.st.settings.gfx])); await w.done('slow device');
   },
@@ -305,11 +306,11 @@ const tests = {
     await p.click('#b-start'); await p.waitForTimeout(300);
     check('my side kicks off the way I set it, with my penalty taker; the computer\'s side has its own plan', await p.ev(() => { const m = __fc.match, t = m.teams[0], o = m.teams[1]; return JSON.stringify(t.tac) === '{"mentality":1,"press":1,"line":1,"width":1}' && t.takers.pen === 2 && t.takers.corner === 10 && JSON.stringify(o.tac) === JSON.stringify(Object.assign(Sim.styleFor(o.data), { press: Math.min(Sim.styleFor(o.data).press, 0) })) && o.takers.pen === -1; }), await p.ev(() => JSON.stringify([__fc.match.teams[0].tac, __fc.match.teams[1].tac])));
     await kickOff(p); await p.keyboard.press('KeyE'); await p.waitForTimeout(80);
-    check('E steps the mentality up, and the screen says what it is now', (await p.ev(() => __fc.match.teams[0].tac.mentality)) === 2 && /All out attack/.test(await p.txt('#toast')), await p.txt('#toast'));
+    check('E steps the mentality up, and the screen says what it is now', (await p.ev(() => __fc.match.teams[0].tac.mentality)) === 2 && /All out attack/.test(await p.txt('#banner')), await p.txt('#banner'));
     await p.keyboard.press('KeyE'); await p.waitForTimeout(80);
-    check('after all out it comes round to parking the bus', (await p.ev(() => __fc.match.teams[0].tac.mentality)) === -2 && /Park the bus/.test(await p.txt('#toast')) && (await saved(p)).settings.tac.mentality === -2, await p.txt('#toast'));
+    check('after all out it comes round to parking the bus', (await p.ev(() => __fc.match.teams[0].tac.mentality)) === -2 && /Park the bus/.test(await p.txt('#banner')) && (await saved(p)).settings.tac.mentality === -2, await p.txt('#banner'));
     await p.ev(() => plug()); await p.waitForTimeout(150); await p.tap('l3'); await p.waitForTimeout(80);
-    check('L3 does the same on a controller', (await p.ev(() => __fc.match.teams[0].tac.mentality)) === -1 && /Defensive/.test(await p.txt('#toast')), await p.txt('#toast'));
+    check('L3 does the same on a controller', (await p.ev(() => __fc.match.teams[0].tac.mentality)) === -1 && /Defensive/.test(await p.txt('#banner')), await p.txt('#banner'));
     check('the computer\'s side is not mine to change', await p.ev(() => { const o = __fc.match.teams[1], was = o.tac.mentality; __fc.cycleTactic(1); return o.tac.mentality === was; }));
     await p.keyboard.press('Escape'); await p.click('#b-p-tactics'); await p.waitForTimeout(60);
     check('the pause menu opens the same page for the match that is on', (await p.ev(() => __fc.screen())) === 'tactics' && (await pressed(p, 'tc-ment')) === 'Defensive' && (await pressed(p, 'tc-press')) === 'High press' && !(await p.vis('#tc-side')) && /at once/.test(await p.txt('#tc-note')), await p.txt('#tc-note'));
@@ -321,7 +322,7 @@ const tests = {
     // two players: each side has its own tactics, and the second player's are not kept as mine
     const q = await open({ size: { width: 740, height: 360 } }); await q.ev(() => plug()); await q.waitForTimeout(200); await q.click('#b-two'); await pick(q, 'Fenerbahçe', 'GAL'); await q.click('#b-start'); await q.waitForTimeout(300); await kickOff(q);
     await q.tap('l3'); await q.waitForTimeout(80);
-    check('with two players the controller\'s L3 changes its own side', await q.ev(() => __fc.match.teams[1].tac.mentality === 1 && __fc.match.teams[0].tac.mentality === 0) && /Attacking/.test(await q.txt('#toast')) && /Galatasaray/.test(await q.txt('#toast')), await q.txt('#toast'));
+    check('with two players the controller\'s L3 changes its own side', await q.ev(() => __fc.match.teams[1].tac.mentality === 1 && __fc.match.teams[0].tac.mentality === 0) && /Attacking/.test(await q.txt('#banner')) && /Galatasaray/.test(await q.txt('#banner')), await q.txt('#banner'));
     await q.keyboard.press('Escape'); await q.click('#b-p-tactics'); await q.waitForTimeout(60);
     check('and the tactics page has both sides', (await q.vis('#tc-side')) && (await q.txt('#tc-team')) === 'Tactics · Fenerbahçe'); await chip(q, '#tc-side', 'Galatasaray'); await chip(q, '#tc-width', 'Narrow');
     check('a change for the away side stays with the away side', await q.ev(() => __fc.match.teams[1].tac.width === -1 && __fc.match.teams[0].tac.width === 0 && JSON.parse(localStorage.getItem('floodlight-cup-v1')).settings.tac.width === 0) && (await q.txt('#tc-team')) === 'Tactics · Galatasaray');
@@ -402,6 +403,62 @@ const tests = {
     check('in a smaller window too', !rs.over && rs.lines >= 2 && rs.lines <= 6 && rs.top > 120, rs); await sm.done('booth in a small window');
     const b = await derby({ voice: 'gb' }); await b.click('#b-start'); await b.waitForTimeout(350); const first2 = (await b.ev(() => window.spoken.filter(x => !x.cancel)))[0];
     check('of several English voices the British one is taken', !!first2 && first2.voice === 'Test British' && first2.lang === 'en_GB', first2); await b.done('booth: a British voice');
+  },
+  /* Nothing on the match screen covers anything else. Every box is measured at the moments when most of them are up (before
+     kick-off, a whistle with the commentator talking and the fans singing, a goal, a replay, a shoot-out), on a PC, in a small
+     window, on a phone held either way, with and without a controller, and on a tablet. */
+  async hudfit() {
+    const SIZES = [['a PC', 1280, 720, 0], ['a small window', 1024, 600, 0], ['a phone with a controller', 915, 412, 0], ['a phone on its side', 915, 412, 1], ['a small phone on its side', 740, 360, 1], ['a phone upright', 390, 844, 1], ['a small phone upright', 360, 740, 1], ['a short phone upright', 375, 667, 1], ['a tablet upright', 768, 1024, 1], ['a tablet on its side', 1024, 768, 1], ['a narrow window', 480, 800, 0]];
+    const LONG = 'The stands are full and the teams are ready. Borussia Mönchengladbach against Wolverhampton Wanderers begins, and what an evening this could be!';
+    const boxes = pg => pg.ev(() => {
+      const vis = e => { if (!e || e.closest('[hidden]')) return false; for (let n = e; n && n.nodeType === 1; n = n.parentNode) { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false; } const q = e.getBoundingClientRect(); return q.width > 2 && q.height > 2; };
+      const rect = e => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(Math.round); }, o = {};
+      for (const id of ['score', 'tools', 'pens', 'me', 'me2', 'hint', 'comm', 'lineups', 'replay']) { const e = document.getElementById(id); if (vis(e)) o[id] = rect(e); }
+      for (const id of ['banner', 'lower', 'sung']) { const e = document.getElementById(id); if (e.classList.contains('on') && vis(e)) o[id] = rect(e); }
+      document.querySelectorAll('#touch .tb, #spinpad').forEach(e => { if (vis(e)) o[e.id] = rect(e); });
+      const R = __fc.R, cv = R.cv.getBoundingClientRect(), k = cv.width / R.W, onPage = rb => [cv.left + rb[0] * k, cv.top + rb[1] * k, cv.left + (rb[0] + rb[2]) * k, cv.top + (rb[1] + rb[3]) * k].map(Math.round);
+      if (R.radarBox) o.radar = onPage(R.radarBox); if (R.spinBox) o.dial = onPage(R.spinBox);      // the two things the picture itself draws over the pitch
+      const pad = o.spinpad, dial = o.dial, onPad = !pad || !dial || (Math.abs((pad[0] + pad[2]) / 2 - (dial[0] + dial[2]) / 2) <= 3 && Math.abs((pad[1] + pad[3]) / 2 - (dial[1] + dial[3]) / 2) <= 14 && dial[0] >= pad[0] - 2 && dial[2] <= pad[2] + 2); if (pad && dial) delete o.dial;      // on a touch screen the dial is drawn inside the pad that turns it
+      const ks = Object.keys(o), hits = onPad ? [] : ['the spin dial is not where its pad is'], out = [];
+      for (let i = 0; i < ks.length; i++) { const a = o[ks[i]]; if (a[0] < 0 || a[1] < 0 || a[2] > innerWidth || a[3] > innerHeight) out.push(ks[i]);
+        for (let j = i + 1; j < ks.length; j++) { const b = o[ks[j]]; if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1) hits.push(ks[i] + ' x ' + ks[j]); } }
+      const cut = [...document.querySelectorAll('#lineups li, #lineups h3 span, #me-name, #lw-name, #lw-sub, #s-clock')].filter(e => vis(e) && e.scrollWidth > e.clientWidth + 1).map(e => (e.id || 'line-up') + ': ' + e.textContent.slice(0, 16));
+      return { has: ks.join(' '), hits, out, cut, o }; });
+    const clear = (b, need) => b.hits.length === 0 && b.out.length === 0 && b.cut.length === 0 && need.every(n => (' ' + b.has + ' ').includes(' ' + n + ' '));
+    const brief = b => ({ hits: b.hits, out: b.out, cut: b.cut, has: b.has, o: b.hits.length || b.out.length ? b.o : undefined });
+    const only = process.env.HUD_ONLY ? process.env.HUD_ONLY.split('|') : null;      // (a breakage check looks at one size at a time)
+    for (const [name, w, h, touch] of SIZES) {
+      if (only && !only.includes(name)) continue;
+      const p = await derby({ size: { width: w, height: h }, touch: !!touch, voice: 'en' }); await p.click('#b-start'); await p.waitForTimeout(350); await p.ev(() => __fc.advance(0.6)); await p.waitForTimeout(500);
+      await p.ev(text => { document.getElementById('comm-text').textContent = text; }, LONG); await p.waitForTimeout(80);      // if his box is up at all, it holds his longest line
+      let b = await boxes(p);
+      const shape = await p.ev(() => [0, 1].map(k => { const h = document.querySelector('#lu-' + k + ' h3'), e = h.querySelector('em'), n = h.querySelector('span'); return Math.round(e.getBoundingClientRect().top - n.getBoundingClientRect().top); }));
+      check(name + ': each eleven\'s shape is in the same place in its box, whatever the length of the name', shape[0] === shape[1], shape);
+      check(name + ': before kick-off the title, both elevens and everything else can be read', clear(b, ['score', 'tools', 'banner', 'lineups'].concat(h > w ? [] : ['radar'], touch ? ['tb-pass'] : [])), brief(b));
+      await kickOff(p); await p.ev(() => { const m = __fc.match; __fc.advance(0.5); m.events.push({ type: 'foul', team: 1, name: 'Aktürkoğlu', card: true, pen: false }); __fc.advance(0.05); document.getElementById('t-cheer').click(); __fc.advance(0.3); }); await p.waitForTimeout(450);
+      await p.ev(text => { const c = document.getElementById('comm'); if (!c.hidden) document.getElementById('comm-text').textContent = text; }, LONG); b = await boxes(p);
+      check(name + ': a whistle, the longest line the commentator has, and the fans singing', clear(b, ['score', 'tools', 'banner', 'comm', 'sung', 'me', 'radar']), brief(b));
+      const foot = await p.ev(() => { const e = document.getElementById('me-foot'), r = document.createRange(); r.selectNodeContents(e); const lines = [...new Set([...r.getClientRects()].map(q => Math.round(q.top)))].length; return { text: e.textContent, lines, parts: e.textContent.split(' \u00b7 ').length, loose: / [\u2605a-z]/.test(e.textContent.replace(/ \u00b7 /g, '|')) }; });
+      check(name + ': the line under my man\'s name can only fold at one of its dots', foot.parts === 3 && !foot.loose && foot.lines >= 1 && foot.lines <= 2, foot);
+      await p.ev(() => { __fc.until(m => m.state === 'play', 30); }); await score(p, 'me'); await p.waitForFunction(() => document.getElementById('sung').classList.contains('on'), null, { timeout: 6000 }).catch(() => {}); await p.ev(text => { document.getElementById('comm-text').textContent = text; }, LONG); await p.waitForTimeout(350); b = await boxes(p);
+      check(name + ': a goal, with the scorer\'s name strip, the commentator and the singing', clear(b, ['score', 'tools', 'lower', 'comm', 'sung', 'me', 'radar']), brief(b));
+      await p.ev(() => __fc.until(m => m.state !== 'goal' || !!__fc.replay, 12)); await p.waitForFunction(() => !!__fc.replay, null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300); const rp = await p.ev(() => !!__fc.replay); b = await boxes(p);
+      check(name + ': the goal shown again', rp && clear(b, ['score', 'tools', 'replay']), brief(b));
+      await p.done('hudfit, ' + name);
+      const d = await open({ size: { width: w, height: h }, touch: !!touch }); await d.click('#b-train'); await d.click('#b-tr-pens'); await d.waitForTimeout(500); await d.ev(() => __fc.advance(0.4)); await d.waitForTimeout(300); b = await boxes(d);
+      check(name + ': a penalty shoot-out, with its row of dots', clear(b, ['score', 'tools', 'pens', 'banner', 'me']), brief(b));
+      await d.done('hudfit, penalties, ' + name);
+      const k = await open({ size: { width: w, height: h }, touch: !!touch }); await k.click('#b-train'); await k.click('#b-tr-fk'); await k.waitForTimeout(500); await k.ev(() => __fc.advance(0.6)); await k.waitForTimeout(400); b = await boxes(k);
+      check(name + ': a free kick, with the dial that shows the spin' + (touch ? ' and the pad that turns it' : ''), clear(b, ['score', 'tools', 'banner', 'me'].concat(touch ? ['spinpad', 'tb-shoot', 'tb-pass', 'tb-lob'] : ['dial'])), brief(b));
+      await k.done('hudfit, a free kick, ' + name);
+    }
+    if (only && !only.includes('two players')) return;
+    const t = await open({ size: { width: 915, height: 412 } }); await t.ev(() => plug()); await t.waitForTimeout(200); await t.click('#b-two'); await pick(t, 'Fenerbahçe', 'GAL'); await t.click('#b-start'); await t.waitForTimeout(400); await kickOff(t);
+    await t.ev(text => { const m = __fc.match; __fc.advance(0.5); m.events.push({ type: 'foul', team: 1, name: 'Aktürkoğlu', card: true, pen: false }); __fc.advance(0.05); document.getElementById('t-cheer').click(); __fc.advance(0.3); document.getElementById('comm-text').textContent = text; }, LONG); await t.waitForTimeout(450);
+    let b2 = await boxes(t); check('two players on a small screen: both name cards, a whistle, the commentator and the singing', clear(b2, ['score', 'tools', 'banner', 'comm', 'me', 'me2', 'radar']), brief(b2));
+    await t.ev(() => { __fc.until(m => m.state === 'play', 30); }); await score(t, 'me'); await t.waitForFunction(() => document.getElementById('sung').classList.contains('on'), null, { timeout: 6000 }).catch(() => {}); await t.ev(text => { document.getElementById('comm-text').textContent = text; }, LONG); await t.waitForTimeout(350); b2 = await boxes(t);
+    check('two players: a goal', clear(b2, ['score', 'tools', 'lower', 'comm', 'me', 'me2', 'radar']), brief(b2));
+    await t.done('hudfit, two players');
   },
   async modes() {
     const saved = pg => pg.ev(() => JSON.parse(localStorage.getItem('floodlight-cup-v1')));
@@ -1072,7 +1129,7 @@ const tests = {
     await p.click('#b-sub-ok'); await p.waitForTimeout(60); check('it is promised for the next stoppage, with four changes left to name', /next time play stops/.test(await p.txt('#toast')) && /^4 changes left/.test(await p.txt('#sub-note')), [await p.txt('#toast'), await p.txt('#sub-note')]);
     await p.click('#b-sub-back'); await p.click('#b-resume');
     const on = await p.ev(() => { const m = __fc.match; m.startRestart('throwin', m.human, 10, 34); __fc.until(m => m.restart && m.restart.placed, 4); __fc.advance(0.05); __fc.R.draw(m, 0, { names: 'all' }); return [m.teams[m.human].players[9].name, m.teams[m.human].subsLeft, __fc.R.labels.some(l => l.p === m.teams[m.human].players[9])]; });
-    await p.waitForTimeout(150); check('at the throw-in the new man is on, and the screen says so', on[0] === pair[1] && on[1] === 4 && /^Substitution/.test(await p.txt('#toast')) && (await p.txt('#toast')).includes(pair[1]), [on, await p.txt('#toast')]);
+    await p.waitForTimeout(150); check('at the throw-in the new man is on, and the screen says so', on[0] === pair[1] && on[1] === 4 && /^Substitution/.test(await p.txt('#banner')) && (await p.txt('#banner')).includes(pair[1]), [on, await p.txt('#banner')]);
     // advantage
     const adv = await p.ev(() => { const m = __fc.match; __fc.until(m => m.state === 'play', 20); const q = m.teams[1 - m.human].players[6], c = m.teams[m.human].players[8], mate = m.teams[m.human].players[10], d = m.teams[m.human].dir, b = m.ball; for (const o of m.players) if (o.role !== 'GK') o.x = (o.team === m.human ? -30 : 30) * d; c.x = 5 * d; c.y = 0; q.x = 4.4 * d; q.y = 0.2; mate.x = 10 * d; mate.y = 3; mate.state = 'run'; Object.assign(b, { owner: c, x: c.x, y: c.y, z: 0 }); m._foul(q, c, false); __fc.advance(0.05); return [m.state, m.officials[0].sign]; });
     await p.waitForTimeout(150); check('a foul with a team-mate free is waved on', adv.join() === 'play,adv' && /^Advantage/.test(await p.txt('#banner')), [adv, await p.txt('#banner')]);

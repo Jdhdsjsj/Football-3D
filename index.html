@@ -17,7 +17,7 @@
    Layout: the pitch fills the frame; TV graphics sit on its edges; menus are slabs over a live match. Single theme by choice. */
 :root{
   --night:#070b18; --slab:#0d1429; --slab-2:#172244; --line:rgba(190,205,255,.18); --light:#f1f4ff; --muted:#97a4c9; --amber:#ffbe3b; --red:#ff5a4d;
-  --display:"Big Shoulders Display","Barlow Condensed","Arial Narrow",Impact,sans-serif; --body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --display:"Big Shoulders Display","Barlow Condensed","Arial Narrow","Roboto Condensed","sans-serif-condensed","Avenir Next Condensed","HelveticaNeue-CondensedBold",Impact,sans-serif; --body:"Barlow","Segoe UI",system-ui,sans-serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -507,7 +507,7 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 /* Two players: the second one's man is named on the right, in his own colour; the key hints make way for it. */
 #me2{position:absolute;right:clamp(10px,2vw,26px);bottom:clamp(10px,2vw,22px);background:rgba(9,14,32,.88);padding:7px 11px 8px;min-width:150px;text-align:right;border-right:4px solid #4fd8ff}
 #me2 b{font:800 21px/1 var(--display);letter-spacing:.04em;display:block}#me2 .st{height:4px;background:#1d2850;margin-top:6px}#me2 .st i{display:block;height:100%;background:#49d0a0;width:100%;margin-left:auto}
-body.two #me{border-left:4px solid #ffbe3b}body.two #hint{display:none}body.two #corner{bottom:calc(clamp(10px,2vw,22px) + 70px)}
+body.two #me{border-left:4px solid #ffbe3b}body.two #hint{display:none}body.two #corner{bottom:calc(clamp(10px,2vw,22px) + 94px)}
 @media (max-width:620px){#me2{min-width:0}}
 #sung{display:flex;max-width:min(420px,60vw);background:rgba(9,14,32,.88);opacity:0;transition:opacity .25s;font:600 15px/1.25 var(--body)}
 #sung.on{opacity:1}
@@ -519,7 +519,7 @@ body.two #me{border-left:4px solid #ffbe3b}body.two #hint{display:none}body.two 
 #banner{position:absolute;left:50%;top:clamp(64px,13vh,120px);transform:translate(-50%,-12px);opacity:0;transition:opacity .18s,transform .18s;background:rgba(9,14,32,.92);border-left:5px solid var(--amber);padding:9px 16px;font:800 clamp(18px,2.4vw,28px)/1.05 var(--display);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;text-align:left}
 #banner.on{opacity:1;transform:translate(-50%,0)}
 #banner small{display:block;font:600 13px/1.3 var(--body);letter-spacing:.02em;text-transform:none;color:#d3daf2;margin-top:3px}
-#lower{position:absolute;left:clamp(10px,2vw,26px);bottom:clamp(84px,15vh,128px);display:flex;align-items:stretch;transform:translateX(calc(-100% - 70px));transition:transform .32s cubic-bezier(.2,.8,.2,1);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#lower{position:absolute;left:clamp(10px,2vw,26px);bottom:calc(clamp(10px,2vw,22px) + 96px);display:flex;align-items:stretch;transform:translateX(calc(-100% - 70px));transition:transform .32s cubic-bezier(.2,.8,.2,1);box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #lower.on{transform:none}
 #lower .tag{background:var(--amber);color:#17120a;font:900 clamp(34px,5.4vw,64px)/.9 var(--display);padding:10px 16px 6px;text-transform:uppercase;letter-spacing:.01em}
 #lower .who{background:rgba(9,14,32,.95);padding:10px 18px 8px;display:flex;flex-direction:column;justify-content:center}
@@ -534,11 +534,33 @@ body.two #me{border-left:4px solid #ffbe3b}body.two #hint{display:none}body.two 
 .pg{width:1.55em;height:1.55em;vertical-align:-.42em;margin-right:5px;fill:none;stroke:var(--light);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;background:#26335f;border-radius:50%}
 .pt{display:inline-block;font:700 12px/1 var(--body);background:#26335f;color:var(--light);padding:4px 6px;margin-right:5px;border-radius:4px;white-space:nowrap}
 @media (max-width:620px){#hint{display:none}#me{min-width:0}}
-body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(clamp(10px,2vw,22px) + 52px);align-items:flex-start}
-@media (orientation:portrait){body.touch #corner{top:158px}}
 @media (max-width:760px){.tool.wide{padding:0 7px;font-size:13px}}
 @media (max-width:520px){#score{font-size:16px}#score>div{padding:7px 7px}#score .half,#t-full{display:none}.tool{width:36px;height:36px}}
-@media (orientation:portrait){#me{bottom:auto;top:calc(clamp(10px,2vw,22px) + 52px)}#pens{top:calc(clamp(10px,2vw,22px) + 112px)}#sung{max-width:92vw}#banner{top:205px;white-space:normal;max-width:92vw}#lower{bottom:auto;top:200px}}
+/* An upright screen: my man's card goes up under the scoreboard, beside the radar, and stops short of it. */
+@media (orientation:portrait){#me{bottom:auto;top:calc(var(--top) + var(--sch) + 6px);max-width:calc(100vw - var(--left) - clamp(120px,17vw,210px) - 30px)}#me b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#me .foot{white-space:normal}}
+/* A narrow screen: the scoreboard gives up its crests and CHEER becomes a note, so that the clock is not under the buttons. */
+@media (max-width:430px){#score .sb{display:none}#score>div{padding:7px 6px}#t-cheer{font-size:0;width:36px;padding:0}#t-cheer::after{content:'\266A';font:800 19px/1 var(--body)}}
+/* ---- Where the boxes go.
+   With keys or a controller on a wide screen each box has a corner of its own (the rules above). On a phone or a tablet, and in
+   any upright window, there is no corner to spare: there, everything that comes and goes is one column under the scoreboard, in
+   the order it is written in the page, so that nothing can lie on anything else. body.stack is kept by layMode() in the script. */
+#hud{--top:clamp(10px,2vw,22px);--left:clamp(10px,2vw,26px);--sch:calc(clamp(18px,2.2vw,26px) + 16px)}
+@media (max-width:520px){#hud{--sch:30px}}
+#col{display:contents}
+body.stack #col{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:calc(var(--top) + var(--sch) + 6px) 0 0 var(--left);width:calc(100vw - var(--left) - 262px)}      /* on its side, a phone has its buttons on the right */
+@media (orientation:portrait){body.stack #col{margin-top:calc(80px + .62 * clamp(120px,17vw,210px));width:calc(100vw - 2 * var(--left))}}      /* upright, the column starts under the radar */
+body.stack #replay,body.stack #banner,body.stack #pens,body.stack #sung,body.stack #lineups,body.stack #lower,body.stack #comm{position:static;transform:none;transition:none;max-width:100%}
+body.stack #corner{display:contents}body.stack #hint{position:absolute;right:var(--left);bottom:var(--top)}
+body.stack #banner,body.stack #sung,body.stack #lower{display:none}body.stack #banner.on{display:block;white-space:normal;animation:colin .18s}body.stack #sung.on,body.stack #lower.on{display:flex;animation:colin .18s}
+body.replaying.stack #banner,body.replaying.stack #lower{display:none}
+body.stack #lineups{width:min(620px,100%)}body.stack #comm{max-width:min(560px,100%)}
+body.stack #lower .who{min-width:0}body.stack #lower b,body.stack #lower span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (orientation:portrait){body.stack .lu ol{grid-template-columns:minmax(0,1fr)}body.stack .lu{padding:6px 10px 8px}body.stack .lu h3{font-size:14px;margin-bottom:4px;flex-wrap:wrap;gap:2px 8px}body.stack .lu h3 .crest{display:none}body.stack .lu h3 em{margin-left:0;flex-basis:100%}body.stack .lu ol{font-size:12px;line-height:1.3}}
+@media (orientation:portrait) and (max-height:780px){body.stack .lu ol{font-size:11px;line-height:1.22}}
+/* While both elevens are up there is nothing to say about my man yet: his card waits, and upright the radar does too, so the column can start under the scoreboard. */
+body.stack.lineup #me{visibility:hidden}@media (orientation:portrait){body.stack.lineup #col{margin-top:calc(var(--top) + var(--sch) + 6px)}}
+@keyframes colin{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){body.stack #banner.on,body.stack #sung.on,body.stack #lower.on{animation:none}}
 </style>
 <div id="hud" hidden>
   <div id="score">
@@ -546,21 +568,23 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
     <div class="num" id="s-g1">0</div><div id="s-n1">AWY</div><div class="sb" id="s-b1"></div><div class="kitbar" id="s-k1"></div>
     <div class="clock" id="s-clock">00:00</div><div class="half" id="s-half">1st</div>
   </div>
-  <div id="pens" hidden><span id="pn0">HOM</span><div class="dots" id="pd0"></div><span id="pn1">AWY</span><div class="dots" id="pd1"></div></div>
   <div id="tools">
     <button class="tool wide" id="t-cheer" title="Get your fans singing (T, or the touchpad)">CHEER</button>
     <button class="tool" id="t-sound" aria-label="Sound on or off" title="Sound (M)">SND</button>
     <button class="tool" id="t-full" aria-label="Full screen" title="Full screen">FS</button>
     <button class="tool" id="t-pause" aria-label="Pause" title="Pause (Esc)">II</button>
   </div>
-  <div id="banner" role="status"></div>
-  <div id="lower"><div class="tag" id="lw-tag">Goal</div><div class="who"><b id="lw-name"></b><span id="lw-sub"></span></div></div>
   <div id="me"><span class="label" id="me-pos">Midfield</span><b id="me-name"></b><span class="foot" id="me-foot"></span><div class="st"><i id="me-st"></i></div></div>
   <div id="me2" hidden><span class="label" id="me2-pos"></span><b id="me2-name"></b><span class="foot" id="me2-foot"></span><div class="st"><i id="me2-st"></i></div></div>
-  <div id="corner"><div id="sung"><i></i><span></span></div><div id="hint"></div></div>
-  <div id="replay" hidden><i></i><b id="replay-tag">Replay</b><span id="replay-skip">Any key skips</span><u id="replay-bar"></u></div>
-  <div id="comm" hidden lang="en"><span class="label">Commentary</span><p id="comm-text"></p></div>
-  <div id="lineups" hidden><div class="lu" id="lu-0"></div><div class="lu" id="lu-1"></div></div>
+  <div id="col">
+    <div id="replay" hidden><i></i><b id="replay-tag">Replay</b><span id="replay-skip">Any key skips</span><u id="replay-bar"></u></div>
+    <div id="banner" role="status"></div>
+    <div id="pens" hidden><span id="pn0">HOM</span><div class="dots" id="pd0"></div><span id="pn1">AWY</span><div class="dots" id="pd1"></div></div>
+    <div id="corner"><div id="sung"><i></i><span></span></div><div id="hint"></div></div>
+    <div id="lineups" hidden><div class="lu" id="lu-0"></div><div class="lu" id="lu-1"></div></div>
+    <div id="lower"><div class="tag" id="lw-tag">Goal</div><div class="who"><b id="lw-name"></b><span id="lw-sub"></span></div></div>
+    <div id="comm" hidden lang="en"><span class="label">Commentary</span><p id="comm-text"></p></div>
+  </div>
 </div>
 
 <!-- ============ Touch controls ============ -->
@@ -580,11 +604,11 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
 </style>
 <div id="touch" hidden>
   <div id="stick"><div id="knob"><i></i></div></div>
+  <div id="spinpad" hidden></div>
   <button class="tb" id="tb-run">Run</button>
   <button class="tb" id="tb-thru">Thru</button>
   <button class="tb" id="tb-lob">Lob</button>
   <button class="tb" id="tb-skill">Skill</button>
-  <div id="spinpad" hidden></div>
   <button class="tb" id="tb-shoot">Shoot</button>
   <button class="tb" id="tb-pass">Pass</button>
 </div>
@@ -744,15 +768,16 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
 #comm{position:absolute;left:clamp(10px,2vw,26px);bottom:calc(clamp(10px,2vw,22px) + 92px);max-width:min(52vw,560px);background:rgba(9,14,32,.9);border-left:4px solid #4fd8ff;padding:6px 12px 8px;pointer-events:none}
 #comm .label{font-size:10px;color:#4fd8ff}#comm p{margin:2px 0 0;font:600 15px/1.25 var(--body);color:#eef2ff}
 @media (max-width:620px){#comm{max-width:86vw}#comm p{font-size:13px}}
-body.touch #comm{bottom:auto;top:calc(clamp(10px,2vw,22px) + 112px)}
 /* a goal's name strip sits where the commentator's box does: while it is on, his box goes above it */
-#comm{transition:bottom .22s}@media (orientation:landscape){body:not(.touch) #comm{max-width:calc(50vw - clamp(60px,8.5vw,105px) - clamp(10px,2vw,26px) - 14px)}      /* and it stops short of the radar in the middle */
-body:not(.touch) #lower.on ~ #comm{bottom:calc(clamp(84px,15vh,128px) + var(--lowh,76px) + 8px)}}
+#comm{transition:bottom .22s}@media (orientation:landscape){body:not(.stack) #comm{max-width:calc(50vw - clamp(60px,8.5vw,105px) - clamp(10px,2vw,26px) - 14px)}      /* and it stops short of the radar in the middle */
+body:not(.stack) #lower.on ~ #comm{bottom:calc(clamp(10px,2vw,22px) + 96px + var(--lowh,76px) + 8px)}}
 #lineups{position:absolute;left:50%;top:clamp(150px,26vh,200px);transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(620px,94vw);pointer-events:none}
 .lu{background:rgba(9,14,32,.9);border-top:3px solid var(--amber);padding:8px 12px 10px;min-width:0}.lu h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:800 18px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
-.lu h3 .crest{width:24px;height:24px;flex:none}.lu h3 em{margin-left:auto;font:700 11px var(--body);font-style:normal;color:var(--muted);letter-spacing:.08em}
+.lu h3 .crest{width:24px;height:24px;flex:none}.lu h3 em{margin-left:auto;font:700 11px var(--body);font-style:normal;color:var(--muted);letter-spacing:.08em;white-space:nowrap}.lu h3 span{min-width:0}
 .lu ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 10px;font:600 13px/1.35 var(--body)}.lu li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lu li b{display:inline-block;width:22px;color:var(--amber);font-variant-numeric:tabular-nums}
-@media (max-height:470px){#lineups{top:92px}.lu{padding:5px 10px 6px}.lu h3{font-size:14px;margin-bottom:3px}.lu ol{font-size:11px;line-height:1.25}}
+@media (max-height:470px){#lineups{top:131px}#comm p{font-size:13px}.lu{padding:5px 10px 6px}.lu h3{font-size:14px;margin-bottom:3px}.lu ol{font-size:11px;line-height:1.25}}
+/* Where both elevens and the commentator's words cannot both fit, the elevens are shown and he is only heard. */
+body.stack #lineups:not([hidden]) ~ #comm{display:none}@media (max-height:500px){#lineups:not([hidden]) ~ #comm{display:none}}
 #replay i{width:10px;height:10px;border-radius:50%;background:#ff5a4d;animation:recblink 1s steps(2) infinite}
 #replay b{font:800 clamp(17px,2.1vw,24px)/1 var(--display);letter-spacing:.08em;text-transform:uppercase}
 #replay span{font:600 13px/1 var(--body);color:var(--muted)}
@@ -760,7 +785,9 @@ body:not(.touch) #lower.on ~ #comm{bottom:calc(clamp(84px,15vh,128px) + var(--lo
 @keyframes recblink{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){#replay i{animation:none}}
 body.replaying #hint,body.replaying #me,body.replaying #touch,body.replaying #banner,body.replaying #lower{visibility:hidden}
-#spinpad{position:absolute;right:26px;top:calc(56% - 48px);width:96px;height:96px;border-radius:50%;pointer-events:auto;touch-action:none}
+/* The pad that puts spin on a free kick takes the place of the three buttons a free kick has no use for (the picture draws the dial inside it: spinAt in the script). */
+#spinpad{position:absolute;right:26px;bottom:180px;width:96px;height:96px;border-radius:50%;pointer-events:auto;touch-action:none}
+#spinpad:not([hidden]) ~ #tb-run,#spinpad:not([hidden]) ~ #tb-skill,#spinpad:not([hidden]) ~ #tb-thru{display:none}
 #spinpad[hidden]{display:none}
 </style>
 <section class="screen scrim center" id="scr-help" hidden>
@@ -3771,11 +3798,11 @@ root.Season = api;
 (function (root) {
 'use strict';
 
-/* {name} scorer or offender, {team} his side, {home} {away} the two sides, {a} {b} the score, {min} the minute, {w} the winner. */
+/* {name} scorer or offender, {team} his side, {home} {away} the two sides, {a} {b} the score, {min} the minute, {after} how long that is in words, {w} the winner. */
 var L = {
   start: ['And we are under way! {home} against {away}.', 'There goes the first whistle. {home} against {away} is on.', 'The stands are full and the teams are ready. {home} against {away} begins!'],
   second: ['The second half is under way.', 'The teams are back out, and the second half begins.', 'Forty-five more minutes. Off we go again.'],
-  goal: ['GOAL! {name}! {team} score after {min} minutes. It is {a}-{b}.', 'Goal! {name} makes no mistake! {home} {a}, {away} {b}.', 'The net bulges! {name} with the goal. It is {a}-{b}.', '{name}! It is in! {team} celebrate, and it is {a}-{b}.',
+  goal: ['GOAL! {name}! {team} score {after}. It is {a}-{b}.', 'Goal! {name} makes no mistake! {home} {a}, {away} {b}.', 'The net bulges! {name} with the goal. It is {a}-{b}.', '{name}! It is in! {team} celebrate, and it is {a}-{b}.',
     'And it is a goal! {name} finishes it off. {home} {a}, {away} {b}.'],
   level: ['The equaliser! {name} makes it {a}-{b}.', 'Goal, and we are level! {name} puts things right: {a}-{b}.'],
   late: ['A late, late goal! {name}! It is {a}-{b}.', 'In the dying minutes! {name} lifts the roof off: {a}-{b}.'],
@@ -3813,7 +3840,7 @@ var GAP = { 1: 4.5, 2: 2.2, 3: 0 };      // seconds of quiet a line of each weig
 
 /* Which kind of line an event calls for, and with what names; null for the many events that go without comment. */
 function about(e, c) {
-  var side = function (i) { return i === 0 ? c.home : i === 1 ? c.away : ''; }, o = { home: c.home, away: c.away, a: c.score[0], b: c.score[1], min: c.minute, name: e.name || '', team: side(e.team) };
+  var side = function (i) { return i === 0 ? c.home : i === 1 ? c.away : ''; }, o = { home: c.home, away: c.away, a: c.score[0], b: c.score[1], min: c.minute, after: c.minute <= 1 ? 'after a minute' : 'after ' + c.minute + ' minutes', name: e.name || '', team: side(e.team) };
   switch (e.type) {
     case 'start': case 'second': case 'half': case 'extra': case 'pens': case 'save': case 'post': case 'advantage': case 'tackle': case 'beat': return { key: e.type, o: o };
     case 'goal':
@@ -5313,7 +5340,7 @@ class Renderer {
   /* ---------------------------------------------------------------- scene */
   draw(m, dt, o) {
     var ctx = this.ctx, W = this.W, H = this.H; o = o || {};
-    this.t += dt;
+    this.t += dt; this.spinBox = null;
     this.flash = Math.max(0, this.flash - dt * 1.6); this.shake = Math.max(0, this.shake - dt * 1.4); this.roar = Math.max(0, this.roar - dt * 0.28);
     if (this.tifo > 0 && (m.state === 'play' || m.time > 1.5)) this.tifo = Math.max(0, this.tifo - dt / 3.2);      // the cards come down once the ball is rolling
     var bh = m.behind || null;
@@ -5337,7 +5364,7 @@ class Renderer {
     if (this.calm) this.shake = 0;
     if (this.vig) { ctx.globalAlpha = 1; ctx.drawImage(this.vig, 0, 0, W, H); }
     if (this.flash > 0) { ctx.fillStyle = 'rgba(255,244,214,' + (this.flash * 0.22).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
-    if (o.hud) this._hud(m, o);
+    if (o.hud && o.radar !== false) this._hud(m, o); else this.radarBox = null;
   }
 
   /* What the people of one end are doing: sing (0 to 1, how loudly they are singing), cheer (their side has just scored), sad (the
@@ -6093,7 +6120,8 @@ class Renderer {
         ctx.fillStyle = last ? '#ffbe3b' : 'rgba(255,255,255,' + (0.95 - 0.45 * i / path.length).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, 6.2832); ctx.fill();
       }
       // how the ball is being struck: the dot moves off-centre with bend and dip
-      var fk = m.restart.fk, cx = this.W - 74 * dpr, cy = this.H * 0.56, R = 26 * dpr;
+      var fk = m.restart.fk, at = o.spinAt, cx = at ? at[0] * dpr : this.W - 74 * dpr, cy = at ? at[1] * dpr : this.H * 0.56, R = 26 * dpr;      // o.spinAt: where a touch screen has put the pad that turns it
+      this.spinBox = [cx - R - 9 * dpr, cy - R - 9 * dpr, 2 * R + 18 * dpr, 2 * R + 37 * dpr];      // the dial and its label, for whatever must keep clear of them
       ctx.fillStyle = 'rgba(8,12,26,0.78)'; ctx.beginPath(); ctx.arc(cx, cy, R + 9 * dpr, 0, 6.2832); ctx.fill();
       ctx.fillStyle = '#fbfcff'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill();
       ctx.strokeStyle = 'rgba(26,32,54,0.35)'; ctx.lineWidth = 1.2 * dpr; ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.stroke();
@@ -6990,7 +7018,7 @@ class Renderer3D extends Base {
 
   draw(m, dt, o) {
     var ctx = this.ctx, W = this.W, H = this.H, t0 = performance.now(); o = o || {};
-    this.t += dt; this.flash = Math.max(0, this.flash - dt * 1.6); this.shake = Math.max(0, this.shake - dt * 1.4); this.roar = Math.max(0, this.roar - dt * 0.28);
+    this.t += dt; this.spinBox = null; this.flash = Math.max(0, this.flash - dt * 1.6); this.shake = Math.max(0, this.shake - dt * 1.4); this.roar = Math.max(0, this.roar - dt * 0.28);
     if (this.tifo > 0 && (m.state === 'play' || m.time > 1.5)) this.tifo = Math.max(0, this.tifo - dt / 3.2);      // the cards come down once the ball is rolling
     var bh = m.behind || null, ball = m.ball;
     if (!!bh !== !!this.bv) { this.cutNext = true; this.trail.length = 0; }
@@ -7011,7 +7039,7 @@ class Renderer3D extends Base {
     if (this.calm) this.shake = 0;
     if (this.vig) { ctx.globalAlpha = 0.7; ctx.drawImage(this.vig, 0, 0, W, H); ctx.globalAlpha = 1; }
     if (this.flash > 0) { ctx.fillStyle = 'rgba(255,244,214,' + (this.flash * 0.22).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
-    if (o.hud && !bh) this._hud(m, o);
+    if (o.hud && !bh && o.radar !== false) this._hud(m, o); else this.radarBox = null;
     this.frames++; this.frameMs += (performance.now() - t0 - this.frameMs) * 0.1;
   }
 }
@@ -9310,15 +9338,20 @@ function refreshTitle() {
   $('b-league').firstChild.textContent = compLive('league') ? 'Continue season' : 'League season'; $('b-tour').firstChild.textContent = compLive('tour') ? 'Continue group cup' : 'Group cup';
   $('pad-line').textContent = padWas ? padWas.name + ' connected. You can play without touching the keyboard.' : Pads.blocked('gamepad') ? NOPADS : 'Got a DualSense? Connect it by USB or Bluetooth, then press any button.';
 }
-function toast(head, sub) { var t = $('toast'); t.innerHTML = '<b>' + esc(head) + '</b>' + esc(sub || ''); t.classList.add('on'); toastT = 3.4; }
+function toast(head, sub) {
+  if (inPlay()) { banner(head, sub, 3.4); return; }      // during a match everything that is announced goes to one place, so that two messages cannot lie on each other
+  var t = $('toast'); t.innerHTML = '<b>' + esc(head) + '</b>' + esc(sub || ''); t.classList.add('on'); toastT = 3.4; }
 
 /* ------------------------------------------------------------------ input */
 function inPlay() { return !!match && !isDemo && !paused && cur === ''; }
 /* Remember what the player is using, so that prompts show the right buttons. */
 function setDev(d) {
   if (dev === d) return;
-  dev = d; lastHint = null; document.body.classList.toggle('pad', d === 'pad'); document.body.classList.toggle('touch', d === 'touch'); showTouch();
+  dev = d; lastHint = null; document.body.classList.toggle('pad', d === 'pad'); document.body.classList.toggle('touch', d === 'touch'); showTouch(); layMode();
 }
+/* How the match screen is laid out: boxes in the corners (keys or a controller on a wide screen), or one column under the scoreboard
+   (a touch screen, or any upright window). The style sheet does the rest. */
+function layMode() { document.body.classList.toggle('stack', dev === 'touch' || innerHeight > innerWidth); }
 
 /* Whose ball is it: 1 ours, -1 theirs, 0 nobody's. Shooting and tackling are one signal to the match, so each key only counts at its own moment. */
 function ballIs(side) { var o = match.ball.owner, me = side === 0 || side === 1 ? side : two ? keySide : match.human; return !o ? 0 : o.team === me ? 1 : -1; }      // 1: we have it, -1: they do
@@ -9632,6 +9665,7 @@ function showLineups() {
 function tickPresent(dt) {
   if (commT > 0 && !paused) { commT -= dt; if (commT <= 0) $('comm').hidden = true; }
   if (lineT > 0) { lineT -= dt; if (lineT <= 0 || !match || isDemo || (match.state !== 'restart' && match.state !== 'intro') || cur !== '') { lineT = 0; $('lineups').hidden = true; } }
+  document.body.classList.toggle('lineup', !$('lineups').hidden);      // while both elevens are up, a small screen shows nothing that is not needed yet (see the style sheet)
 }
 function playHighlight(k) {
   var h = highlights[k]; if (!h) return false;
@@ -9823,7 +9857,7 @@ function tickTester() {
 }
 function openHelp(from) { helpFrom = from; helpTab = dev === 'pad' || dev === 'touch' ? dev : 'key'; cache['pad-status'] = null; refreshHelp(); show('help'); }
 
-function footLine(p) { return p.role === 'GK' ? '' : (p.foot === 'L' ? 'Left' : 'Right') + ' foot \u00b7 weak ' + STARS.slice(0, p.wf || 2) + ' \u00b7 skills ' + STARS.slice(0, p.stars || 1); }
+function footLine(p) { return p.role === 'GK' ? '' : (p.foot === 'L' ? 'Left' : 'Right') + '\u00a0foot \u00b7 weak\u00a0' + STARS.slice(0, p.wf || 2) + ' \u00b7 skills\u00a0' + STARS.slice(0, p.stars || 1); }      // if the line has to fold, it folds at a dot, never inside a part
 var STARS = '\u2605\u2605\u2605\u2605\u2605';
 function hud(dt, ctrl, ctrl2) {
   var m = match;
@@ -9899,7 +9933,7 @@ function frame(ts) {
   if (!isDemo) aim = match.aimNow();
   var ctrl2 = two ? match.teams[1 - match.human].ctrl : null, bhd = match.behind;
   if (two && bhd && bhd.taker && bhd.taker.team !== match.human) { var swp = ctrl; ctrl = ctrl2; ctrl2 = swp; }      // seen from behind the ball, the marked man is the one taking it
-  R.draw(match, paused ? 0 : dt, { hud: !isDemo, ctrl: ctrl, ctrl2: ctrl2, hint: two ? null : hint, aim: aim, aim2: two ? match.aimNow(1 - match.human) : null, names: isDemo ? 'off' : st.settings.names, lock: lockMan(match) });
+  R.draw(match, paused ? 0 : dt, { hud: !isDemo, radar: !(innerHeight > innerWidth && document.body.classList.contains('lineup')), spinAt: dev === 'touch' ? [innerWidth - 74, innerHeight - 228] : null, ctrl: ctrl, ctrl2: ctrl2, hint: two ? null : hint, aim: aim, aim2: two ? match.aimNow(1 - match.human) : null, names: isDemo ? 'off' : st.settings.names, lock: lockMan(match) });
   if (!isDemo) hud(dt, ctrl, ctrl2);
   if (confetti) tickConfetti(dt);
 }
@@ -10025,7 +10059,7 @@ function boot(data) {
       else { var p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () {}); }
     } catch (e) {}
   });
-  addEventListener('resize', function () { R.resize(); if (confetti) { confetti.cv.width = confetti.cv.clientWidth; confetti.cv.height = confetti.cv.clientHeight; } });
+  layMode(); addEventListener('resize', function () { layMode(); R.resize(); if (confetti) { confetti.cv.width = confetti.cv.clientWidth; confetti.cv.height = confetti.cv.clientHeight; } });
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) { try { window.claude.hot.snapshot(function () { return st; }); } catch (e) {} }
   requestAnimationFrame(frame);
 }

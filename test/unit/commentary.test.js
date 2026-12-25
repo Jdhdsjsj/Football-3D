@@ -64,3 +64,10 @@ test('a penalty is a chance for the side that was fouled, not for the one that g
   for (let k = 0; k < 12; k++) { const t = new C.Booth({ rng: rng(k) }).say({ type: 'foul', name: 'Kanté', team: 0, pen: true }, ctx(), 0).text; assert.ok(!/Fenerbahçe/.test(t), t); }
   assert.ok([...Array(12)].some((_, k) => /Galatasaray/.test(new C.Booth({ rng: rng(k) }).say({ type: 'foul', name: 'Kanté', team: 0, pen: true }, ctx(), 0).text)));
 });
+
+test('a goal in the first minute is not said to come "after 1 minutes"', () => {
+  const all = minute => [...Array(40)].map((_, k) => new C.Booth({ rng: rng(k) }).say({ type: 'goal', team: 0, name: 'Talisca', og: false, minute }, ctx({ minute, goals: [{ team: 0, name: 'Talisca', minute, og: false }] }), 0).text);
+  for (const t of all(1)) assert.ok(!/\b1 minutes\b/.test(t), t);
+  assert.ok(all(1).some(t => /after a minute|first minute/i.test(t)), 'the first minute has its own words');
+  assert.ok(all(23).some(t => /after 23 minutes/.test(t)), 'and later goals keep the count');
+});
