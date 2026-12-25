@@ -1,44 +1,43 @@
 /* Floodlight Cup: the commentator. He is given what happens in a match, one event at a time, and says a line about some of it, in
-   Turkish. The lines are this game's own. A name is always said bare, with nothing hung on the end of it, so that no name is ever
-   bent the wrong way. Nothing here draws or makes a sound: the game shows the line and may read it out. */
+   English. The lines are this game's own. Nothing here draws or makes a sound: the game shows the line and may read it out. */
 (function (root) {
 'use strict';
 
 /* {name} scorer or offender, {team} his side, {home} {away} the two sides, {a} {b} the score, {min} the minute, {w} the winner. */
 var L = {
-  start: ['Ve maç başlıyor! {home} ile {away} karşı karşıya.', 'İlk düdük geldi. {home} - {away} maçında top oyunda.', 'Tribünler hazır, takımlar hazır. {home} - {away} başlıyor!'],
-  second: ['İkinci yarı başladı.', 'Takımlar yeniden sahada, ikinci yarı başlıyor.', 'İkinci kırk beş dakika başladı.'],
-  goal: ['GOOOL! {name}! {team} {min}. dakikada golü buldu. Skor {a}-{b}.', 'Gol! {name} affetmiyor! {home} {a}, {away} {b}.', 'Ağlar havalandı! Golün sahibi {name}. Skor {a}-{b}.', '{name}! Top ağlarda! {team} seviniyor, skor {a}-{b}.',
-    'Ve gol! {name} işini bitirdi. {home} {a}, {away} {b}.'],
-  level: ['Beraberlik geldi! {name} skoru eşitledi: {a}-{b}.', 'Gol ve beraberlik! {name} dengeyi sağladı, {a}-{b}.'],
-  late: ['Son dakikalarda inanılmaz bir gol! {name}! Skor {a}-{b}.', 'Son dakika golü! {name} tribünleri ayağa kaldırdı, {a}-{b}.'],
-  hat: ['Hat-trick! {name} bugün durdurulamıyor! Skor {a}-{b}.', 'Hat-trick tamam! {name} üçüncü golünü attı, {a}-{b}.'],
-  own: ['Talihsiz bir an: {name} topu kendi kalesine gönderdi. Skor {a}-{b}.', 'Kendi kalesine! {name} için şanssız bir pozisyon, {a}-{b}.'],
-  save: ['Kaleci harika kurtardı!', 'Top kalecide kaldı.', 'Müthiş bir kurtarış!', 'Kaleci gole izin vermedi.', 'Kaleci yerinde, tehlike geçti.'],
-  post: ['Direk! Top direkten döndü!', 'Direk oyunda! Az kalsın gol oluyordu.', 'Direğe çarptı top, şanssızlık!'],
-  foul: ['Hakem faul verdi.', 'Düdük geldi, faul.', 'Faul. Oyun durdu.'],
-  card: ['Sarı kart: {name}.', 'Hakem kartına başvurdu. Sarı kart, {name}.', 'Sert müdahale, sarı kart çıktı: {name}.'],
-  penalty: ['Penaltı! Hakem beyaz noktayı gösterdi!', 'Penaltı kararı! {team} için büyük tehlike.', 'Hakem tereddüt etmedi: penaltı!'],
-  red2: ['İkinci sarı karttan kırmızı! {name} oyun dışı, {team} eksik kaldı.', 'İkinci sarı ve kırmızı kart: {name}. {team} bir kişi eksik.'],
-  red: ['Kırmızı kart! {name} oyundan atıldı. {team} artık bir kişi eksik.', 'Hakem kırmızı kartını gösterdi! {name} soyunma odasına gidiyor.'],
-  offside: ['Ofsayt. Bayrak kalktı.', 'Yardımcı hakem ofsaytı gördü.', 'Ofsayt var, atak kesildi.'],
-  corner: ['Köşe vuruşu, {team} kullanacak.', '{team} korner kazandı.', 'Top kornerde. {team} ceza sahasına yığıldı.'],
-  half: ['İlk yarı bitti. {home} {a}, {away} {b}.', 'Devre arası: {home} {a}, {away} {b}.'],
-  win: ['Maç sona erdi! {w} sahadan {a}-{b} galip ayrılıyor.', 'Son düdük! Kazanan {w}. Skor {a}-{b}.', 'Bitti! {w} üç puanı aldı: {a}-{b}.'],
-  draw: ['Maç bitti, puanlar paylaşıldı: {a}-{b}.', 'Son düdük geldi. Maç {a}-{b} berabere bitti.'],
-  winpens: ['Penaltılar sonunda kazanan {w}!', 'Penaltı atışları bitti: turu geçen taraf {w}!'],
-  extra: ['Normal süre berabere bitti, uzatmalara gidiyoruz.', 'Doksan dakika yetmedi. Uzatmalar oynanacak.'],
-  pens: ['Uzatmalar da eşitliği bozmadı. Penaltılar!', 'Kazananı penaltı atışları belirleyecek.'],
-  penGoal: ['{name} penaltıyı gole çevirdi.', 'Gol! {name} soğukkanlı vurdu.', '{name} şaşırmadı, penaltı gol.'],
-  penSaved: ['Kaleci penaltıyı kurtardı! {name} gol yapamadı.', 'Kurtardı! {name} kaleciyi geçemedi.'],
-  penMissed: ['{name} penaltıyı dışarı attı!', 'Kaçtı! {name} kaleyi bulamadı.'],
-  sub: ['Oyuncu değişikliği: {on} oyuna giriyor, çıkan isim {off}.', '{team} değişiklik yaptı: {off} çıkıyor, {on} giriyor.'],
-  injury: ['{name} yerde kaldı, sakatlık var gibi.', '{name} canı yanmış görünüyor, oyun durdu.'],
-  advantage: ['Hakem avantaja bıraktı, oyun devam.', 'Avantaj! Düdük yok, devam.'],
-  header: ['Ne kafa vuruşu!', 'Tam zamanında yükseldi, harika kafa!'],
-  volley: ['Gelişine, harika bir vole!', 'Yere düşmeden vurdu, ne vole ama!'],
-  tackle: ['Yerinde bir müdahale.', 'Topu temiz kaptı.', 'Güzel savunma.'],
-  beat: ['Rakibini geçti!', 'Güzel çalım.', 'Adamını ekarte etti.']
+  start: ['And we are under way! {home} against {away}.', 'There goes the first whistle. {home} against {away} is on.', 'The stands are full and the teams are ready. {home} against {away} begins!'],
+  second: ['The second half is under way.', 'The teams are back out, and the second half begins.', 'Forty-five more minutes. Off we go again.'],
+  goal: ['GOAL! {name}! {team} score after {min} minutes. It is {a}-{b}.', 'Goal! {name} makes no mistake! {home} {a}, {away} {b}.', 'The net bulges! {name} with the goal. It is {a}-{b}.', '{name}! It is in! {team} celebrate, and it is {a}-{b}.',
+    'And it is a goal! {name} finishes it off. {home} {a}, {away} {b}.'],
+  level: ['The equaliser! {name} makes it {a}-{b}.', 'Goal, and we are level! {name} puts things right: {a}-{b}.'],
+  late: ['A late, late goal! {name}! It is {a}-{b}.', 'In the dying minutes! {name} lifts the roof off: {a}-{b}.'],
+  hat: ['Hat-trick! Nobody can stop {name} today! It is {a}-{b}.', 'That is the hat-trick! A third goal for {name}: {a}-{b}.'],
+  own: ['Oh, how unlucky: {name} has put it into his own net. It is {a}-{b}.', 'An own goal! A moment to forget for {name}: {a}-{b}.'],
+  save: ['What a save by the keeper!', 'The keeper holds on to it.', 'A tremendous stop!', 'The keeper says no.', 'The keeper is equal to it, and the danger is gone.'],
+  post: ['Off the post! It comes back out!', 'The woodwork! That was so nearly a goal.', 'It hits the post. No luck there!'],
+  foul: ['The referee gives a foul.', 'There goes the whistle: foul.', 'A foul. Play stops.'],
+  card: ['Yellow card: {name}.', 'The referee reaches for his pocket. A yellow card for {name}.', 'A hard challenge, and out comes the yellow card: {name}.'],
+  penalty: ['Penalty! The referee points to the spot!', 'A penalty is given! A huge chance for {team}.', 'The referee does not hesitate: penalty!'],
+  red2: ['A second yellow, and that is a red card! {name} is off, and {team} are a man short.', 'Second yellow card and a red: {name}. {team} must go on a man short.'],
+  red: ['Red card! {name} is sent off. {team} are a man short now.', 'The referee shows the red card! {name} heads for the dressing room.'],
+  offside: ['Offside. The flag is up.', 'The assistant has spotted the offside.', 'Offside, and the attack is over.'],
+  corner: ['Corner kick to {team}.', '{team} win a corner.', 'It is a corner. {team} pack the penalty area.'],
+  half: ['Half-time. {home} {a}, {away} {b}.', 'That is the break: {home} {a}, {away} {b}.'],
+  win: ['It is all over! {w} win it, {a}-{b}.', 'The final whistle! {w} are the winners. It ends {a}-{b}.', 'Finished! {w} have done it: {a}-{b}.'],
+  draw: ['It is over, and the points are shared: {a}-{b}.', 'The final whistle. It ends level at {a}-{b}.'],
+  winpens: ['{w} win it on penalties!', 'The penalty shoot-out is over: {w} go through!'],
+  extra: ['Level after ninety minutes, so we go to extra time.', 'Ninety minutes were not enough. Extra time it is.'],
+  pens: ['Extra time could not separate them either. Penalties!', 'It will be settled from the penalty spot.'],
+  penGoal: ['{name} scores from the spot.', 'Goal! {name} keeps his cool.', '{name} makes no mistake: the penalty is in.'],
+  penSaved: ['The keeper saves the penalty! No goal for {name}.', 'Saved! {name} cannot beat the keeper.'],
+  penMissed: ['{name} puts the penalty wide!', 'Missed! {name} cannot find the target.'],
+  sub: ['A change: {on} comes on, and {off} goes off.', '{team} make a change: {off} off, {on} on.'],
+  injury: ['{name} stays down. That looks like an injury.', '{name} is in some pain, and play has stopped.'],
+  advantage: ['The referee plays the advantage. On we go.', 'Advantage! No whistle, play on.'],
+  header: ['What a header!', 'He rose at just the right moment. A fine header!'],
+  volley: ['First time, a wonderful volley!', 'He hit it before it touched the ground. What a volley!'],
+  tackle: ['A well-timed challenge.', 'He wins the ball cleanly.', 'Good defending.'],
+  beat: ['He goes past his man!', 'A lovely piece of skill.', 'He leaves his marker behind.']
 };
 var PRI = { goal: 3, level: 3, late: 3, hat: 3, own: 3, red: 3, red2: 3, win: 3, draw: 3, winpens: 3, penalty: 3, start: 2, second: 2, half: 2, extra: 2, pens: 2, save: 2, post: 2, penGoal: 2, penSaved: 2, penMissed: 2, card: 2, sub: 2, header: 2, volley: 2 };
 var ODDS = { tackle: 0.14, beat: 0.2, foul: 0.7, advantage: 0.8 };      // small things are only sometimes worth a word
@@ -79,7 +78,7 @@ Booth.prototype = {
     if (pri < 3 && quiet < (pri > this.pri ? Math.min(GAP[pri], 1.2) : GAP[pri])) return null;      // something bigger than what was just said waits less
     var list = L[w.key], k = Math.floor(this.rng() * list.length); if (list.length > 1 && k === this.was[w.key]) k = (k + 1) % list.length;
     this.was[w.key] = k; this.at = now; this.pri = pri;
-    var text = fill(list[k], w.o); if (w.o.assist && w.key !== 'own' && this.rng() < 0.75) text += ' Asist: ' + w.o.assist + '.';
+    var text = fill(list[k], w.o); if (w.o.assist && w.key !== 'own' && this.rng() < 0.75) text += ' Assist: ' + w.o.assist + '.';
     return { text: text, pri: pri, key: w.key };
   }
 };

@@ -509,3 +509,129 @@ test('with too many men out to make eleven, the least bad thing happens: the men
   const d = start('fen'); for (const pid of Career.squad(W, d, 'fen').filter(pid => P(d, pid).line === 'GK')) d.out[pid] = 1; Career.touch(d);
   const u = Career.team(W, d, 'fen'); assert.equal(u.players.length, 11); assert.ok(u.players.every(p => p && p.pid));
 });
+
+/* ---------------------------------------------------------------- a player's career: one man, not a manager */
+const pro = (id, seed, me) => Career.start(W, id || 'fen', rng(seed), { pro: Object.assign({ name: 'Ege', line: 'FWD', ovr: 62, num: 7 }, me) });
+const played = (c, o) => Object.assign({ score: [1, 1], pens: null, goals: [], played: Career.lineup(W, c, c.club).xi.slice(), cards: [], hurt: [] }, o);
+
+test('a player career: I am one man of the squad, in the eleven in a place of my own line, and the club runs itself', () => {
+  const c = pro('fen'), me = P(c, 'me');
+  assert.equal(c.kind, 'pro'); assert.equal(c.window, null, 'a player does no transfer dealing'); assert.equal(c.money, 0);
+  assert.deepEqual([me.name, me.club, me.line, me.ovr, me.age, me.num], ['Ege', 'fen', 'FWD', 62, 17, 7]);
+  assert.ok(Career.squad(W, c, 'fen').includes('me')); assert.ok(!Career.squad(W, c, 'gal').includes('me'));
+  const lu = Career.lineup(W, c, 'fen'), k = lu.xi.indexOf('me'), form = Sim.FORMATIONS[lu.formation];
+  assert.ok(k >= 1); assert.equal(form[k][0], 'FWD'); assert.equal(Career.meSlot(W, c), k); assert.equal(new Set(lu.xi).size, 11); assert.ok(!lu.bench.includes('me'));
+  const base = Career.lineup(W, start('fen'), 'fen'), gone = base.xi[k], fw = base.xi.filter((pid, i) => form[i][0] === 'FWD').map(pid => P(c, pid).ovr);
+  assert.ok(!lu.xi.includes(gone)); assert.equal(P(c, gone).ovr, Math.min(...fw), 'I take the place of the weakest man of my line'); assert.ok(lu.bench.includes(gone), 'who sits on the bench instead');
+  assert.equal(lu.bench.length, 7); assert.equal(P(c, lu.bench[0]).line, 'GK');
+  const t = Career.team(W, c, 'fen'), nums = t.players.concat(t.bench).map(p => p.num);
+  assert.equal(t.players[k].pid, 'me'); assert.equal(t.players[k].name, 'Ege'); assert.equal(t.players[k].num, 7, 'I keep my own number'); assert.equal(new Set(nums).size, nums.length, nums.join(' ')); assert.equal(t.players[k].r.ovr, 62);
+  assert.deepEqual(Career.team(W, c, 'gal').players.map(p => p.name), TEAMS.find(x => x.id === 'gal').players.map(p => p.name), 'other clubs are as ever');
+  assert.deepEqual(JSON.parse(JSON.stringify(c)), c);
+  assert.equal(Career.start(W, 'fen', rng(1), { pro: { name: 'Ege', line: 'GK', ovr: 60, num: 1 } }), null, 'my player is never a keeper'); assert.equal(Career.start(W, 'hbc', rng(1), { pro: { name: 'Ege', line: 'FWD', ovr: 60, num: 9 } }), null);
+  for (const line of ['DEF', 'MID']) { const d = pro('gal', 2, { line }), s = Career.meSlot(W, d); assert.ok(s >= 1); assert.equal(Sim.FORMATIONS[Career.lineup(W, d, 'gal').formation][s][0], line); }
+  let notLast = 0;
+  for (const club of W.clubs) {      // on the bench the weakest outfield man makes room, wherever he sat
+    const d = pro(club.id, 3), was = Career.lineup(W, start(club.id), club.id).bench, now = Career.lineup(W, d, club.id).bench, out = was.filter(pid => !now.includes(pid)); if (W.team[club.id].bench.length < 7) continue;      // a bench that was a man short simply fills up
+    assert.equal(out.length, 1, club.id); assert.equal(P(d, out[0]).ovr, Math.min(...was.filter(pid => P(d, pid).line !== 'GK').map(pid => P(d, pid).ovr)), club.id); if (out[0] !== was[was.length - 1]) notLast++;
+  }
+  assert.ok(notLast > 5, 'and he is not simply the last name on the list: ' + notLast);
+  const keeper = W.players['fen:0'].num, e = pro('fen', 1, { num: keeper }), te = Career.team(W, e, 'fen'), all = te.players.concat(te.bench).map(q => q.num);
+  assert.equal(te.players[Career.meSlot(W, e)].num, keeper, 'my number is mine even if the keeper wore it'); assert.notEqual(te.players[0].num, keeper); assert.equal(new Set(all).size, all.length);
+});
+
+test('as I get better, so does the man in the squad; his name and number follow mine', () => {
+  const c = pro('fen'), v0 = P(c, 'me').value;
+  Career.setMe(W, c, { ovr: 78, name: 'Ege Y', num: 9, line: 'MID' });
+  const me = P(c, 'me'); assert.deepEqual([me.ovr, me.name, me.num, me.line], [78, 'Ege Y', 9, 'MID']); assert.ok(me.value > v0 * 5);
+  const k = Career.meSlot(W, c); assert.equal(Sim.FORMATIONS[Career.lineup(W, c, 'fen').formation][k][0], 'MID'); assert.equal(Career.team(W, c, 'fen').players[k].name, 'Ege Y');
+  Career.setMe(W, c, { ovr: 500, line: 'GK', num: -3, name: '' }); assert.equal(P(c, 'me').ovr, 99); assert.equal(P(c, 'me').line, 'MID', 'never a keeper'); assert.equal(P(c, 'me').num, 9); assert.equal(P(c, 'me').name, 'Ege Y');
+  assert.ok(Career.setMe(W, c, { ovr: 80, age0: 30 })); assert.equal(P(c, 'me').age, 17, 'my age is the career\'s to count'); assert.equal(P(c, 'me').ovr, 80);
+  assert.equal(Career.setMe(W, start('fen'), { ovr: 70 }), false, 'a manager has no player of his own');
+});
+
+test('my matches go into my record, each with a mark out of ten; a match I only watched gets a mark too', () => {
+  const c = pro('fen'), nx = Career.next(W, c), home = nx.home === 'fen';
+  round(c, rng(2), played(c, { score: home ? [2, 0] : [0, 2], goals: [{ id: 'fen', name: 'Ege', pid: 'me' }, { id: 'fen', name: 'X', pid: Career.lineup(W, c, 'fen').xi[8], assist: 'me' }], rating: 8.4 }));
+  assert.deepEqual(c.stats.me.slice(0, 3), [1, 1, 1]); assert.deepEqual(Career.mySeason(W, c), { apps: 1, goals: 1, assists: 1, yellows: 0, reds: 0, motm: 0, rating: 8.4 });
+  round(c, rng(3)); const s = Career.mySeason(W, c); assert.equal(s.apps, 2); assert.ok(s.rating >= 5 && s.rating <= 9.5 && s.rating === Math.round(s.rating * 10) / 10, String(s.rating)); assert.equal(c.rate[1], 2);
+  assert.equal(c.window, null); for (let i = 0; i < 20; i++) round(c, rng(4 + i)); assert.equal(c.window, null, 'no winter window either');
+  const mark = score => { const d = pro('fen'), stub = () => ({ score: score, pens: null, goals: [] }); Career.advance(W, d, null, stub, rng(7)); return [d.rate[0], Career.next(W, pro('fen')).home === 'fen']; };
+  const [homeWin, atHome] = mark([3, 0]), [awayWin] = mark([0, 3]);
+  assert.equal(Math.round((homeWin - awayWin) * 10), atHome ? 6 : -6, 'a win is worth more than a defeat whichever end I play at: ' + homeWin + ' v ' + awayWin);
+});
+
+test('suspended or hurt I miss the match: there is no place for me in the side, and I am back when it is served', () => {
+  const c = pro('fen'), k = Career.meSlot(W, c);
+  round(c, rng(2), played(c, { cards: [{ pid: 'me', red: true }], rating: 4.1 }));
+  assert.deepEqual(Career.unavailable(W, c), [{ id: 'me', matches: 1, why: 'ban' }]); assert.equal(Career.meSlot(W, c), -1); const t = Career.team(W, c, 'fen'); assert.equal(t.players.length, 11); assert.ok(!t.players.concat(t.bench).some(p => p.pid === 'me'));
+  round(c, rng(3), played(c, { rating: 7 })); assert.equal(c.stats.me[0], 1, 'the match I missed is not an appearance'); assert.deepEqual(c.rate, [4.1, 1], 'nor does it have a mark'); assert.ok(Career.meSlot(W, c) >= 1, 'and then I am back');
+  const w = pro('fen'); round(w, rng(2), played(w, { cards: [{ pid: 'me', red: true }], rating: 4.1 })); round(w, rng(3)); assert.equal(w.stats.me[0], 1); assert.deepEqual(w.rate, [4.1, 1], 'the same when the match is worked out by the game');
+  const d = pro('gal'); round(d, rng(2), played(d, { hurt: [{ pid: 'me', matches: 9 }], rating: 6.2 })); assert.deepEqual(Career.unavailable(W, d), [{ id: 'me', matches: 3, why: 'hurt' }], 'a long lay-off is cut short: three matches at most for me');
+  const e = pro('gal'), mate = Career.lineup(W, e, 'gal').xi[4]; round(e, rng(2), played(e, { cards: [{ pid: mate, red: true }], rating: 6 }));
+  assert.ok(!Career.lineup(W, e, 'gal').xi.includes(mate), 'a team-mate who is sent off misses the next match too'); assert.equal(Career.lineup(W, e, 'gal').xi.filter(Boolean).length, 11); assert.ok(Career.meSlot(W, e) >= 1);
+});
+
+test('a season as a player: nobody sacks me, my own numbers are summed up, and clubs of about my level ask for me', () => {
+  const c = season(pro('fen', 5), 9), res = c.result;
+  assert.equal(res.sacked, false); assert.equal(res.retire, false); assert.deepEqual(Object.keys(res.me).sort(), ['apps', 'assists', 'goals', 'motm', 'rating', 'reds', 'yellows']); assert.ok(res.me.apps >= 25, 'I played most of the season: ' + res.me.apps);
+  assert.ok(res.offers.length >= 1 && res.offers.length <= 3 && !res.offers.includes('fen')); for (const id of res.offers) assert.ok(Math.abs(Career.level(W, c, id) - 62) <= 9, id + ' ' + Career.level(W, c, id));
+  assert.ok(Career.newSeason(W, c, rng(1))); assert.equal(c.year, 1); assert.equal(c.club, 'fen'); assert.equal(P(c, 'me').age, 18); assert.equal(P(c, 'me').ovr, 62, 'I only get better by my own doing');
+  assert.ok(Career.meSlot(W, c) >= 1); assert.ok(!c.news.some(n => /academy/i.test(n.text)), 'the academy is the manager\'s business'); assert.deepEqual(c.stats, {}); assert.deepEqual(c.rate, [0, 0]); assert.equal(c.window, null);
+  season(c, 10); const to = c.result.offers[0]; assert.ok(to); assert.ok(Career.newSeason(W, c, rng(2), to)); assert.equal(c.club, to); assert.equal(P(c, 'me').club, to);
+  assert.ok(Career.squad(W, c, to).includes('me') && !Career.squad(W, c, 'fen').includes('me')); assert.ok(Career.meSlot(W, c) >= 1); assert.equal(c.league.me, to); assert.ok(c.news.some(n => n.text.includes(W.team[to].name)));
+  assert.equal(Career.team(W, c, 'fen').players.length, 11); assert.deepEqual(JSON.parse(JSON.stringify(c)), c); assert.ok(!c.news.some(n => /manager/i.test(n.text)), 'I signed as a player');
+  const s = pro('eyp', 2); s.board.goal = 'title'; s.board.conf = 0; season(s, 3); assert.equal(s.result.met, false); assert.equal(s.result.sacked, false, 'an unhappy board is the manager\'s trouble, not mine'); assert.ok(Career.newSeason(W, s, rng(1)), 'so I can stay');
+});
+
+test('a good player is asked for by bigger clubs, a poor season brings only smaller ones', () => {
+  const c = pro('kon', 3, { ovr: 78 }); c.rate = [7.6 * 30, 30]; c.stats.me = [30, 14, 6, 2, 0, 3];
+  const L = Career.level(W, c, 'kon'), good = Career.proOffers(W, c, rng(4)); assert.ok(good.length >= 1 && good.some(id => Career.level(W, c, id) > L), String(good));
+  c.rate = [5.6 * 30, 30]; const poor = Career.proOffers(W, c, rng(4)); for (const id of poor) assert.ok(Career.level(W, c, id) <= L, id + ' is bigger');
+  assert.deepEqual(Career.proOffers(W, start('fen'), rng(1)), [], 'a manager is not a player');
+  const low = pro('eyp', 3, { ovr: 90 }), Ll = Career.level(W, low, 'eyp'); low.rate = [5.5 * 20, 20]; low.stats.me = [20, 1, 0, 0, 0, 0];
+  const mid = pro('ath', 3, { ovr: 77 }), Lm = Career.level(W, mid, 'ath'); mid.rate = [7.5 * 20, 20]; mid.stats.me = [20, 9, 5, 0, 0, 2];
+  const own = pro('par', 3, { ovr: 86 }); own.rate = [7.5 * 20, 20]; own.stats.me = [20, 4, 2, 0, 0, 0];      // the club nearest to what I am worth is my own
+  let smaller = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    for (const id of Career.proOffers(W, low, rng(seed))) assert.ok(Career.level(W, low, id) <= Ll, 'after a poor season ' + id + ' is a bigger club than mine');
+    const up = Career.proOffers(W, mid, rng(seed)); assert.ok(up.some(id => Career.level(W, mid, id) > Lm), 'a good season always brings a step up: ' + up); if (up.some(id => Career.level(W, mid, id) < Lm)) smaller++;
+    const o = Career.proOffers(W, own, rng(seed)); assert.ok(o.length >= 1 && o.length <= 3, String(o)); assert.equal(new Set(o).size, o.length); assert.ok(!o.includes('par'), 'my own club does not bid for me');
+    assert.ok(up.length <= 3);
+  }
+  assert.ok(smaller > 0, 'clubs below mine ask as well');
+  const star = pro('kon', 2, { ovr: 88 }); for (let y = 0; y < 3; y++) { season(star, 20 + y); assert.ok(Career.newSeason(W, star, rng(y + 1))); assert.ok(!('me' in star.moved), 'nobody buys me behind my back'); assert.equal(P(star, 'me').club, 'kon'); }
+});
+
+test('the game never moves me, sells me or retires me behind my back; at thirty-eight I stop', () => {
+  const c = pro('tot', 4, { ovr: 80 });
+  for (let y = 0; y < 4; y++) { season(c, 40 + y); assert.ok(Career.newSeason(W, c, rng(y + 1))); assert.equal(P(c, 'me').club, 'tot'); assert.ok(!('me' in c.moved)); assert.ok(Career.meSlot(W, c) >= 1); }
+  assert.ok(Object.keys(c.moved).some(pid => c.moved[pid] === 'tot'), 'my club buys like any other in four summers');
+  assert.ok(!c.news.some(n => /manager|board|window/i.test(n.text)), 'none of the news is a manager\'s: ' + c.news.map(n => n.text).filter(t => /manager|board|window/i.test(t))[0]);
+  const old = pro('fen', 2); old.me.age0 = 38; Career.touch(old); season(old, 3); assert.equal(old.result.retire, true); assert.equal(Career.newSeason(W, old, rng(1)), false, 'there is no next season'); assert.equal(old.year, 0);
+});
+
+test('a saved player career is made safe like any other, and one without its player is refused', () => {
+  const c = pro('fen'); round(c, rng(1), played(c, { rating: 7 })); const copy = JSON.parse(JSON.stringify(c));
+  assert.deepEqual(JSON.parse(JSON.stringify(Career.tidy(W, JSON.parse(JSON.stringify(c))))), copy);
+  for (const bad of [Object.assign({}, copy, { me: null }), Object.assign({}, copy, { me: { name: 'x', line: 'GK', ovr: 60, num: 1, age0: 17 } }), Object.assign({}, copy, { me: { name: 5, line: 'FWD' } })]) assert.equal(Career.tidy(W, JSON.parse(JSON.stringify(bad))), null);
+  const m = JSON.parse(JSON.stringify(copy)); m.me.ovr = 400; m.me.num = 0; m.me.age0 = -5; m.rate = 'x'; m.window = 'summer'; m.me.name = '<b>Ege</b> the very very long name';
+  const t = Career.tidy(W, m); assert.ok(t); assert.equal(t.me.ovr, 99); assert.equal(t.me.num, 10); assert.equal(t.me.age0, 17); assert.deepEqual(t.rate, [0, 0]); assert.equal(t.window, null); assert.ok(t.me.name.length <= 14 && !/[<>]/.test(t.me.name), t.me.name);
+  assert.ok(Career.meSlot(W, t) >= 1);
+});
+
+test('my career in numbers: every season I have finished, and the one I am in', () => {
+  const c = pro('fen', 5); season(c, 9); const one = c.result.me; assert.equal(Career.myTotals(W, c).seasons, 1); assert.equal(Career.myTotals(W, c).apps, one.apps);
+  Career.newSeason(W, c, rng(1)); round(c, rng(2), played(c, { goals: [{ id: 'fen', name: 'Ege', pid: 'me' }], rating: 7.5 }));
+  const t = Career.myTotals(W, c);
+  assert.deepEqual(t, { seasons: 2, apps: one.apps + 1, goals: one.goals + 1, assists: one.assists, trophies: c.trophies.length });
+  assert.deepEqual(c.history[0].me, [one.apps, one.goals, one.assists, one.rating, 62]);
+  assert.equal(Career.myTotals(W, start('fen')), null);
+});
+
+test('how long a man is out after being hurt in a match I played: one to three matches, but my own knocks are short and half of them cost nothing', () => {
+  const r = rng(11), mine = {}, his = {};
+  for (let i = 0; i < 400; i++) { const a = Career.layOff('me', r), b = Career.layOff('fen:4', r); mine[a] = (mine[a] || 0) + 1; his[b] = (his[b] || 0) + 1; }
+  assert.deepEqual(Object.keys(his).sort(), ['1', '2', '3']); assert.deepEqual(Object.keys(mine).sort(), ['0', '1', '2']);
+  assert.ok(mine[0] > 160 && mine[0] < 240, 'about half: ' + mine[0]); assert.ok(mine[1] > 60 && mine[2] > 60);
+});

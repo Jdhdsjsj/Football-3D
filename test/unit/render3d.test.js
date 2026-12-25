@@ -199,3 +199,17 @@ test('a kit is trimmed: a collar, a cuff on each sleeve and a turn-over on each 
     for (const t of tops) assert.ok(t.a[2] < sk.j.kneeL[2] + 0.02 && t.b[2] > sk.j.footL[2] + 0.15, 'a sock top is just under the knee: ' + t.a[2].toFixed(2));
   }
 });
+
+test('one player only: the camera leans from the ball towards the man I play and stands back, so that both stay in the picture', () => {
+  need();
+  const on = G.lockFocus(10, 5, 10, 5); near(on.x, 10, 1e-9); near(on.y, 5, 1e-9); assert.equal(on.zoom, 1, 'with the ball at his feet it is the usual picture');
+  const near10 = G.lockFocus(0, 0, 10, 0); assert.equal(near10.zoom, 1, 'and close to it nothing stands back');
+  const f = G.lockFocus(0, 0, 40, 0); assert.ok(f.x > 8 && f.x <= 13, 'it leans his way, but stays nearer the ball: ' + f.x); assert.ok(f.zoom < 0.95 && f.zoom >= 0.8, String(f.zoom));
+  const far = G.lockFocus(-40, 0, 45, 30); assert.ok(far.x <= -27, 'the ball is never left behind: ' + far.x); assert.ok(far.zoom >= 0.8, 'nor does the picture shrink for ever'); assert.ok(Math.abs(far.y) <= 6);
+  const A = 16 / 9, onScreen = q => q[0] > 20 && q[0] < 1260 && q[1] > 0 && q[1] < 720;
+  for (const [bx, px] of [[0, 40], [-20, 20], [10, -30], [30, -8], [-5, 40]]) {      // forty metres and more apart along the pitch, both are on a 16:9 screen
+    const g = G.lockFocus(bx, 0, px, 0), vp = G.viewProj(G.tvShot(g.x, g.y, g.zoom, A), A);
+    assert.ok(onScreen(G.project(vp, 1280, 720, bx, 0, 0)), 'the ball at ' + bx); assert.ok(onScreen(G.project(vp, 1280, 720, px, 0, 1)), 'the man at ' + px + ' with the ball at ' + bx);
+  }
+  const usual = G.viewProj(G.tvShot(0, 0, 1, A), A); assert.ok(G.project(usual, 1280, 720, 40, 0, 1)[0] > 1280, 'which the usual picture would not manage');
+});

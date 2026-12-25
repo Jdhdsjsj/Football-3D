@@ -53,14 +53,14 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
 <!-- ============ Title ============ -->
 <style>
 #scr-title{align-items:flex-end;background:linear-gradient(75deg,rgba(7,11,24,.95) 0%,rgba(7,11,24,.72) 38%,rgba(7,11,24,0) 72%)}
-#scr-title .wrap{display:flex;flex-direction:column;gap:clamp(12px,2vw,22px);max-width:min(860px,100%)}
-#scr-title h1{font-size:clamp(44px,min(12vw,21vh),168px);font-weight:900;letter-spacing:-.005em}
+#scr-title .wrap{display:flex;flex-direction:column;gap:clamp(10px,1.6vw,18px);max-width:min(860px,100%)}
+#scr-title h1{font-size:clamp(44px,min(11vw,17.5vh),150px);font-weight:900;letter-spacing:-.005em}
 @media (max-height:470px){#demo-tag{display:none}}
 #scr-title h1 b{color:var(--amber);font-weight:900}
 #scr-title p{margin:0;max-width:44ch;color:#d3daf2;font-size:clamp(15px,1.5vw,18px)}
 #demo-tag{position:absolute;right:clamp(16px,3.2vw,44px);top:clamp(16px,3.2vw,44px);text-align:right;background:rgba(7,11,24,.78);padding:9px 13px 7px}
 #scr-title .fine{font-size:14px;color:var(--muted)}
-#scr-title .row .btn{font-size:clamp(15px,1.7vw,21px);padding:clamp(8px,1.1vw,13px) clamp(14px,1.8vw,24px)}      /* nine ways in: smaller buttons, so they fit in two rows */
+#scr-title .row .btn{font-size:clamp(15px,1.7vw,21px);padding:clamp(8px,1.1vw,13px) clamp(14px,1.8vw,24px)}      /* a dozen ways in: smaller buttons, so they fit in three rows */
 @media (max-height:470px){#scr-title .wrap>p:not(.fine){display:none}#scr-title h1{font-size:clamp(34px,13vh,64px)}#scr-title .row{gap:6px}#scr-title .row .btn{font-size:14px;padding:7px 12px}}
 #demo-tag b{display:block;font:800 clamp(16px,1.8vw,22px)/1.1 var(--display);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
 </style>
@@ -69,11 +69,12 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
   <div class="wrap">
     <span class="label">Original 11 v 11 arcade football</span>
     <h1>Floodlight <b>Cup</b></h1>
-    <p>Real clubs, national teams and a crowd that sings for each of them. Manage a club through season after season, play a league season or a 32-team group cup, or win three ties under the lights and the cup is yours.</p>
+    <p>Real clubs, national teams and a crowd that sings for each of them. Manage a club season after season, live one player's whole career, play a league or a 32-team group cup, or win three ties under the lights.</p>
     <div class="row">
       <button class="btn primary" id="b-cup"><span>Play the cup</span></button>
       <button class="btn" id="b-continue" hidden><span>Continue cup</span></button>
       <button class="btn" id="b-career"><span>Career</span></button>
+      <button class="btn" id="b-pro"><span>Player career</span></button>
       <button class="btn" id="b-league"><span>League season</span></button>
       <button class="btn" id="b-tour"><span>Group cup</span></button>
       <button class="btn" id="b-quick"><span>Quick match</span></button>
@@ -237,11 +238,12 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 .dots{display:flex;gap:8px;flex-wrap:wrap}.dots i{width:22px;height:22px;border-radius:50%;background:#26305a;border:2px solid #3a4680}.dots i.g{background:#49d0a0;border-color:#49d0a0}.dots i.s{background:#ffbe3b;border-color:#ffbe3b}
 /* Manager career */
 #scr-career .card{overflow:hidden}#scr-career .card.wide{width:min(1040px,100%)}
-.cahead{display:flex;align-items:center;gap:12px;min-width:0}.cahead svg{width:48px;height:48px;flex:none}.cahead h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cahead{display:flex;align-items:center;gap:12px;min-width:0}.cahead svg{width:48px;height:48px;flex:none}.cahead h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:.16em;margin-bottom:-.16em}
 .calist{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:6px;align-content:start}
 .calist .cardrow i{background:transparent;color:var(--amber);font:800 13px var(--body);letter-spacing:.02em;padding:0;white-space:nowrap}
 .cardrow.dim{opacity:.55}.cardrow.xi{border-left-color:#49d0a0}.cardrow.bn{border-left-color:#c2c9d6}.cardrow.outm{border-left-color:#ff5d5d}.cardrow.outm small{color:#ff9d9d}
-.slot.outm{border-left-color:#ff5d5d}.slot.outm small{color:#ff9d9d}
+.slot.outm{border-left-color:#ff5d5d}.slot.outm small{color:#ff9d9d}.slot.me,.cardrow.me{border-left-color:#49d0a0;background:#0e2233}.slot.me small,.cardrow.me small{color:#8ff0cc}
+#ca-me p{margin:0;font-size:14px;color:#c9d2ee}
 .cagrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}.cagrid h3,#ca-offers h3{font:900 clamp(18px,2.4vw,26px)/1.05 var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0}
 .cagrid p,#ca-news p,#ca-offers p,#ca-c-body p{margin:0;font-size:14px;color:#c9d2ee}#ca-news p+p{border-top:1px solid var(--line);padding-top:5px}
 .meter{height:10px;background:#0a0f20;border:1px solid var(--line)}.meter u{display:block;height:100%;width:var(--v);background:linear-gradient(90deg,#ff5d5d,#ffbe3b 45%,#49d0a0)}
@@ -427,7 +429,8 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
     <div class="chips tabs" id="ca-tabs"></div>
     <div class="clubbody" id="ca-body">
       <div class="clubpane" id="ca-new" hidden>
-        <p class="fine">Take charge of a real club for as many seasons as you like. Pick the eleven, buy and sell in the summer and winter windows, bring boys through from the academy, and give the board what it asks for. Players grow, grow old and retire; do well and bigger clubs will ask for you.</p>
+        <p class="fine" id="ca-new-info">Take charge of a real club for as many seasons as you like. Pick the eleven, buy and sell in the summer and winter windows, bring boys through from the academy, and give the board what it asks for. Players grow, grow old and retire; do well and bigger clubs will ask for you.</p>
+        <div class="cpbox" id="ca-me" hidden><span class="label">Your player</span><p id="ca-me-who"></p></div>
         <div class="chips" id="ca-lg"></div>
         <div class="calist" id="ca-clubs"></div>
       </div>
@@ -438,11 +441,11 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
       </div>
       <div class="clubpane" id="ca-squad" hidden>
         <div class="lines" id="ca-rows"></div>
-        <div class="opt cl"><span class="label">Shape</span><div class="chips" id="ca-form"></div></div>
-        <div class="row"><button class="btn" id="b-ca-best" type="button"><span>Best eleven</span></button></div>
+        <div class="opt cl" id="ca-shape"><span class="label">Shape</span><div class="chips" id="ca-form"></div></div>
+        <div class="row" id="ca-best-row"><button class="btn" id="b-ca-best" type="button"><span>Best eleven</span></button></div>
         <span class="label">Bench</span><div class="calist" id="ca-bench"></div>
         <span class="label" id="ca-all-label">Everybody</span><div class="calist" id="ca-all"></div>
-        <p class="fine">Pick a place in the eleven or on the bench to change who is there; pick a man in the list for everything else about him. ~ marks an overall that is an estimate.</p>
+        <p class="fine" id="ca-squad-note">Pick a place in the eleven or on the bench to change who is there; pick a man in the list for everything else about him. ~ marks an overall that is an estimate.</p>
       </div>
       <div class="clubpane" id="ca-market" hidden>
         <p class="fine" id="ca-win"></p>
@@ -452,7 +455,7 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
       <div class="clubpane" id="ca-table" hidden><div class="chips" id="ca-t-kind"></div><div class="catable" id="ca-t-body"></div></div>
       <div class="clubpane" id="ca-club" hidden><div id="ca-c-body"></div><div class="opt cl"><span class="label">Level</span><div class="chips" id="ca-o-diff"></div><span class="label">Half length</span><div class="chips" id="ca-o-half"></div></div><div class="row"><button class="btn" id="b-ca-end" type="button"><span>End this career</span></button></div></div>
     </div>
-    <div class="row" id="ca-row"><button class="btn primary" id="b-ca-play"><span>Play</span></button><button class="btn" id="b-ca-sim"><span>Simulate</span></button><button class="btn" id="b-ca-tac"><span>Tactics</span></button><button class="btn" id="b-ca-back"><span>Back</span></button></div>
+    <div class="row" id="ca-row"><button class="btn primary" id="b-ca-play"><span>Play</span></button><button class="btn" id="b-ca-sim"><span>Simulate</span></button><button class="btn" id="b-ca-tac"><span>Tactics</span></button><button class="btn" id="b-ca-me" hidden><span>My player</span></button><button class="btn" id="b-ca-back"><span>Back</span></button></div>
   </div>
   <div class="picker" id="ca-sheet" hidden><div class="pcard"><div class="phead"><h3 id="ca-sheet-title">Pick</h3><button class="chip" type="button" id="ca-sheet-close">Close</button></div><p class="fine" id="ca-sheet-info"></p><div class="calist" id="ca-sheet-list"></div><div class="row" id="ca-sheet-row"></div></div></div>
 </section>
@@ -556,7 +559,7 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
   <div id="me2" hidden><span class="label" id="me2-pos"></span><b id="me2-name"></b><span class="foot" id="me2-foot"></span><div class="st"><i id="me2-st"></i></div></div>
   <div id="corner"><div id="sung"><i></i><span></span></div><div id="hint"></div></div>
   <div id="replay" hidden><i></i><b id="replay-tag">Replay</b><span id="replay-skip">Any key skips</span><u id="replay-bar"></u></div>
-  <div id="comm" hidden lang="tr"><span class="label">Spiker</span><p id="comm-text"></p></div>
+  <div id="comm" hidden lang="en"><span class="label">Commentary</span><p id="comm-text"></p></div>
   <div id="lineups" hidden><div class="lu" id="lu-0"></div><div class="lu" id="lu-1"></div></div>
 </div>
 
@@ -835,7 +838,13 @@ var DIFF = {
   normal: { speed: 0.95, think: 0.30, passNoise: 1.1, shotNoise: 1.45, tackle: 1.2, tk: -0.14, react: 0.04, flair: 0.5, mark: 0.50, press: 1.0, offsideErr: 0.25, gkErr: 1.0, pen: 0.46, runs: 0 },
   hard:   { speed: 1.04, think: 0.17, passNoise: 0.8, shotNoise: 0.85, tackle: 3.1, tk: 0.06, react: 0.0, flair: 0.8, mark: 0.75, press: 1.2, offsideErr: 0.1, gkErr: 0.75, pen: 0.58, runs: 1 },
   legend: { speed: 1.08, think: 0.10, passNoise: 0.6, shotNoise: 0.62, tackle: 4.2, tk: 0.14, react: 0.0, flair: 0.95, mark: 0.90, press: 1.35, offsideErr: 0.04, gkErr: 0.6, pen: 0.68, runs: 1 },
-  mates:  { speed: 0.99, think: 0.30, passNoise: 1.1, shotNoise: 1.25, tackle: 1.7, tk: -0.02, react: 0.03, flair: 0.5, mark: 0.60, press: 1.0, offsideErr: 0.25, gkErr: 0.95, pen: 0.46, runs: 1 }
+  mates:  { speed: 0.99, think: 0.30, passNoise: 1.1, shotNoise: 1.25, tackle: 1.7, tk: -0.02, react: 0.03, flair: 0.5, mark: 0.60, press: 1.0, offsideErr: 0.25, gkErr: 0.95, pen: 0.46, runs: 1 },
+  /* My team-mates when I play one man only. They have the ball most of the time, so they are about as good as the side they
+     face: a little better on Easy, level on Normal, a little worse on Hard, and a level below on Legend. */
+  lockEasy:   { speed: 0.91, think: 0.42, passNoise: 1.6, shotNoise: 2.0, tackle: 0.8, tk: -0.24, react: 0.1, flair: 0.3, mark: 0.40, press: 0.8, offsideErr: 0.45, gkErr: 1.8, pen: 0.36, runs: 0 },
+  lockNormal: { speed: 0.95, think: 0.30, passNoise: 1.1, shotNoise: 1.45, tackle: 1.2, tk: -0.14, react: 0.04, flair: 0.5, mark: 0.50, press: 1.0, offsideErr: 0.25, gkErr: 1.0, pen: 0.46, runs: 0 },
+  lockHard:   { speed: 1.02, think: 0.2, passNoise: 0.9, shotNoise: 1.0, tackle: 2.6, tk: 0.02, react: 0.01, flair: 0.7, mark: 0.68, press: 1.15, offsideErr: 0.14, gkErr: 0.82, pen: 0.55, runs: 1 },
+  lockLegend: { speed: 1.04, think: 0.17, passNoise: 0.8, shotNoise: 0.85, tackle: 3.1, tk: 0.06, react: 0.0, flair: 0.8, mark: 0.75, press: 1.2, offsideErr: 0.1, gkErr: 0.75, pen: 0.58, runs: 1 }
 };
 
 /* Skill moves. dur: seconds. safe: the part of the move, 0 to 1, in which a challenge usually fails. cost: energy. */
@@ -947,14 +956,17 @@ class Match {
   }
 
   _team(i, data, dir) {
-    var diffName = this.human < 0 ? 'normal' : (i === this.human || this.two) ? 'mates' : (this.o.difficulty || 'normal');
+    var lockOn = this.human >= 0 && !this.two && typeof this.o.lock === 'number' && this.o.lock === Math.floor(this.o.lock) && this.o.lock >= 1 && this.o.lock <= 10, LOCK = { easy: 'lockEasy', normal: 'lockNormal', hard: 'lockHard', legend: 'lockLegend' };
+    var diffName = this.human < 0 ? 'normal' : (i === this.human || this.two) ? (lockOn ? LOCK[this.o.difficulty] || 'lockNormal' : 'mates') : (this.o.difficulty || 'normal');
     var diff = DIFF[diffName] || DIFF.normal;
     var form = FORMATIONS[this.o['formation' + i] || data.formation] || FORMATIONS['4-4-2'];
     var t = { i: i, data: data, dir: dir, score: 0, players: [], out: [], ctrl: null, isHuman: this.human >= 0 && (i === this.human || this.two), autoSwitchT: 0, idleT: 0, ctrlAuto: false, diff: diff, phase: 'def', offLine: 0, chaser: null, presser: null,
       stats: { shots: 0, onTarget: 0, passes: 0, passOk: 0, tackles: 0, fouls: 0, corners: 0, offsides: 0, saves: 0, poss: 0, yellows: 0, reds: 0 }, reds: 0, subsLeft: 5, subQueue: [], bench: [] };
     /* Tactics. A side a person plays starts balanced (or as set before kick-off); the computer's sides play to their strengths, except on Easy. */
-    var mine = t.isHuman, style = mine ? cleanTac(this.o['tactics' + i], TAC0) : (diffName === 'easy' ? cleanTac(null, TAC0) : styleFor(data));
-    if (!mine && diffName === 'normal' && this.human >= 0) style.press = Math.min(style.press, 0);      // against a person, only the harder levels press high
+    /* One player only (o.lock: a place in the eleven, never the keeper): the person plays that man and nobody else, and the side looks after itself. */
+    var lockAt = t.isHuman && lockOn ? this.o.lock : -1;
+    var mine = t.isHuman && lockAt < 0, style = mine ? cleanTac(this.o['tactics' + i], TAC0) : (diffName === 'easy' ? cleanTac(null, TAC0) : styleFor(data));
+    if (!t.isHuman && diffName === 'normal' && this.human >= 0 && !lockOn) style.press = Math.min(style.press, 0);      // against a person, only the harder levels press high (against ten computer players and one person, any level may)
     t.tac = style; t.baseTac = cleanTac(style, TAC0); t.adapt = !mine && diffName !== 'easy'; t.takers = { pen: -1, fk: -1, corner: -1 }; t.overlap = null; t.lateRun = null;
     var R = data.rating, self = this;
     var r = function () { return self.rng() - 0.5; };
@@ -975,7 +987,7 @@ class Match {
         id: i * 11 + k, team: i, idx: k, role: role, slot: { x: f[1], y: f[2] }, pid: pd.pid || null,
         name: pd.name, num: pd.num, look: pd.look || 0, hair: pd.hair >= 0 ? pd.hair : -1, boots: pd.boots >= 0 ? pd.boots : -1, ovr: Math.round(rating), stars: A.stars, phy: A.phy, foot: pd.foot === 'L' || pd.foot === 'R' ? pd.foot : footOf(pd.name, role, f[2]), wf: weakOf(pd.name, rating),
         x: 0, y: 0, vx: 0, vy: 0, face: dir > 0 ? 0 : Math.PI,
-        pace: A.pace * diff.speed, shot: A.shot, pass: A.pass, tackle: A.tackle, ctl: A.ctl,
+        pace: A.pace * (k === lockAt ? DIFF.mates.speed : diff.speed), shot: A.shot, pass: A.pass, tackle: A.tackle, ctl: A.ctl,
         gk: role === 'GK' ? q : 0,
         state: 'run', stateT: 0, kickCd: 0, tackleCd: 0, stun: 0, rootT: 0, stamina: 1, anim: this.rng() * 6.28, aiT: this.rng() * 0.3,
         tx: 0, ty: 0, sprint: false, manual: false, mvx: 0, mvy: 0, saveMode: false, saveY: 0, saveT: 9,
@@ -985,6 +997,7 @@ class Match {
       };
       t.players.push(p); if (role !== 'GK') t.out.push(p);
     }
+    t.lock = lockAt >= 0 ? t.players[lockAt] : null; if (t.lock) t.ctrl = t.lock;
     // the bench: the same kind of player, made with the other dice
     var B = data.bench || [], x = this.rngX, lx = function () { return x() - 0.5; };
     for (k = 0; k < B.length; k++) {
@@ -1000,6 +1013,8 @@ class Match {
   ev(type, extra) { var e = extra || {}; e.type = type; this.events.push(e); }
   inOwnBox(t, x, y) { var xt = x * t.dir; return xt < -(HX - BOX_X) && xt > -HX - 1 && Math.abs(y) < BOX_HY; }
   ctrlPlayer() { return this.human >= 0 ? this.teams[this.human].ctrl : null; }
+  /* Is this man for a person to play when it is his turn (a kick to take, a celebration)? With one player only, just the locked man. */
+  _mine(t, p) { return t.isHuman && (!t.lock || p === t.lock); }
   /* Is this the man a person is playing right now? (Either person, when there are two.) */
   isCtrl(p) { if (!p || p.team > 1) return false; var t = this.teams[p.team]; return t.isHuman && t.ctrl === p; }
   _len() { return this.half > 2 ? this.etSeconds : this.halfSeconds; }      // how long this period lasts
@@ -1018,6 +1033,7 @@ class Match {
   setTakers(ti, o) { var t = this.teams[ti]; ['pen', 'fk', 'corner'].forEach(function (k) { if (o && o[k] !== undefined) t.takers[k] = typeof o[k] === 'number' && o[k] >= 0 && o[k] <= 10 && o[k] === Math.floor(o[k]) ? o[k] : -1; }); return t.takers; }
   _named(t, kind) { var k = t.takers[kind]; if (!(k >= 0)) return null; for (var i = 0; i < t.players.length; i++) if (t.players[i].idx === k && !t.players[i].off) return t.players[i]; return null; }
   setCtrl(t, p) {
+    if (t.lock) p = t.lock.off ? null : t.lock;      // one player only: he is the man I play, whoever was asked for
     if (t.ctrl && t.ctrl !== p) { t.ctrl.charging = false; t.ctrl.charge = 0; t.ctrl.buffer = null; }
     t.ctrl = p;
   }
@@ -1221,7 +1237,7 @@ class Match {
         if (pr < 0 && b.x * d > 8) { a.tx = lx + ux * 6; a.ty = ly + uy * 6; a.sprint = false; }      // a low block: in their half he only stands off
         // last-ditch slide from the front or side
         var db = hyp(a.x - b.x, a.y - b.y);
-        if (!t.isHuman && a.state === 'run' && a.tackleCd <= 0 && db > 1.6 && db < 3.2) {
+        if ((!t.isHuman || t.lock) && a.state === 'run' && a.tackleCd <= 0 && db > 1.6 && db < 3.2) {
           var front = ((a.x - owner.x) * Math.cos(owner.face) + (a.y - owner.y) * Math.sin(owner.face)) / (hyp(a.x - owner.x, a.y - owner.y) || 1);
           var nearGoal = Math.abs(b.x - ownGx) < 26;
           if (front > -0.2 && this.rng() < (nearGoal ? 0.55 : 0.2) * t.diff.press * (1 / 60)) this._startSlide(a, b.x + owner.vx * 0.25 - a.x, b.y + owner.vy * 0.25 - a.y);
@@ -1299,7 +1315,7 @@ class Match {
       if (!help) { r = clamp(dG * 0.5, 1.5, 7); tx = gx + dxg / dG * r; ty = dyg / dG * r; gk.sprint = true; }
     }
     // You are holding the keeper-out button: close the ball down, but do not wander off past the edge of the box.
-    if (t.isHuman && this.inputs[t.i].rush && !gk.saveMode && !(b.owner && b.owner.team === t.i) && dG < 34) {
+    if (t.isHuman && !t.lock && this.inputs[t.i].rush && !gk.saveMode && !(b.owner && b.owner.team === t.i) && dG < 34) {
       tx = clamp((b.x + (b.owner ? b.owner.vx * 0.15 : 0)) * -d, HX - BOX_X - 1, HX - 0.6) * -d; ty = clamp(b.y, -BOX_HY, BOX_HY); gk.sprint = true;
     }
     gk.tx = tx; gk.ty = ty;
@@ -1401,8 +1417,13 @@ class Match {
   /* ------------------------------------------------------------------ human */
   _humanControl(t, dt) {
     var inp = this.inputs[t.i], b = this.ball, c = t.ctrl;
+    if (t.lock) {      // one player only: nobody else is ever mine, and off the pitch I only watch
+      c = t.lock; if (c.off) { t.ctrl = null; return; } t.ctrl = c; t.autoSwitchT = 0;
+      var own = b.owner;      // a team-mate has it: pass, through and lob ask him for it
+      if (own && own !== c && own.team === t.i && !b.held && !own.skill && own.kickCd <= 0 && own.state === 'run' && (inp.pass || inp.driven || inp.through || inp.lob)) { this.passTo(own, c, inp.lob ? 'lob' : inp.through ? 'through' : inp.driven ? 'driven' : 'pass', 0.5); own.kickCd = 0.5; return; }
+    }
     if (!c) { c = this._closestTo(t, b.x, b.y, null); this.setCtrl(t, c); }
-    if (b.owner && b.owner.team === t.i && c !== b.owner) { this.setCtrl(t, b.owner); c = b.owner; }
+    if (!t.lock && b.owner && b.owner.team === t.i && c !== b.owner) { this.setCtrl(t, b.owner); c = b.owner; }
     if (t.autoSwitchT > 0) {
       t.autoSwitchT -= dt;
       if (t.autoSwitchT <= 0 && !(b.owner && b.owner.team === t.i)) {
@@ -1412,7 +1433,7 @@ class Match {
       }
     }
     // The keeper is only yours while he has the ball.
-    if (c.role === 'GK' && b.owner !== c) { c = this._closestTo(t, b.owner ? b.x : c.ix, b.owner ? b.y : c.iy, null); this.setCtrl(t, c); }
+    if (!t.lock && c.role === 'GK' && b.owner !== c) { c = this._closestTo(t, b.owner ? b.x : c.ix, b.owner ? b.y : c.iy, null); this.setCtrl(t, c); }
     if (c.skill) return;      // let the move play out
     var hasBall = b.owner === c;
     var teamBall = (b.owner && b.owner.team === t.i) || (!b.owner && b.lastTeam === t.i);
@@ -1558,6 +1579,7 @@ class Match {
   /* The best-placed team-mate, or with `way` (a direction) the nearest one on that side of the current player. */
   switchPlayer(t, way) {
     var b = this.ball, best = null, bs = 1e9, i, p;
+    if (t.lock) return;
     if (way && t.ctrl) {
       for (i = 0; i < t.out.length; i++) {
         p = t.out[i]; if (p === t.ctrl || p.state === 'down') continue;
@@ -1760,7 +1782,7 @@ class Match {
 
   passTo(p, m, kind, ns, extra) {
     var b = this.ball, t = this.teams[p.team], d = t.dir;
-    if (kind === 'through' && this.assist && t.isHuman) {
+    if (kind === 'through' && this.assist && t.isHuman && !(t.lock && p !== t.lock && m !== t.lock)) {      // (with one player only: the passes I play and the ones played to me)
       var plan = this._throughPlan(m);
       if (plan) { var th = Math.atan2(plan.y - b.y, plan.x - b.x) + this.gauss() * 0.006, flat = plan.v * Math.cos(plan.phi); this.kick(p, Math.cos(th) * flat, Math.sin(th) * flat, plan.v * Math.sin(plan.phi), { type: 'pass', target: m }); return; }
     }
@@ -1781,7 +1803,7 @@ class Match {
       var phi = kind === 'cross' ? 0.5 : 0.44, vv = solveLob(Math.max(6, dist), phi, b.z);
       this.kick(p, Math.cos(ang) * vv * Math.cos(phi), Math.sin(ang) * vv * Math.cos(phi), vv * Math.sin(phi), o);
     } else {
-      if (kind !== 'through' && kind !== 'throw') v = hard ? clamp(19 + dist * 0.62, 22, 37) : clamp(13 + dist * 0.45, 14, 27) * (kind === 'pass' && this.assist && t.isHuman ? 1.1 : 1);      // a firmer ball is harder to cut out
+      if (kind !== 'through' && kind !== 'throw') v = hard ? clamp(19 + dist * 0.62, 22, 37) : clamp(13 + dist * 0.45, 14, 27) * (kind === 'pass' && this.assist && t.isHuman && !(t.lock && p !== t.lock && m !== t.lock) ? 1.1 : 1);      // a firmer ball is harder to cut out
       this.kick(p, Math.cos(ang) * v, Math.sin(ang) * v, kind === 'throw' ? 1.5 + dist * 0.1 : 0, o);
     }
   }
@@ -1968,7 +1990,7 @@ class Match {
       }
       if (db < 0.98) {
         var isCtrl = def.isHuman && def.ctrl === q && !def.ctrlAuto;
-        var rate = isCtrl ? 1.6 : def.diff.tackle * (def.isHuman ? 0.9 : 1);
+        var rate = isCtrl ? 1.6 : def.diff.tackle * (def.isHuman && !def.lock ? 0.9 : 1);
         if (this.rng() < rate * dt) { this._tackleAttempt(q, c, def, isCtrl ? -0.05 : 0, dc); if (this.state !== 'play' || b.owner !== c) return; }
       }
     }
@@ -2075,8 +2097,8 @@ class Match {
     if (r && r.dismiss) this._sendOff(r.dismiss);
     for (ti = 0; ti < 2; ti++) {
       t = this.teams[ti];
-      if (!t.isHuman) for (i = 0; i < t.players.length; i++) {      // the computer takes off anyone who is hurt
-        p = t.players[i]; if (!p.hurt) continue; b = null;
+      if (!t.isHuman || t.lock) for (i = 0; i < t.players.length; i++) {      // the computer takes off anyone who is hurt (but never the one man a person is playing)
+        p = t.players[i]; if (!p.hurt || p === t.lock) continue; b = null;
         for (k = 0; k < t.bench.length; k++) { var c = t.bench[k]; if (c.used || c.queued || (c.role === 'GK') !== (p.role === 'GK')) continue; if (!b || (c.role === p.role && b.role !== p.role) || (c.role === p.role) === (b.role === p.role) && c.ovr > b.ovr) b = c; }
         if (b) this.sub(ti, p, b);
       }
@@ -2218,7 +2240,7 @@ class Match {
     var changed = b.lastTeam !== p.team;
     b.owner = p; b.held = false; b.lastTouch = p; b.lastTeam = p.team; b.passTarget = null; b.offside = []; b.shot = false; b.wasPass = false; b.z = 0; b.vz = 0; b.shooter = null;
     p.aiT = 0.1 + this.rng() * 0.15; p.buffer = null; b.flicked = null; b.curl = 0; b.dip = 0; b.kind = null;
-    if (t.isHuman) { this.setCtrl(t, p); if (this.assist) p.safe = changed ? 0.6 : 0.35; }   // time for a first touch
+    if (t.isHuman) { this.setCtrl(t, p); if (this.assist && this._mine(t, p)) p.safe = changed ? 0.6 : 0.35; }   // time for a first touch
     if (changed && this.teams[1 - p.team].isHuman) this.teams[1 - p.team].autoSwitchT = 0.14;      // the side that lost it gets the man nearest the ball
   }
 
@@ -2308,7 +2330,7 @@ class Match {
     // who celebrates: the scorer, or after an own goal the nearest attacker
     var star = g.og || !lt ? this._closestTo(sc, b.x, b.y, null) : lt;
     this._clearActs(); star.skill = null; if (star.state !== 'dive') star.state = 'run';
-    this.party = { star: star, team: sc.i, auto: !sc.isHuman, idle: 0, n: star.id + this.goals.length, x: side * (HX - 9), y: HY - 7 };      // the fans by the far corner
+    this.party = { star: star, team: sc.i, auto: !this._mine(sc, star), idle: 0, n: star.id + this.goals.length, x: side * (HX - 9), y: HY - 7 };      // the fans by the far corner
     if (sc.isHuman) this.setCtrl(sc, star);
     this.ev('goal', { team: sc.i, name: g.name, og: g.og, minute: g.minute });
   }
@@ -2320,9 +2342,9 @@ class Match {
   _updateGoal(dt) {
     var b = this.ball, q = this.party, star = q.star, t = this.teams[q.team], inp = this.inputs[q.team], i, p, a, now = this.stateT;
     ballStep(b, dt); this._netContain(this.goalSide);
-    var mag = t.isHuman ? hyp(inp.mx, inp.my) : 0, pick = !t.isHuman || now < 0.35 ? null : inp.pass ? 'knees' : inp.shootDown ? 'pump' : inp.through ? 'flip' : inp.lob ? 'plane' : null;
+    var person = this._mine(t, star), mag = person ? hyp(inp.mx, inp.my) : 0, pick = !person || now < 0.35 ? null : inp.pass ? 'knees' : inp.shootDown ? 'pump' : inp.through ? 'flip' : inp.lob ? 'plane' : null;
     if (mag < 0.25) mag = 0;
-    if (mag || pick) { q.auto = false; q.idle = 0; } else if (t.isHuman && (q.idle += dt) > 1.1) q.auto = true;
+    if (mag || pick) { q.auto = false; q.idle = 0; } else if (person && (q.idle += dt) > 1.1) q.auto = true;
     if (star.act) { star.actT += dt; if (star.actT >= ACTS[star.act]) star.act = null; }
     if (pick && (!star.act || q.own || star.actT > 0.35)) { this._act(star, pick); q.own = false; }
     else if (q.auto && !star.act && now > 0.7 && (now > 3.3 || hyp(q.x - star.x, q.y - star.y) < 5)) { this._act(star, ACT_LIST[q.n++ % 4]); q.own = true; }      // his own idea, so yours can replace it at any time
@@ -2338,7 +2360,7 @@ class Match {
       this._movePlayer(p, dt);
       if (p.act === 'sad') { p.vx *= 0.9; p.vy *= 0.9; }
     }
-    if (now > (t.isHuman ? 8 : 5.4) || (inp.skip && now > 1)) {
+    if (now > (person ? 8 : 5.4) || (inp.skip && now > 1)) {
       this._clearActs(); this.party = null;
       if (this.clock >= this._len()) this._endHalf();
       else this.startRestart('kickoff', this.kickoffTeam, 0, 0, true);
@@ -2412,7 +2434,8 @@ class Match {
     }
     r.readyT += dt;
     if (pen) this._penTick(pen, dt);
-    if (t.isHuman && r.readyT < (pen || fk ? 14 : 10)) {
+    var person = this._mine(t, tk);      // with one player only, a kick is mine to take only if I am the taker
+    if (person && r.readyT < (pen || fk ? 14 : 10)) {
       var inp = this.inputs[t.i], mag = hyp(inp.mx, inp.my), ux = 0, uy = 0;
       if (pen) { var shot = this._penHuman(pen, tk, dt); if (shot) { this._beginPlay(r); this._penShoot(pen, tk, shot.power, shot.kind, shot.timing); } return; }
       if (fk) {      // the stick is read as seen from behind the ball: left and right turn the aim, up and down raise and lower it
@@ -2431,7 +2454,7 @@ class Match {
       }
     } else {
       if (pen && r.readyT > r.aiDelay - 0.45) this._runUp(tk, dt);
-      if (t.isHuman || r.readyT > r.aiDelay) this._takeRestartAI(r);
+      if (person || r.readyT > r.aiDelay) this._takeRestartAI(r);
     }
   }
 
@@ -2514,7 +2537,7 @@ class Match {
     lat += this.gauss() * k; z = Math.max(0.15, z + Math.abs(this.gauss()) * 0.22 * df.shotNoise);
     gk.rootT = 0;
     return { g: g, taker: tk, gk: gk, lat: 0, z: 0.9, t: 0, ring: 1, period: this.state === 'shootout' ? 1.05 : 1.3, timing: 1, locked: false,
-      human: kt.isHuman, defend: this.teams[gk.team].isHuman, aiLat: lat, aiZ: z, aiV: 22 + tk.shot * 4 + this.rng() * 2, aiY: -g * lat };
+      human: this._mine(kt, tk), defend: this.teams[gk.team].isHuman && !this.teams[gk.team].lock, aiLat: lat, aiZ: z, aiV: 22 + tk.shot * 4 + this.rng() * 2, aiY: -g * lat };
   }
 
   /* The ring round the ball closes and opens; the nearer to closed when the button goes down, the truer the kick. */
@@ -2549,9 +2572,9 @@ class Match {
   /* A keeper cannot wait for a penalty: he goes one way as it is struck, or stays. The player in goal chooses with the stick. */
   _penDive(pen, yc, T) {
     var gk = pen.gk, t = this.teams[gk.team], inp = this.inputs[gk.team], central = Math.abs(yc) < 0.9, way = yc >= 0 ? 1 : -1, side;
-    var chosen = t.isHuman && Math.abs(inp.mx) > 0.3;      // the player in goal has picked a side: he gets the full dive he asked for
+    var chosen = t.isHuman && !t.lock && Math.abs(inp.mx) > 0.3;      // the player in goal has picked a side: he gets the full dive he asked for
     if (chosen) side = -pen.g * (inp.mx > 0 ? 1 : -1);
-    else if (t.isHuman && !this.assist) side = 0;
+    else if (t.isHuman && !t.lock && !this.assist) side = 0;
     else if (this.rng() < 0.12) side = 0;
     else if (central) side = this.rng() < 0.5 ? 1 : -1;
     else side = this.rng() < t.diff.pen ? way : -way;
@@ -2620,7 +2643,7 @@ class Match {
 
   /* The dotted line shown to the taker: the whole flight with assist on, the first part of it with assist off. */
   fkPath() {
-    var r = this.restart; if (this.state !== 'restart' || !r || !r.fk || !r.placed || !this.teams[r.team].isHuman) return null;
+    var r = this.restart; if (this.state !== 'restart' || !r || !r.fk || !r.placed || !this._mine(this.teams[r.team], r.taker)) return null;
     var tk = r.taker, inp = this.inputs[r.team], kind = (tk.charging && tk.shotKind) || (inp.power ? 'power' : inp.finesse ? 'finesse' : null);
     var pts = this._fkFlight(r, this._fkShot(r.fk, tk.charging ? tk.charge : 0.55, kind), false).pts;
     if (!this.assist) pts.length = Math.min(pts.length, Math.max(4, Math.round(pts.length * 0.45)));
@@ -2866,12 +2889,13 @@ class Match {
     if (so.phase === 'aim') {
       if (so.t < 1.0) return;
       var pen = so.pen; this._penTick(pen, dt);
-      if (k.isHuman && so.t < 15) {
+      var person = this._mine(k, tk);
+      if (person && so.t < 15) {
         var shot = this._penHuman(pen, tk, dt);
         if (shot) { this._penShoot(pen, tk, shot.power, shot.kind, shot.timing); so.phase = 'flight'; so.t = 0; }
       } else {
         if (so.t > so.aiDelay - 0.45) this._runUp(tk, dt);
-        if (k.isHuman || so.t > so.aiDelay) { this._penStrike(pen, tk, pen.aiLat, pen.aiZ, pen.aiV, null); so.phase = 'flight'; so.t = 0; }
+        if (person || so.t > so.aiDelay) { this._penStrike(pen, tk, pen.aiLat, pen.aiZ, pen.aiV, null); so.phase = 'flight'; so.t = 0; }
       }
       return;
     }
@@ -3740,46 +3764,45 @@ root.Season = api;
 </script>
 <script>
 /* Floodlight Cup: the commentator. He is given what happens in a match, one event at a time, and says a line about some of it, in
-   Turkish. The lines are this game's own. A name is always said bare, with nothing hung on the end of it, so that no name is ever
-   bent the wrong way. Nothing here draws or makes a sound: the game shows the line and may read it out. */
+   English. The lines are this game's own. Nothing here draws or makes a sound: the game shows the line and may read it out. */
 (function (root) {
 'use strict';
 
 /* {name} scorer or offender, {team} his side, {home} {away} the two sides, {a} {b} the score, {min} the minute, {w} the winner. */
 var L = {
-  start: ['Ve maç başlıyor! {home} ile {away} karşı karşıya.', 'İlk düdük geldi. {home} - {away} maçında top oyunda.', 'Tribünler hazır, takımlar hazır. {home} - {away} başlıyor!'],
-  second: ['İkinci yarı başladı.', 'Takımlar yeniden sahada, ikinci yarı başlıyor.', 'İkinci kırk beş dakika başladı.'],
-  goal: ['GOOOL! {name}! {team} {min}. dakikada golü buldu. Skor {a}-{b}.', 'Gol! {name} affetmiyor! {home} {a}, {away} {b}.', 'Ağlar havalandı! Golün sahibi {name}. Skor {a}-{b}.', '{name}! Top ağlarda! {team} seviniyor, skor {a}-{b}.',
-    'Ve gol! {name} işini bitirdi. {home} {a}, {away} {b}.'],
-  level: ['Beraberlik geldi! {name} skoru eşitledi: {a}-{b}.', 'Gol ve beraberlik! {name} dengeyi sağladı, {a}-{b}.'],
-  late: ['Son dakikalarda inanılmaz bir gol! {name}! Skor {a}-{b}.', 'Son dakika golü! {name} tribünleri ayağa kaldırdı, {a}-{b}.'],
-  hat: ['Hat-trick! {name} bugün durdurulamıyor! Skor {a}-{b}.', 'Hat-trick tamam! {name} üçüncü golünü attı, {a}-{b}.'],
-  own: ['Talihsiz bir an: {name} topu kendi kalesine gönderdi. Skor {a}-{b}.', 'Kendi kalesine! {name} için şanssız bir pozisyon, {a}-{b}.'],
-  save: ['Kaleci harika kurtardı!', 'Top kalecide kaldı.', 'Müthiş bir kurtarış!', 'Kaleci gole izin vermedi.', 'Kaleci yerinde, tehlike geçti.'],
-  post: ['Direk! Top direkten döndü!', 'Direk oyunda! Az kalsın gol oluyordu.', 'Direğe çarptı top, şanssızlık!'],
-  foul: ['Hakem faul verdi.', 'Düdük geldi, faul.', 'Faul. Oyun durdu.'],
-  card: ['Sarı kart: {name}.', 'Hakem kartına başvurdu. Sarı kart, {name}.', 'Sert müdahale, sarı kart çıktı: {name}.'],
-  penalty: ['Penaltı! Hakem beyaz noktayı gösterdi!', 'Penaltı kararı! {team} için büyük tehlike.', 'Hakem tereddüt etmedi: penaltı!'],
-  red2: ['İkinci sarı karttan kırmızı! {name} oyun dışı, {team} eksik kaldı.', 'İkinci sarı ve kırmızı kart: {name}. {team} bir kişi eksik.'],
-  red: ['Kırmızı kart! {name} oyundan atıldı. {team} artık bir kişi eksik.', 'Hakem kırmızı kartını gösterdi! {name} soyunma odasına gidiyor.'],
-  offside: ['Ofsayt. Bayrak kalktı.', 'Yardımcı hakem ofsaytı gördü.', 'Ofsayt var, atak kesildi.'],
-  corner: ['Köşe vuruşu, {team} kullanacak.', '{team} korner kazandı.', 'Top kornerde. {team} ceza sahasına yığıldı.'],
-  half: ['İlk yarı bitti. {home} {a}, {away} {b}.', 'Devre arası: {home} {a}, {away} {b}.'],
-  win: ['Maç sona erdi! {w} sahadan {a}-{b} galip ayrılıyor.', 'Son düdük! Kazanan {w}. Skor {a}-{b}.', 'Bitti! {w} üç puanı aldı: {a}-{b}.'],
-  draw: ['Maç bitti, puanlar paylaşıldı: {a}-{b}.', 'Son düdük geldi. Maç {a}-{b} berabere bitti.'],
-  winpens: ['Penaltılar sonunda kazanan {w}!', 'Penaltı atışları bitti: turu geçen taraf {w}!'],
-  extra: ['Normal süre berabere bitti, uzatmalara gidiyoruz.', 'Doksan dakika yetmedi. Uzatmalar oynanacak.'],
-  pens: ['Uzatmalar da eşitliği bozmadı. Penaltılar!', 'Kazananı penaltı atışları belirleyecek.'],
-  penGoal: ['{name} penaltıyı gole çevirdi.', 'Gol! {name} soğukkanlı vurdu.', '{name} şaşırmadı, penaltı gol.'],
-  penSaved: ['Kaleci penaltıyı kurtardı! {name} gol yapamadı.', 'Kurtardı! {name} kaleciyi geçemedi.'],
-  penMissed: ['{name} penaltıyı dışarı attı!', 'Kaçtı! {name} kaleyi bulamadı.'],
-  sub: ['Oyuncu değişikliği: {on} oyuna giriyor, çıkan isim {off}.', '{team} değişiklik yaptı: {off} çıkıyor, {on} giriyor.'],
-  injury: ['{name} yerde kaldı, sakatlık var gibi.', '{name} canı yanmış görünüyor, oyun durdu.'],
-  advantage: ['Hakem avantaja bıraktı, oyun devam.', 'Avantaj! Düdük yok, devam.'],
-  header: ['Ne kafa vuruşu!', 'Tam zamanında yükseldi, harika kafa!'],
-  volley: ['Gelişine, harika bir vole!', 'Yere düşmeden vurdu, ne vole ama!'],
-  tackle: ['Yerinde bir müdahale.', 'Topu temiz kaptı.', 'Güzel savunma.'],
-  beat: ['Rakibini geçti!', 'Güzel çalım.', 'Adamını ekarte etti.']
+  start: ['And we are under way! {home} against {away}.', 'There goes the first whistle. {home} against {away} is on.', 'The stands are full and the teams are ready. {home} against {away} begins!'],
+  second: ['The second half is under way.', 'The teams are back out, and the second half begins.', 'Forty-five more minutes. Off we go again.'],
+  goal: ['GOAL! {name}! {team} score after {min} minutes. It is {a}-{b}.', 'Goal! {name} makes no mistake! {home} {a}, {away} {b}.', 'The net bulges! {name} with the goal. It is {a}-{b}.', '{name}! It is in! {team} celebrate, and it is {a}-{b}.',
+    'And it is a goal! {name} finishes it off. {home} {a}, {away} {b}.'],
+  level: ['The equaliser! {name} makes it {a}-{b}.', 'Goal, and we are level! {name} puts things right: {a}-{b}.'],
+  late: ['A late, late goal! {name}! It is {a}-{b}.', 'In the dying minutes! {name} lifts the roof off: {a}-{b}.'],
+  hat: ['Hat-trick! Nobody can stop {name} today! It is {a}-{b}.', 'That is the hat-trick! A third goal for {name}: {a}-{b}.'],
+  own: ['Oh, how unlucky: {name} has put it into his own net. It is {a}-{b}.', 'An own goal! A moment to forget for {name}: {a}-{b}.'],
+  save: ['What a save by the keeper!', 'The keeper holds on to it.', 'A tremendous stop!', 'The keeper says no.', 'The keeper is equal to it, and the danger is gone.'],
+  post: ['Off the post! It comes back out!', 'The woodwork! That was so nearly a goal.', 'It hits the post. No luck there!'],
+  foul: ['The referee gives a foul.', 'There goes the whistle: foul.', 'A foul. Play stops.'],
+  card: ['Yellow card: {name}.', 'The referee reaches for his pocket. A yellow card for {name}.', 'A hard challenge, and out comes the yellow card: {name}.'],
+  penalty: ['Penalty! The referee points to the spot!', 'A penalty is given! A huge chance for {team}.', 'The referee does not hesitate: penalty!'],
+  red2: ['A second yellow, and that is a red card! {name} is off, and {team} are a man short.', 'Second yellow card and a red: {name}. {team} must go on a man short.'],
+  red: ['Red card! {name} is sent off. {team} are a man short now.', 'The referee shows the red card! {name} heads for the dressing room.'],
+  offside: ['Offside. The flag is up.', 'The assistant has spotted the offside.', 'Offside, and the attack is over.'],
+  corner: ['Corner kick to {team}.', '{team} win a corner.', 'It is a corner. {team} pack the penalty area.'],
+  half: ['Half-time. {home} {a}, {away} {b}.', 'That is the break: {home} {a}, {away} {b}.'],
+  win: ['It is all over! {w} win it, {a}-{b}.', 'The final whistle! {w} are the winners. It ends {a}-{b}.', 'Finished! {w} have done it: {a}-{b}.'],
+  draw: ['It is over, and the points are shared: {a}-{b}.', 'The final whistle. It ends level at {a}-{b}.'],
+  winpens: ['{w} win it on penalties!', 'The penalty shoot-out is over: {w} go through!'],
+  extra: ['Level after ninety minutes, so we go to extra time.', 'Ninety minutes were not enough. Extra time it is.'],
+  pens: ['Extra time could not separate them either. Penalties!', 'It will be settled from the penalty spot.'],
+  penGoal: ['{name} scores from the spot.', 'Goal! {name} keeps his cool.', '{name} makes no mistake: the penalty is in.'],
+  penSaved: ['The keeper saves the penalty! No goal for {name}.', 'Saved! {name} cannot beat the keeper.'],
+  penMissed: ['{name} puts the penalty wide!', 'Missed! {name} cannot find the target.'],
+  sub: ['A change: {on} comes on, and {off} goes off.', '{team} make a change: {off} off, {on} on.'],
+  injury: ['{name} stays down. That looks like an injury.', '{name} is in some pain, and play has stopped.'],
+  advantage: ['The referee plays the advantage. On we go.', 'Advantage! No whistle, play on.'],
+  header: ['What a header!', 'He rose at just the right moment. A fine header!'],
+  volley: ['First time, a wonderful volley!', 'He hit it before it touched the ground. What a volley!'],
+  tackle: ['A well-timed challenge.', 'He wins the ball cleanly.', 'Good defending.'],
+  beat: ['He goes past his man!', 'A lovely piece of skill.', 'He leaves his marker behind.']
 };
 var PRI = { goal: 3, level: 3, late: 3, hat: 3, own: 3, red: 3, red2: 3, win: 3, draw: 3, winpens: 3, penalty: 3, start: 2, second: 2, half: 2, extra: 2, pens: 2, save: 2, post: 2, penGoal: 2, penSaved: 2, penMissed: 2, card: 2, sub: 2, header: 2, volley: 2 };
 var ODDS = { tackle: 0.14, beat: 0.2, foul: 0.7, advantage: 0.8 };      // small things are only sometimes worth a word
@@ -3820,7 +3843,7 @@ Booth.prototype = {
     if (pri < 3 && quiet < (pri > this.pri ? Math.min(GAP[pri], 1.2) : GAP[pri])) return null;      // something bigger than what was just said waits less
     var list = L[w.key], k = Math.floor(this.rng() * list.length); if (list.length > 1 && k === this.was[w.key]) k = (k + 1) % list.length;
     this.was[w.key] = k; this.at = now; this.pri = pri;
-    var text = fill(list[k], w.o); if (w.o.assist && w.key !== 'own' && this.rng() < 0.75) text += ' Asist: ' + w.o.assist + '.';
+    var text = fill(list[k], w.o); if (w.o.assist && w.key !== 'own' && this.rng() < 0.75) text += ' Assist: ' + w.o.assist + '.';
     return { text: text, pri: pri, key: w.key };
   }
 };
@@ -3874,8 +3897,14 @@ function withPlayer(team, me) {
   out.players = team.players.map(function (p) { var q = {}; for (var j in p) q[j] = p[j]; return q; });
   var gone = out.players[slot];
   out.players.forEach(function (p, i) { if (i !== slot && p.num === me.num) p.num = gone.num; });      // whoever had his number takes the one that has come free
-  out.players[slot] = { name: me.name, num: me.num, look: me.skin, hair: me.hair, boots: me.boots, foot: me.foot, mine: true, r: { ovr: overall(me), pac: me.a.pac, sho: me.a.sho, pas: me.a.pas, dri: me.a.dri, def: me.a.def, phy: me.a.phy } };
+  out.players[slot] = asMan(me);
   return out;
+}
+/* My player as one of a side's men: his name, number, looks, better foot and what he can do. more: anything else the sheet should say about him. */
+function asMan(me, more) {
+  var p = { name: me.name, num: me.num, look: me.skin, hair: me.hair, boots: me.boots, foot: me.foot, mine: true, r: { ovr: overall(me), pac: me.a.pac, sho: me.a.sho, pas: me.a.pas, dri: me.a.dri, def: me.a.def, phy: me.a.phy } }, k;
+  for (k in more || {}) p[k] = more[k];
+  return p;
 }
 /* What a match was for him: the goals and assists that were his own (those of a man who came on for him are not), and the man himself
    if he is still on the pitch. Nothing if he was not in that side. */
@@ -3890,6 +3919,15 @@ function played(match, side, me) {
 function earn(me, s) {
   var g = Math.max(0, s.goals | 0), a = Math.max(0, s.assists | 0), n = Math.min(5, 1 + g + a + (s.motm ? 1 : 0));
   me.pts += n; me.played++; me.goals += g; me.assists += a; return n;
+}
+
+/* A mark out of ten for one man's match. s: goals, assists, shots, passes (that reached a team-mate), tackles, result ('win', 'draw',
+   'loss'), yellow, red. Six is an ordinary afternoon. */
+function rating(s) {
+  s = s || {}; var n = function (v) { return typeof v === 'number' && v > 0 ? v : 0; }, g = n(s.goals), v = 6;
+  v += g > 0 ? 1.2 + (g - 1) * 0.9 : 0; v += n(s.assists) * 0.7 + Math.min(0.9, n(s.passes) * 0.02) + Math.min(1, n(s.tackles) * 0.2) + Math.min(0.4, n(s.shots) * 0.1);
+  v += s.result === 'win' ? 0.3 : s.result === 'loss' ? -0.3 : 0; if (s.yellow) v -= 0.3; if (s.red) v -= 1.5;
+  return Math.round(clamp(v, 3, 10) * 10) / 10;
 }
 
 /* The free-kick challenge. A number of free kicks to the side I play, one after another, from spots around the edge of the area.
@@ -3930,7 +3968,7 @@ FreeKicks.prototype = {
   }
 };
 
-var api = { KEYS: KEYS, NAMES: NAMES, TOP: TOP, START: START, newPlayer: newPlayer, overall: overall, stars: stars, spend: spend, tidy: tidy, withPlayer: withPlayer, played: played, earn: earn, SKINS: SKINS, HAIRS: HAIRS, BOOTS: BOOTS, FreeKicks: FreeKicks, SPOTS: SPOTS };
+var api = { KEYS: KEYS, NAMES: NAMES, TOP: TOP, START: START, newPlayer: newPlayer, overall: overall, stars: stars, spend: spend, tidy: tidy, withPlayer: withPlayer, asMan: asMan, played: played, earn: earn, rating: rating, SKINS: SKINS, HAIRS: HAIRS, BOOTS: BOOTS, FreeKicks: FreeKicks, SPOTS: SPOTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Modes = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -4200,11 +4238,19 @@ function memo(c) {
 function enc(p) { return [p.id, p.club, p.pos, p.age, p.nat, p.ovr, p.pot, p.year0, p.look, p.name].join('|'); }
 function dec(s) { var f = String(s).split('|'); return { id: f[0], club: f[1], pos: f[2], line: LINE[f[2]] || 'MID', age: +f[3], nat: f[4], ovr: +f[5], pot: +f[6], year0: +f[7], look: +f[8], name: f.slice(9).join('|'), num: 0 }; }
 function touch(c) { c.rev = ((c.rev | 0) + 1) % 1e9; }
-function baseOf(W, c, pid) { return W.players.hasOwnProperty(pid) ? W.players[pid] : memo(c).made[pid] || null; }
+function baseOf(W, c, pid) { return W.players.hasOwnProperty(pid) ? W.players[pid] : memo(c).made[pid] || (pid === 'me' && isPro(c) ? c.me : null); }
+/* A player's career (c.kind 'pro'): c.me is { name, line, ovr, num, age0 }, the one man I play. His club picks its own side and does
+   its own business; I am always in its eleven unless I am banned or hurt. */
+var ME_POS = { DEF: 'CB', MID: 'CM', FWD: 'CF' };
+function isPro(c) { return !!c && c.kind === 'pro' && !!c.me; }
 
 /* A player as he is this season: { id, name, num, pos, line, age, nat, ovr, pot, value, club, est, look, made }. */
 function player(W, c, pid) {
   var m = memo(c); if (m.man[pid]) return m.man[pid];
+  if (pid === 'me') {      // a player's career: the man I am. He is as good as I have made him, whatever his age.
+    if (!isPro(c)) return null; var me = c.me, mine = me.age0 + c.year;
+    return (m.man.me = { id: 'me', name: me.name, num: me.num, pos: ME_POS[me.line], line: me.line, age: mine, nat: '', ovr: me.ovr, pot: Math.max(me.ovr, 95), value: value(me.ovr, mine, me.line), club: c.club, est: false, look: 0, made: false, me: true, base: { ovr: me.ovr } });
+  }
   var b = baseOf(W, c, pid); if (!b) return null;
   var years = c.year - (b.year0 || 0), pot = b.pot || potential(b), ovr = b.ovr, y;
   for (y = 0; y < years; y++) ovr = summer(ovr, b.age + y, pot, b.line === 'GK', hash(pid + '/' + ((b.year0 || 0) + y)));
@@ -4220,6 +4266,7 @@ function squads(W, c) {
   for (id in W.byClub) out[id] = W.byClub[id].filter(function (p) { return !c.moved.hasOwnProperty(p); });
   for (pid in c.moved) { to = c.moved[pid]; if (out[to]) out[to].push(pid); }
   m.list.forEach(function (p) { if (!c.moved.hasOwnProperty(p.id) && out[p.club]) out[p.club].push(p.id); });
+  if (isPro(c) && out[c.club]) out[c.club].push('me');
   return (m.squads = out);
 }
 function squad(W, c, id) { return (squads(W, c)[id] || []).slice(); }
@@ -4268,18 +4315,36 @@ function untouched(W, c, id) { var list = W.byClub[id], now = squads(W, c)[id]; 
 function lineup(W, c, id) {
   var m = memo(c); if (m.line[id]) return m.line[id];
   var t = W.team[id]; if (!t) return null;
-  var mine = id === c.club, formation = mine ? c.squad.formation : t.formation, base = W.byClub[id], keepXI, keepBench, r, bench, skip = null;
+  var pro = isPro(c) && id === c.club, mine = id === c.club && !pro, formation = mine ? c.squad.formation : t.formation, base = W.byClub[id], keepXI, keepBench, r, bench, skip = null;
   if (mine) { keepXI = c.squad.xi; keepBench = c.squad.bench; skip = notFit(c); }
-  else { keepXI = base.slice(0, 11); keepBench = c.year === 0 ? base.slice(11, 11 + t.bench.length) : null; }
+  else { keepXI = base.slice(0, 11); keepBench = c.year === 0 ? base.slice(11, 11 + t.bench.length) : null; if (pro) { skip = notFit(c); skip.me = 1; } }
   r = pickFor(W, c, id, keepXI, formation, !mine && c.year > 0, skip);
-  if (skip && !r.xi.every(Boolean)) r = pickFor(W, c, id, keepXI, formation, false, null);      // too many are out to make eleven: better a tired or carded man than nobody
+  if (skip && !r.xi.every(Boolean)) r = pickFor(W, c, id, keepXI, formation, false, pro ? { me: 1 } : null);      // too many are out to make eleven: better a tired or carded man than nobody
+  if (pro && !(c.out.me > 0)) keepBench = seatMe(W, c, r, formation, keepBench);
   bench = benchFor(r.men, r.used, keepBench);
   return (m.line[id] = { formation: formation, xi: r.xi.map(function (p) { return p ? p.id : null; }), bench: bench.map(function (p) { return p.id; }) });
 }
 
+/* A player's career: I take the place of the weakest man of my line, and he sits down instead (the weakest outfield man of the
+   bench makes room for him). Gives back who the bench should be. */
+function seatMe(W, c, r, formation, keepBench) {
+  var form = W.formations[formation], me = player(W, c, 'me'), k, at = -1, gone, worst = -1;
+  for (k = 1; k < 11; k++) if (form[k][0] === me.line && r.xi[k] && (at < 0 || r.xi[k].ovr < r.xi[at].ovr)) at = k;
+  if (at < 0) for (k = 1; k < 11; k++) if (r.xi[k] && (at < 0 || r.xi[k].ovr < r.xi[at].ovr)) at = k;
+  if (at < 0) return keepBench;
+  gone = r.xi[at]; delete r.used[gone.id]; r.xi[at] = me; r.used.me = 1;
+  if (!keepBench) return [gone.id];
+  keepBench = [gone.id].concat(keepBench);
+  if (keepBench.length > 7) { for (k = 1; k < keepBench.length; k++) { var q = player(W, c, keepBench[k]); if (q && q.line !== 'GK' && (worst < 0 || q.ovr < player(W, c, keepBench[worst]).ovr)) worst = k; } keepBench.splice(worst < 0 ? keepBench.length - 1 : worst, 1); }
+  return keepBench;
+}
+/* Where I am in my club's eleven, or -1 while I am out. */
+function meSlot(W, c) { if (!isPro(c)) return -1; var lu = lineup(W, c, c.club); return lu ? lu.xi.indexOf('me') : -1; }
+
 /* A club as the match engine and the menus want it: the game's own team with today's men in it. */
 function ratings(p) {
   var b = p.base, d = p.ovr - b.ovr, r = { ovr: p.ovr };
+  if (p.me) return r;
   if (!b.r) { r.est = true; return r; }
   ['pac', 'sho', 'pas', 'dri', 'def', 'phy'].forEach(function (k) { r[k] = clamp(b.r[k] + d, 20, 99); });
   if (b.est) r.est = true;
@@ -4291,6 +4356,7 @@ function team(W, c, id) {
   var out = {}, k, used = {}, form = W.formations[lu.formation], sum = {}, cnt = {}, free = 12;
   for (k in t) out[k] = t[k];
   var men = lu.xi.concat(lu.bench).map(function (pid) { return player(W, c, pid); });
+  men.forEach(function (p) { if (p.me) used[p.num] = p.id; });      // my own number is mine
   men.forEach(function (p) { if (p.num >= 1 && p.num <= 99 && !used[p.num]) used[p.num] = p.id; });      // a man keeps his own number if nobody ahead of him has it
   var numOf = function (p) { if (used[p.num] === p.id) return p.num; while (used[free]) free++; used[free] = p.id; return free; };
   out.formation = lu.formation;
@@ -4472,8 +4538,23 @@ function invent(W, c, res, side, rng) {
     out.goals.push({ id: g.id, name: g.name, pid: pid, assist: rng() < 0.6 ? mates[Math.floor(rng() * mates.length)] : null });
   });
   xi.forEach(function (pid) { var x = rng(); if (x < 0.008) out.cards.push({ pid: pid, red: true }); else if (x < 0.118) out.cards.push({ pid: pid, red: false }); else if (x > 0.985) out.hurt.push({ pid: pid, matches: 1 + Math.floor(rng() * 4) }); });
+  if (isPro(c) && xi.indexOf('me') >= 0) {      // my mark for a match I did not play myself: by what I am said to have done, and a little luck
+    var home = side === 0, gf = res.score[home ? 0 : 1], ga = res.score[home ? 1 : 0], g = 0, a = 0, v;
+    out.goals.forEach(function (x) { if (x.id !== c.club) return; if (x.pid === 'me') g++; else if (x.assist === 'me') a++; });
+    v = 6.1 + (g ? 1.2 + (g - 1) * 0.9 : 0) + a * 0.7 + (gf > ga ? 0.3 : gf < ga ? -0.3 : 0) + (rng() - 0.5) * 1.4;
+    out.cards.forEach(function (k) { if (k.pid === 'me') v -= k.red ? 1.5 : 0.3; });
+    out.rating = tenth(clamp(v, 4, 9.8));
+  }
   return out;
 }
+/* My season so far, in a player's career: { apps, goals, assists, yellows, reds, motm, rating } (the mark is the average of my matches). */
+function mySeason(W, c) {
+  var st = (isPro(c) && c.stats.me) || [0, 0, 0, 0, 0, 0], r = (c && c.rate) || [0, 0];
+  return { apps: st[0], goals: st[1], assists: st[2], yellows: st[3], reds: st[4], motm: st[5], rating: r[1] > 0 ? tenth(r[0] / r[1]) : 0 };
+}
+/* How many matches a man hurt in a match I played will miss: one to three. In a player's career my own knocks are short ones
+   (nobody wants to sit out a month of their own career): half of them cost no match at all, the rest one or two. */
+function layOff(pid, rng) { return pid === 'me' ? (rng() < 0.5 ? 0 : 1 + Math.floor(rng() * 2)) : 1 + Math.floor(rng() * 3); }
 /* Write my match into the records. mine: { score, goals: [{ id, pid, assist }], played: [pid], cards: [{ pid, red }], hurt: [{ pid, matches }], motm: pid }. */
 function record(W, c, mine, nx) {
   var pid, served = {}, home = nx.home === c.club, gf = mine.score[home ? 0 : 1], ga = mine.score[home ? 1 : 0], opp = home ? nx.away : nx.home, mineAt = function (q) { var p = q && player(W, c, q); return !!p && p.club === c.club; };
@@ -4485,7 +4566,8 @@ function record(W, c, mine, nx) {
     if (!mineAt(k.pid)) return; var st = stat(c, k.pid);
     if (k.red) { st[4]++; sitOut(c, k.pid, 1, 'ban'); } else if (++st[3] % 5 === 0) sitOut(c, k.pid, 1, 'ban');
   });
-  (mine.hurt || []).forEach(function (h) { if (mineAt(h.pid) && h.matches > 0) sitOut(c, h.pid, Math.min(12, Math.round(h.matches)), 'hurt'); });
+  (mine.hurt || []).forEach(function (h) { if (mineAt(h.pid) && h.matches > 0) sitOut(c, h.pid, Math.min(h.pid === 'me' ? 3 : 12, Math.round(h.matches)), 'hurt'); });
+  if (isPro(c) && (mine.played || []).indexOf('me') >= 0 && typeof mine.rating === 'number' && mine.rating === mine.rating) { if (!c.rate) c.rate = [0, 0]; c.rate[0] = tenth(c.rate[0] + clamp(mine.rating, 1, 10)); c.rate[1]++; }
   if (mineAt(mine.motm)) stat(c, mine.motm)[5]++;
   for (pid in served) { c.out[pid]--; if (c.out[pid] <= 0) { delete c.out[pid]; if (c.why) delete c.why[pid]; } }
   if (nx.kind === 'league') {      // the board: more for beating a stronger side, less patience for losing to a weaker one
@@ -4500,7 +4582,7 @@ function advance(W, c, mine, sim, rng) {
   var nx = next(W, c), S = root.Season, cup, res, half;
   if (!nx) return null;
   cup = nx.kind === 'cup';
-  if (!mine) mine = invent(W, c, sim(nx.home, nx.away, nx.knockout, rng), 0, rng);
+  if (!mine) mine = invent(W, c, sim(nx.home, nx.away, nx.knockout, rng), nx.home === c.club ? 0 : 1, rng);
   if (nx.knockout && mine.score[0] === mine.score[1] && !mine.pens) mine.pens = rng() < 0.5 ? [4, 3] : [3, 4];
   S.play(cup ? c.cup : c.league, { score: mine.score, pens: mine.pens || null, goals: (mine.goals || []).map(function (g) { return { id: g.id, name: g.name }; }) }, sim, rng);
   record(W, c, mine, nx);
@@ -4508,7 +4590,7 @@ function advance(W, c, mine, sim, rng) {
   c.window = null; c.phase = 'season'; c.at++;
   while (c.at < c.cal.length && c.cal[c.at] === 'C' && !S.next(c.cup)) { S.play(c.cup, null, sim, rng); c.at++; }      // cup rounds I am not in are played without me
   half = c.league.rounds.length / 2;
-  if (!cup && c.league.round === half) { c.window = 'winter'; news(c, 'The winter transfer window is open until your next match.'); }
+  if (!cup && c.league.round === half && !isPro(c)) { c.window = 'winter'; news(c, 'The winter transfer window is open until your next match.'); }
   touch(c);
   if (c.at >= c.cal.length) endSeason(W, c, rng);
   return res;
@@ -4538,6 +4620,28 @@ function offers(W, c, sacked, rng) {
   for (i = rng() < 0.4 ? 2 : 1; i > 0 && pool.length; i--) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
   return out;
 }
+/* My whole career in numbers: { seasons, apps, goals, assists, trophies }. */
+function myTotals(W, c) {
+  if (!isPro(c)) return null;
+  var s = mySeason(W, c), t = { seasons: c.history.length + 1, apps: s.apps, goals: s.goals, assists: s.assists, trophies: c.trophies.length };
+  c.history.forEach(function (h) { if (h.me) { t.apps += h.me[0]; t.goals += h.me[1]; t.assists += h.me[2]; } });
+  return t;
+}
+/* A player's career: the clubs that would sign me. About my own level: a little above it after a good season, below it (and never
+   a bigger club than mine) after a poor one. One to three of them. */
+function proOffers(W, c, rng) {
+  if (!isPro(c)) return [];
+  var me = player(W, c, 'me'), L = level(W, c, c.club), s = mySeason(W, c), form = s.apps >= 5 ? s.rating : 6.5, good = form >= 7, poor = form < 6.2;
+  var target = poor ? Math.min(me.ovr - 4, L - 2) : me.ovr + (good ? 2 : -1), all = [], pool, out = [], n, i;
+  W.clubs.forEach(function (x) { var l = level(W, c, x.id); if (x.id !== c.club && (!poor || l <= L)) all.push({ id: x.id, l: l, d: Math.abs(l - target) }); });
+  all.sort(function (a, b) { return a.d - b.d || (a.id < b.id ? -1 : 1); });
+  pool = all.filter(function (x) { return x.d <= 6; }).slice(0, 6); if (!pool.length) pool = all.slice(0, 2);
+  n = 1 + (rng() < 0.6 ? 1 : 0) + (good && rng() < 0.5 ? 1 : 0);
+  var bigger = pool.filter(function (x) { return x.l > L; });
+  if (good && bigger.length) { i = Math.floor(rng() * bigger.length); out.push(bigger[i].id); pool.splice(pool.indexOf(bigger[i]), 1); }      // a good season always brings a step up, if there is one within reach
+  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0].id);
+  return out;
+}
 function cupRun(c) {
   if (!c.cup) return null;
   if (c.cup.champion === c.club) return 'Winner';
@@ -4557,6 +4661,12 @@ function endSeason(W, c, rng) {
   if (cup === 'Winner') c.trophies.push({ year: c.year, name: 'Continental Cup' });
   c.rep = clamp(c.rep + (pos === 1 ? 8 : 0) + (v.met ? (pos <= c.result.place - 3 ? 5 : 3) : pos === c.result.place + 1 ? -1 : -5) + (cup === 'Winner' ? 6 : cup === 'Final' ? 3 : 0) - (v.sacked ? 6 : 0), 5, 99);
   c.phase = 'end'; c.window = null; touch(c);
+  if (isPro(c)) {      // a player answers to nobody's board: his own numbers, who wants him, and whether he has played his last season
+    var mine = mySeason(W, c);
+    c.money = 0; c.result.prize = 0; c.result.sacked = false; c.result.me = mine; c.result.retire = player(W, c, 'me').age >= 38; c.result.offers = c.result.retire ? [] : proOffers(W, c, rng);
+    news(c, seasonName(c.year) + ': ' + (pos === 1 ? 'champions of the ' + c.league.name : ordinal(pos) + ' in the ' + c.league.name) + (cup === 'Winner' ? ', and winners of the Continental Cup' : '') + '. You played ' + mine.apps + (mine.apps === 1 ? ' match: ' : ' matches: ') + mine.goals + (mine.goals === 1 ? ' goal, ' : ' goals, ') + mine.assists + (mine.assists === 1 ? ' assist' : ' assists') + (mine.rating ? ', average mark ' + mine.rating.toFixed(1) : '') + '.' + (c.result.retire ? ' It was your last season.' : ''));
+    return;
+  }
   c.result.offers = offers(W, c, v.sacked, rng);
   news(c, seasonName(c.year) + ': ' + (pos === 1 ? 'champions of the ' + c.league.name : ordinal(pos) + ' in the ' + c.league.name) + (cup === 'Winner' ? ', and winners of the Continental Cup' : '') + '. ' + (v.sacked ? 'The board has let you go.' : v.met ? 'The board is pleased.' : 'The board wanted more.'));
 }
@@ -4590,13 +4700,13 @@ function retireAge(b) { return (b.line === 'GK' ? 37 : 35) + hash(b.id + '/ret')
 function everyone(W, c) { return Object.keys(W.players).concat(memo(c).list.map(function (m) { return m.id; })); }
 /* Other clubs' business: a bigger club takes the best man it can find, at a smaller one, for the weakest place in its eleven. */
 function deals(W, c, rng) {
-  var buyers = byLevel(W, c).filter(function (id) { return id !== c.club; }).slice(0, 20), done = [], i;
+  var pro = isPro(c), buyers = byLevel(W, c).filter(function (id) { return pro || id !== c.club; }).slice(0, 20), done = [], i;
   for (i = 0; i < 16; i++) {
     var b = buyers[Math.floor(rng() * buyers.length)], lu = lineup(W, c, b), L = level(W, c, b), weak = null, form = W.formations[lu.formation], k, best = null;
     for (k = 1; k < 11; k++) { var q = player(W, c, lu.xi[k]); if (!weak || q.ovr < weak.ovr) weak = { ovr: q.ovr, line: form[k][0] }; }
     W.clubs.forEach(function (x) {
-      if (x.id === b || x.id === c.club || level(W, c, x.id) > L - 1 || count(W, c, x.id) <= 18) return;
-      squad(W, c, x.id).forEach(function (pid) { var p = player(W, c, pid); if (p.line === weak.line && p.ovr >= weak.ovr + 2 && p.ovr <= L + 4 && p.age <= 30 && (!best || better(p, best) < 0)) best = p; });
+      if (x.id === b || (x.id === c.club && !pro) || level(W, c, x.id) > L - 1 || count(W, c, x.id) <= 18) return;
+      squad(W, c, x.id).forEach(function (pid) { var p = player(W, c, pid); if (pid !== 'me' && p.line === weak.line && p.ovr >= weak.ovr + 2 && p.ovr <= L + 4 && p.age <= 30 && (!best || better(p, best) < 0)) best = p; });
     });
     if (best) { done.push({ id: best.id, name: best.name, from: best.club, to: b, ovr: best.ovr }); c.moved[best.id] = b; touch(c); }
   }
@@ -4605,39 +4715,41 @@ function deals(W, c, rng) {
 /* Start the next season. to: the club whose offer I take (one of c.result.offers); without it I stay, which a sacked manager cannot. */
 function newSeason(W, c, rng, to) {
   var res = c.result, pid, p, gone = [], lost = [], i;
-  if (c.phase !== 'end' || !res) return false;
+  var pro = isPro(c);
+  if (c.phase !== 'end' || !res || (pro && res.retire)) return false;
   if (to !== undefined && to !== null) { if (res.offers.indexOf(to) < 0) return false; } else if (res.sacked) return false;
   c.history.push({ year: c.year, club: c.club, league: c.league.name, pos: res.pos, n: res.n, pts: res.pts, champion: res.champion, cup: res.cup, goal: res.goal, met: res.met, sacked: res.sacked });
+  if (pro) { var hm = mySeason(W, c); c.history[c.history.length - 1].me = [hm.apps, hm.goals, hm.assists, hm.rating, player(W, c, 'me').ovr]; }
   if (c.history.length > 60) c.history.shift();
   var moves = deals(W, c, rng);
   /* a young man who played half my matches comes on a point faster */
-  for (pid in c.stats) { p = player(W, c, pid); if (p && p.club === c.club && p.age <= 23 && p.ovr < p.pot && c.stats[pid][0] * 2 >= (c.played || 0) && (c.boost[pid] | 0) < 6) c.boost[pid] = (c.boost[pid] | 0) + 1; }
+  if (!pro) for (pid in c.stats) { p = player(W, c, pid); if (p && p.club === c.club && p.age <= 23 && p.ovr < p.pot && c.stats[pid][0] * 2 >= (c.played || 0) && (c.boost[pid] | 0) < 6) c.boost[pid] = (c.boost[pid] | 0) + 1; }
   touch(c);
-  everyone(W, c).forEach(function (id) { p = player(W, c, id); if (p.club !== 'gone' && p.age >= retireAge(p.base)) { if (p.club === c.club) gone.push(p.name); else if (W.team[p.club]) lost.push({ club: p.club, line: p.line }); c.moved[id] = 'gone'; } });
+  everyone(W, c).forEach(function (id) { p = player(W, c, id); if (p.club !== 'gone' && p.age >= retireAge(p.base)) { if (p.club === c.club && !pro) gone.push(p.name); else if (W.team[p.club]) lost.push({ club: p.club, line: p.line }); c.moved[id] = 'gone'; } });
   c.made = c.made.filter(function (m) { var id = m.slice(0, m.indexOf('|')); if (c.moved[id] !== 'gone') return true; delete c.moved[id]; delete c.boost[id]; return false; });      // an invented player who has retired is forgotten
   c.year++; touch(c);
   if (to) {      // a new job: that club's men as they would line up without me, its money, and a board with an open mind
-    var lu = lineup(W, c, to); c.club = to; c.squad = { formation: lu.formation, xi: lu.xi.slice(), bench: lu.bench.slice() }; c.money = budget(W, to); c.board.conf = 60; touch(c);
-    news(c, 'You are the new manager of ' + clubName(W, to) + '.');
+    var lu = lineup(W, c, to); c.club = to; c.squad = { formation: lu.formation, xi: lu.xi.slice(), bench: lu.bench.slice() }; c.money = pro ? 0 : budget(W, to); c.board.conf = 60; touch(c);
+    news(c, pro ? 'You have signed for ' + clubName(W, to) + '.' : 'You are the new manager of ' + clubName(W, to) + '.');
   }
   /* every other club: a youngster for each man who retired, and more if a line has run short */
-  lost.forEach(function (x) { if (x.club !== c.club) regen(W, c, x.club, x.line); });
+  lost.forEach(function (x) { if (pro || x.club !== c.club) regen(W, c, x.club, x.line); });
   W.clubs.forEach(function (x) {
-    if (x.id === c.club) return; var need = { GK: 2, DEF: 6, MID: 6, FWD: 4 }, line, guard = 0;
+    if (x.id === c.club && !pro) return; var need = { GK: 2, DEF: 6, MID: 6, FWD: 4 }, line, guard = 0;
     for (line in need) while (count(W, c, x.id, line) < need[line] && guard++ < 12) regen(W, c, x.id, line);
     while (count(W, c, x.id) < 20 && guard++ < 24) regen(W, c, x.id, ['DEF', 'MID', 'FWD'][guard % 3]);
   });
   /* my academy: two boys a summer */
   var L = level(W, c, c.club), boys = [];
-  for (i = 0; i < 2; i++) { var x = rng(), line = x < 0.1 ? 'GK' : x < 0.4 ? 'DEF' : x < 0.75 ? 'MID' : 'FWD', ovr = clamp(Math.round(L - 22 + rng() * 10), 46, 68), luck = rng(); boys.push(invented(W, c, c.club, line, homeOf(W, c.club), 16 + Math.floor(rng() * 3), ovr, Math.min(92, ovr + 8 + Math.floor(luck * luck * 18)))); }      // most will make a squad player; now and then one is a star
+  if (!pro) for (i = 0; i < 2; i++) { var x = rng(), line = x < 0.1 ? 'GK' : x < 0.4 ? 'DEF' : x < 0.75 ? 'MID' : 'FWD', ovr = clamp(Math.round(L - 22 + rng() * 10), 46, 68), luck = rng(); boys.push(invented(W, c, c.club, line, homeOf(W, c.club), 16 + Math.floor(rng() * 3), ovr, Math.min(92, ovr + 8 + Math.floor(luck * luck * 18)))); }      // most will make a squad player; now and then one is a star
   if (moves.length) { moves.sort(function (a, b) { return b.ovr - a.ovr; }); news(c, 'Elsewhere: ' + moves.slice(0, 3).map(function (m) { return m.name + ' joined ' + clubName(W, m.to) + ' from ' + clubName(W, m.from); }).join('; ') + '.'); }
   if (gone.length) news(c, 'Retired: ' + gone.join(', ') + '.');
-  news(c, 'From the academy: ' + boys.map(function (b) { return b.name + ' (' + b.age + ', ' + b.pos + ')'; }).join(' and ') + '.');
-  c.stats = {}; c.out = {}; c.why = {}; c.played = 0; c.result = null; c.phase = 'pre'; c.window = 'summer';
+  if (boys.length) news(c, 'From the academy: ' + boys.map(function (b) { return b.name + ' (' + b.age + ', ' + b.pos + ')'; }).join(' and ') + '.');
+  c.stats = {}; c.out = {}; c.why = {}; c.played = 0; c.result = null; c.phase = 'pre'; c.window = pro ? null : 'summer'; if (pro) c.rate = [0, 0];
   mend(W, c); touch(c);
   var conf = c.board.conf; newLeague(W, c, rng); c.board.conf = conf;
   newCup(W, c, rng, to ? undefined : (res.pos <= (res.n >= 12 ? 4 : 2) || res.cup === 'Winner')); calendar(c); touch(c);
-  news(c, seasonName(c.year) + ' begins. The board wants ' + GOAL_TEXT[c.board.goal](c.league.ids.length) + '.');
+  news(c, seasonName(c.year) + ' begins. ' + (pro ? clubName(W, c.club) + ' are aiming for ' : 'The board wants ') + GOAL_TEXT[c.board.goal](c.league.ids.length) + '.');
   return true;
 }
 function regen(W, c, club, line) {
@@ -4657,13 +4769,29 @@ function newLeague(W, c, rng) {
   c.league = root.Season.newLeague({ ids: lg.ids, me: c.club, legs: 2, name: lg.name, rng: rng }); c.mixed = lg.mixed;
   c.board = { goal: goalFor(lg.ids.indexOf(c.club) + 1, lg.ids.length), conf: c.board ? c.board.conf : 60 };
 }
-function start(W, id, rng) {
+/* My player as the career keeps him: a name, a line (never the goal), an overall, a number, and the age he started at. */
+function cleanName(v) { return String(v === undefined || v === null ? '' : v).replace(/<[^>]*>/g, ' ').replace(/[\u0000-\u001f<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 14).trim(); }
+function meFrom(o, old) {
+  if (!o || typeof o !== 'object') return null;
+  var num = function (v) { return typeof v === 'number' && v === v && isFinite(v); }, name = typeof o.name === 'string' ? cleanName(o.name) : '', line = ME_POS[o.line] ? o.line : old ? old.line : null;
+  if (!name) name = old ? old.name : ''; if (!name || !line) return null;
+  return { name: name, line: line, ovr: num(o.ovr) ? clamp(Math.round(o.ovr), 40, 99) : old ? old.ovr : 60, num: num(o.num) && o.num >= 1 && o.num <= 99 ? Math.round(o.num) : old ? old.num : 10, age0: num(o.age0) && o.age0 >= 15 && o.age0 <= 45 ? Math.round(o.age0) : old ? old.age0 : 17 };
+}
+/* My player has changed (he got better, took another number, moved to another line): the squad's man follows. */
+function setMe(W, c, o) {
+  if (!isPro(c)) return false; var me = meFrom(o, c.me); if (!me) return false;
+  me.age0 = c.me.age0; c.me = me; touch(c); return true;
+}
+/* o.pro: { name, line, ovr, num } starts a player's career at this club instead of a manager's. */
+function start(W, id, rng, o) {
   if (!W.team.hasOwnProperty(id)) return null;
+  var pro = o && o.pro ? meFrom(o.pro, null) : null; if (o && o.pro && (!pro || !ME_POS[o.pro.line])) return null;
   var t = W.team[id], c = { v: 1, rev: 0, seed: Math.floor(rng() * 1e9), year: 0, club: id, money: 0, moved: {}, made: [], next: 1, boost: {}, out: {}, cards: {}, stats: {}, squad: null, league: null, cup: null, board: null, rep: 0,
     news: [], history: [], trophies: [], phase: 'pre', window: 'summer', result: null, cal: [], at: 0, why: {}, played: 0, mixed: false };
   c.squad = { formation: t.formation, xi: W.byClub[id].slice(0, 11), bench: W.byClub[id].slice(11, 11 + t.bench.length) };
   c.money = budget(W, id);
   c.rep = clamp(Math.round(W.level[id]) - 25, 30, 70);
+  if (pro) { c.kind = 'pro'; c.me = pro; c.rate = [0, 0]; c.window = null; c.money = 0; }
   newLeague(W, c, rng); c.board.conf = 60; newCup(W, c, rng); calendar(c);
   return c;
 }
@@ -4676,6 +4804,11 @@ function tidy(W, o) {
   var known = function (id) { return typeof id === 'string' && W.team.hasOwnProperty(id); }, obj = function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); }, c = o, pid, k, L;
   if (!obj(c) || c.v !== 1 || !known(c.club) || !num(c.year) || c.year < 0 || c.year > 500 || c.year !== Math.floor(c.year)) return null;
   if (['pre', 'season', 'end'].indexOf(c.phase) < 0 || !obj(c.moved) || !obj(c.squad) || !Array.isArray(c.squad.xi) || !Array.isArray(c.squad.bench)) return null;
+  if (c.kind === 'pro') {      // a player's career needs its player
+    var me = obj(c.me) && typeof c.me.name === 'string' && ME_POS[c.me.line] ? meFrom(c.me, null) : null; if (!me) return null;
+    c.me = me; c.rate = Array.isArray(c.rate) && c.rate.length === 2 && num(c.rate[0]) && num(c.rate[1]) && c.rate[0] >= 0 && c.rate[1] >= 0 ? [tenth(c.rate[0]), Math.round(c.rate[1])] : [0, 0];
+    delete c.moved.me;
+  } else { delete c.kind; delete c.me; delete c.rate; }
   L = c.league; if (!obj(L) || L.kind !== 'league' || !Array.isArray(L.ids) || !L.ids.every(known) || L.me !== c.club || !Array.isArray(L.rounds) || !Array.isArray(L.res) || !num(L.round) || !obj(L.goals)) return null;
   if (!Array.isArray(c.cal) || !c.cal.length || !c.cal.every(function (x) { return x === 'L' || x === 'C'; })) return null;
   if (c.cup !== null) { L = c.cup; if (!obj(L) || L.kind !== 'tour' || !Array.isArray(L.ids) || !L.ids.every(known) || L.me !== c.club || !Array.isArray(L.groups) || L.groups.length !== 8 || !obj(L.goals)) return null; }
@@ -4702,7 +4835,8 @@ function tidy(W, o) {
   c.news = (Array.isArray(c.news) ? c.news : []).filter(function (n) { return obj(n) && num(n.y) && typeof n.text === 'string'; }).slice(0, 30);
   c.history = (Array.isArray(c.history) ? c.history : []).filter(function (h) { return obj(h) && num(h.year) && known(h.club) && num(h.pos) && num(h.n); }).slice(-60);
   c.trophies = (Array.isArray(c.trophies) ? c.trophies : []).filter(function (t) { return obj(t) && num(t.year) && typeof t.name === 'string'; }).slice(-200);
-  c.window = c.window === 'summer' || c.window === 'winter' ? c.window : null;
+  c.window = c.kind !== 'pro' && (c.window === 'summer' || c.window === 'winter') ? c.window : null;
+  if (c.kind === 'pro') { c.money = 0; c.history.forEach(function (h) { if (!(Array.isArray(h.me) && h.me.length === 5 && h.me.every(num))) delete h.me; }); if (c.phase === 'end') { c.result.sacked = false; c.result.retire = !!c.result.retire; c.result.me = mySeason(W, c); } }
   if (!W.formations[c.squad.formation]) c.squad.formation = W.team[c.club].formation;
   var seen = {}; c.squad.xi = c.squad.xi.slice(0, 11).map(function (p) { if (typeof p !== 'string' || !mine[p] || seen[p]) return null; seen[p] = 1; return p; }); while (c.squad.xi.length < 11) c.squad.xi.push(null);
   c.squad.bench = c.squad.bench.filter(function (p) { if (typeof p !== 'string' || !mine[p] || seen[p]) return false; seen[p] = 1; return true; }).slice(0, 7);
@@ -4711,7 +4845,7 @@ function tidy(W, o) {
   return c.squad.xi.every(Boolean) ? c : null;
 }
 
-var api = { world: world, value: value, start: start, player: player, squad: squad, lineup: lineup, team: team, level: level, touch: touch, tidy: tidy, next: next, advance: advance, newSeason: newSeason, prize: prize, verdict: verdict, offers: offers, seasonName: seasonName, GOAL_TEXT: GOAL_TEXT, GOAL_SHORT: GOAL_SHORT, budget: budget, CUP_STAGES: CUP_STAGES, market: market, price: price, canBuy: canBuy, buy: buy, bid: bid, canSell: canSell, sell: sell, release: release, money: money, setSlot: setSlot, setBench: setBench, setFormation: setFormation, best: best, unavailable: unavailable, leagueOf: leagueOf, goalPlace: goalPlace, GOALS: GOALS, LINE: LINE, MAX_SQUAD: MAX_SQUAD, MIN_SQUAD: MIN_SQUAD, slotPos: slotPos };
+var api = { world: world, value: value, start: start, player: player, squad: squad, lineup: lineup, team: team, level: level, touch: touch, tidy: tidy, next: next, advance: advance, newSeason: newSeason, prize: prize, verdict: verdict, offers: offers, seasonName: seasonName, GOAL_TEXT: GOAL_TEXT, GOAL_SHORT: GOAL_SHORT, budget: budget, CUP_STAGES: CUP_STAGES, market: market, price: price, canBuy: canBuy, buy: buy, bid: bid, canSell: canSell, sell: sell, release: release, money: money, setSlot: setSlot, setBench: setBench, setFormation: setFormation, best: best, unavailable: unavailable, leagueOf: leagueOf, goalPlace: goalPlace, GOALS: GOALS, LINE: LINE, MAX_SQUAD: MAX_SQUAD, MIN_SQUAD: MIN_SQUAD, slotPos: slotPos, meSlot: meSlot, setMe: setMe, mySeason: mySeason, myTotals: myTotals, layOff: layOff, proOffers: proOffers, isPro: isPro };
 if (typeof module !== 'undefined' && module.exports) { module.exports = api; if (!root.Season) root.Season = require('./season.js'); }
 root.Career = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -5068,6 +5202,7 @@ class Renderer {
     }
     if (m.state === 'shootout') { fx = m.so.end * (HX - 12); fy = 0; zoom = 1.3; }
     if (m.state === 'goal') { zoom = 1.12; var hero = m.party && m.party.star; if (hero && m.stateT > 0.55) { fx = hero.x + clamp(hero.vx * 0.25, -2, 2); fy = hero.y + 2.4; zoom = 1.95; } }      // close in, with the fans behind him
+    if (o && o.lock && !o.lock.off && m.state === 'play' && root.Scene3D) { var lf = root.Scene3D.lockFocus(fx, fy, o.lock.x, o.lock.y); fx = lf.x; fy = lf.y; zoom *= lf.zoom; }      // one player only: keep him in the picture
     if (o && o.zoom) zoom *= o.zoom;      // replays come in closer
     this.cutNow = this.cutNext;
     if (this.cutNext) { c.fx = fx; c.fy = fy; c.zoom = zoom; this.cutNext = false; }
@@ -5609,8 +5744,22 @@ class Renderer {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(X - s, Y - s * 1.1 + bob); ctx.lineTo(X + s, Y - s * 1.1 + bob); ctx.lineTo(X, Y + bob); ctx.closePath(); ctx.fill();
   }
 
+  /* One player only: when the man I play is out of the picture, an arrow at the edge of the screen points to where he is.
+     Says whether it drew one. */
+  _edge(p) {
+    var q = this.at(p.x, p.y, 1.2), W = this.W, H = this.H, dpr = this.dpr, pad = 26 * dpr, top = 70 * dpr, ctx = this.ctx, r = 11 * dpr;
+    if (!(q[2] > 0) || (q[0] >= pad && q[0] <= W - pad && q[1] >= top && q[1] <= H - pad)) return false;
+    var x = clamp(q[0], pad, W - pad), y = clamp(q[1], top, H - pad), ang = Math.atan2(q[1] - y, q[0] - x);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.fillStyle = 'rgba(8,13,30,0.86)'; ctx.beginPath(); ctx.arc(0, 0, r * 1.3, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#ffbe3b'; ctx.beginPath(); ctx.moveTo(r * 2.1, 0); ctx.lineTo(r * 1.05, -r * 0.85); ctx.lineTo(r * 1.05, r * 0.85); ctx.closePath(); ctx.fill();
+    ctx.rotate(-ang); ctx.font = '800 ' + Math.round(12 * dpr) + 'px ' + this.nameFont; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(p.num), 0, dpr);
+    ctx.restore(); this.edgeAt = [x, y]; return true;
+  }
+
   _marker(p, m, o, col) {      // col: the second player's colour; the first player's amber if left out
     col = col || '#ffbe3b'; var ctx = this.ctx, c = this.cam, g0 = this.at(p.x, p.y, 0), u = g0[2], X = g0[0], Y = g0[1], dpr = this.dpr;
+    this.edgeAt = null; if (o && o.lock === p && m.state === 'play') this._edge(p);
     if (!this.is3d) {      // the ring at his feet (the 3D pitch paints its own)
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.6 * dpr, 0.07 * u);
       ctx.beginPath(); ctx.ellipse(X, Y, 0.62 * u, 0.62 * u * c.z / (p.y - c.y), 0, 0, 6.2832); ctx.stroke();
@@ -5926,6 +6075,12 @@ function project(vp, W, H, x, y, z) {
   var w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; if (w < 0.3) return [-1e5, -1e5, 0];
   return [((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w * 0.5 + 0.5) * W, (0.5 - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w * 0.5) * H, H * 0.5 * vp.k / w];
 }
+/* One player only: what the camera follows. It stays with the ball but leans towards the man I play, and stands back as the two
+   move apart, so that I can see where I am for as long as that is possible. (bx, by) the ball, (px, py) my man. */
+function lockFocus(bx, by, px, py) {
+  var dx = px - bx, dy = py - by, d = Math.sqrt(dx * dx + dy * dy);
+  return { x: bx + clamp(dx * 0.42, -13, 13), y: by + clamp(dy * 0.3, -6, 6), zoom: 1 - clamp((d - 14) / 130, 0, 0.2) };
+}
 /* The TV camera: high in the near stand, sliding along with play and turning a little toward it. (fx, fy) is what it follows. */
 function tvShot(fx, fy, zoom, aspect) {
   var th = 0.44 / zoom, tv = Math.min(th / aspect, 0.42 / Math.sqrt(zoom)), tx = clamp(fx, -(HX - 10), HX - 10);
@@ -6092,7 +6247,7 @@ function parts(sk, p, kit, cell) {
   return out;
 }
 
-var api = { persp: persp, look: look, mul: mul, viewProj: viewProj, project: project, tvShot: tvShot, behindShot: behindShot, replayShot: replayShot, heroShot: heroShot, ik: ik, pose3: pose3, skeleton: skeleton, parts: parts, SKIN: SKIN, HAIR: HAIR, BOOT_PICK: BOOT_PICK, BODY: B, LIGHTS: LIGHTS };
+var api = { persp: persp, look: look, mul: mul, viewProj: viewProj, project: project, tvShot: tvShot, lockFocus: lockFocus, behindShot: behindShot, replayShot: replayShot, heroShot: heroShot, ik: ik, pose3: pose3, skeleton: skeleton, parts: parts, SKIN: SKIN, HAIR: HAIR, BOOT_PICK: BOOT_PICK, BODY: B, LIGHTS: LIGHTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Scene3D = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -6453,6 +6608,7 @@ class Renderer3D extends Base {
       }
       if (m.state === 'shootout') { fx = m.so.end * (HX - 12); fy = 0; zoom = 1.3; }
       if (m.state === 'goal') zoom = 1.12;
+      if (o.lock && !o.lock.off && m.state === 'play') { var lf = G.lockFocus(fx, fy, o.lock.x, o.lock.y); fx = lf.x; fy = lf.y; zoom *= lf.zoom; }      // one player only: keep him in the picture
       if (this.cutNext || this.shotKind !== 'tv') { c.fx = fx; c.fy = fy; c.zoom = zoom; }
       else { var k = 1 - Math.exp(-dt * 4.2); c.fx += (fx - c.fx) * k; c.fy += (fy - c.fy) * k; c.zoom += (zoom - c.zoom) * (1 - Math.exp(-dt * 2.2)); }
       s = G.tvShot(c.fx, c.fy, c.zoom, aspect);
@@ -7639,7 +7795,7 @@ var KEY = 'floodlight-cup-v1', STEP = 1 / 60;
 function idx(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return i; return 0; }
 function has(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return true; return false; }      // idx gives the first side for an id it does not know: ask this first
 /* cheers and squads: words and player names the player typed, by team id. */
-var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, comm: 'voice', gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, me: null, club: null, career: null, mineAt: -1, best: { fk: 0, pensW: 0, pensP: 0 }, binds: null, cup: null, league: null, tour: null };
+var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, comm: 'voice', gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, me: null, club: null, career: null, pro: null, mineAt: -1, best: { fk: 0, pensW: 0, pensP: 0 }, binds: null, cup: null, league: null, tour: null };
 var R = null, snd = new Sound(), match = null, isDemo = true, paused = false, mode = 'cup', acc = 0, last = 0, cur = 'title', helpFrom = 'title', helpTab = 'key';
 var EDGES = ['pass', 'driven', 'switchP', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'skip'], IDLE = { mx: 0, my: 0, sprint: false, sprintAmt: 0, slow: false, rush: false };
 var binds = Binds.defaults(), keyIx = Binds.index(binds.key);      // which key and button does what; the player can change them
@@ -7690,6 +7846,8 @@ function load(extra) {
   if (s.tour && s.tour.kind === 'tour' && Array.isArray(s.tour.ids) && s.tour.ids.every(known) && known(s.tour.me) && Array.isArray(s.tour.groups) && s.tour.groups.length === 8) st.tour = s.tour;
   if (S.legs !== 1) S.legs = 2;
   if (s.binds) { binds = Binds.merge(s.binds); keyIx = Binds.index(binds.key); st.binds = binds; }
+  try { st.pro = s.pro && s.pro.kind === 'pro' ? Career.tidy(world(), s.pro) : null; } catch (e) { st.pro = null; }      // the same for a player's career
+  if (s.career && s.career.kind === 'pro') s.career = null;
   try { st.career = s.career ? Career.tidy(world(), s.career) : null; } catch (e) { st.career = null; try { console.error('Floodlight Cup: the saved career could not be read', e); } catch (e2) {} }      // a career that cannot be trusted is left behind; everything else is kept
 }
 function setBinds(b) { binds = b; keyIx = Binds.index(b.key); st.binds = b; lastHint = null; save(); }
@@ -7725,7 +7883,11 @@ function restore(el) {
   if (a && a !== el && a.tagName === 'INPUT') { if (cursor && cursor !== el) cursor.classList.remove('cur'); cursor = el; if (el) el.classList.add('cur'); return; }
   setCursor(el);
 }
-function focusFirst(scr) { setCursor(scr.querySelector('.btn.primary:not([hidden])') || scr.querySelector('button:not([hidden]):not([disabled])')); }
+/* The first thing on a screen for the cursor: its main button, or else its first button that can be seen and pressed (a button inside a hidden box is neither). */
+function focusFirst(scr) {
+  var seen = function (sel) { var l = scr.querySelectorAll(sel), i; for (i = 0; i < l.length; i++) if (l[i].offsetParent !== null) return l[i]; return null; };
+  setCursor(seen('.btn.primary:not([hidden])') || seen('button:not([hidden]):not([disabled])'));
+}
 function showTouch() { $('touch').hidden = !(touch.on && dev === 'touch' && inPlay()); }
 
 function crest(t) { return Crests.svg(t); }
@@ -8170,15 +8332,15 @@ function startDemo() {
 
 function startMatch(o) {
   var s = st.settings;
-  var side = function (i) { return o.career ? careerTeam(T[i].id) : teamOf(i); };      // in a career a club is the men it has now, not the men it began with
+  var side = function (i) { return o.career ? proSide(careerTeam(T[i].id)) : teamOf(i); };      // in a career a club is the men it has now, not the men it began with
   var opts = { home: side(o.home), away: side(o.away), human: o.human, halfSeconds: s.half, difficulty: s.difficulty, offside: s.offside, assist: s.assist, knockout: !!o.knockout, two: !!o.two, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 };
   if (s.formation && !o.career) opts['formation' + o.human] = s.formation;
   if (o.drill === 'fk') opts.halfSeconds = 3600;      // no half-time in the middle of a practice
-  opts['tactics' + o.human] = tidyTac(s.tac);
-  lastOpts = o; o.kept = false; o.xp = false; o.paid = false; drill = null; drillKick = 0; two = !!o.two; act2 = [IDLE, IDLE]; edge2 = [{}, {}]; flick2 = [null, null]; padPrev = {}; seatNow = seatsNow(devices()); keySide = seatNow[0].key ? 0 : 1; subSide = o.human;
+  if (o.lock) opts.lock = o.lock; else opts['tactics' + o.human] = tidyTac(s.tac);      // one player only: the side's shape and tactics are its manager's
+  lastOpts = o; o.kept = false; o.xp = false; o.paid = false; o.mark = null; drill = null; drillKick = 0; two = !!o.two; act2 = [IDLE, IDLE]; edge2 = [{}, {}]; flick2 = [null, null]; padPrev = {}; seatNow = seatsNow(devices()); keySide = seatNow[0].key ? 0 : 1; subSide = o.human;
   document.body.classList.toggle('two', two); $('me2').hidden = !two; cache = {};
   match = new Sim.Match(opts); isDemo = false; paused = false; acc = 0; fullT = -1; demoT = -1; cache = {}; lastHint = null;
-  [o.home, o.away].forEach(function (ti, k) { if (match.teams[k].isHuman && st.takers[T[ti].id]) match.setTakers(k, st.takers[T[ti].id]); });      // the men I named for set pieces
+  [o.home, o.away].forEach(function (ti, k) { if (match.teams[k].isHuman && !match.teams[k].lock && st.takers[T[ti].id]) match.setTakers(k, st.takers[T[ti].id]); });      // the men I named for set pieces
   booth = o.drill ? null : new Commentary.Booth({ rng: Sim.makeRng(opts.seed ^ 0x5bd1) }); highlights = []; hideComm(); if (!o.drill) { showLineups(); comment({ type: 'start' }); } else { $('lineups').hidden = true; lineT = 0; }
   rec = new Replay.Recorder(match, { seconds: 16 }); replay = null; skipped = false; document.body.classList.remove('replaying'); $('replay').hidden = true;
   keys = {}; edge = {}; flick = null; buzzes = [];
@@ -8193,7 +8355,7 @@ function startMatch(o) {
   $('hud').hidden = false; stopConfetti();
   show('');
   snd.init(); snd.crowd(0.25); snd.prepare(defs); fans = newFans(defs);
-  banner(nm(match.teams[0].data) + ' v ' + nm(match.teams[1].data), two ? esc(seatText(seatNow, T[o.home], T[o.away])) : 'You are ' + match.teams[o.human].data.name + ', attacking ' + (o.human === 0 ? 'right' : 'left') + ' first', two ? 4.5 : 3.2, true);
+  banner(nm(match.teams[0].data) + ' v ' + nm(match.teams[1].data), two ? esc(seatText(seatNow, T[o.home], T[o.away])) : (match.teams[o.human].lock ? 'You are ' + match.teams[o.human].lock.name + ', number ' + match.teams[o.human].lock.num + ' for ' + match.teams[o.human].data.short : 'You are ' + match.teams[o.human].data.name) + ', attacking ' + (o.human === 0 ? 'right' : 'left') + ' first', two ? 4.5 : match.teams[o.human].lock ? 4.2 : 3.2, true);
   if (o.drill === 'fk') { drill = new Modes.FreeKicks(match, { kicks: 10, rng: Sim.makeRng(opts.seed ^ 0x77) }); drill.start(); }      // the first step names the kick
   if (o.drill === 'pens') { match.state = 'break'; match.breakKind = 'pens'; match.resume(); $('pens').hidden = false; banner('Penalty shoot-out', 'Hold shoot for power, aim up or down for a corner', 3.5); }
 }
@@ -8337,6 +8499,10 @@ function showBreak() {
     var did = Modes.played(m, two ? 0 : m.human, st.me) || (two ? Modes.played(m, 1, st.me) : null);      // with two at the pad he may be in either side
     if (did) { lastOpts.xp = true; var got = Modes.earn(st.me, { goals: did.goals, assists: did.assists, motm: !!did.man && best === did.man }); save(); $('br-xp').hidden = false; $('br-xp').textContent = st.me.name + ' earned ' + got + (got > 1 ? ' points' : ' point') + ' to spend on My player.'; }
   }
+  if (kind === 'full' && lastOpts && lastOpts.career && lastOpts.lock && isPro() && st.pro && st.me && !lastOpts.xp) {      // a player's career: my mark for the match, and the points it brings
+    var mk = proMark(m); lastOpts.xp = true; lastOpts.mark = mk;
+    if (mk) { var got2 = Modes.earn(st.me, { goals: mk.goals, assists: mk.assists, motm: mk.motm }); proSync(); save(); $('br-xp').hidden = false; $('br-xp').textContent = st.me.name + ': ' + mk.rating.toFixed(1) + ' out of 10. ' + got2 + (got2 > 1 ? ' points' : ' point') + ' to spend on My player.'; }
+  }
   $('br-coins').hidden = true;
   if (kind === 'full' && lastOpts && !two && !lastOpts.drill && !lastOpts.paid) {      // playing pays, whoever I play as
     lastOpts.paid = true; var won = m.winner < 0 ? 'draw' : m.winner === m.human ? 'win' : 'loss', pay = clubPay(Cards.reward({ result: won, goals: m.teams[m.human].score, level: st.settings.difficulty }));
@@ -8352,7 +8518,7 @@ function showBreak() {
     var ids = [a.data.id, b.data.id]; lastOpts.kept = true;
     Season.play(compOf(lastOpts.comp), { score: [a.score, b.score], pens: m.pens || null, goals: m.goals.filter(function (g) { return !g.og; }).map(function (g) { return { id: ids[g.team], name: g.name }; }) }, simResult, freshRng()); save();
   }
-  if (kind === 'full' && lastOpts && lastOpts.career && !lastOpts.kept && st.career) { lastOpts.kept = true; caRecord(m); }
+  if (kind === 'full' && lastOpts && lastOpts.career && !lastOpts.kept && CA()) { lastOpts.kept = true; caRecord(m); }
   $('lower').classList.remove('on'); $('banner').classList.remove('on');
   show('break');
 }
@@ -8380,6 +8546,7 @@ function togglePause(why) {
   if (cur !== '' || match.state === 'full') return;
   paused = true; keys = {}; stopSinging(); hush();
   $('pause-note').textContent = (typeof why === 'string' ? why + ' ' : '') + match.teams[0].data.name + ' ' + match.teams[0].score + ' - ' + match.teams[1].score + ' ' + match.teams[1].data.name + ' · ' + match.clockText();
+  $('b-subs').hidden = $('b-p-tactics').hidden = !!lockMan(match);      // one player only: the changes and the tactics are the manager's
   pauseOpts(); show('pause');
 }
 /* Substitutions: pick a man to take off and one from the bench; the change is made at the next stoppage. */
@@ -8407,14 +8574,34 @@ function makeSub() {
 }
 /* ------------------------------------------------------------------ manager career (career.js has the rules)
    One real club over many seasons. The career itself is st.career; the world is the game's teams and people as career.js reads them. */
-var WORLD = null, caTab = 'home', caBack = null, caF = { line: '', sort: 'ovr', show: 'all' }, caLg = 'tr', caKind = 'league';
+var WORLD = null, caTab = 'home', caBack = null, caF = { line: '', sort: 'ovr', show: 'all' }, caLg = 'tr', caKind = 'league', caMode = 'man', meBack = 'title', caSeen = '';
+/* Two careers can be kept at once: a manager's (st.career) and a player's (st.pro). caMode says which one the career page is showing. */
+function CA() { return caMode === 'pro' ? st.pro : st.career; }
+function setCA(c) { if (caMode === 'pro') st.pro = c; else st.career = c; }
+function isPro() { return caMode === 'pro'; }
+/* The player's career plays the man I made on the My player page: what I change about him there is changed in the career's squad. */
+function proSync() { if (st.pro && st.me) Career.setMe(world(), st.pro, { name: st.me.name, num: st.me.num, line: st.me.pos, ovr: Modes.overall(st.me) }); }
+/* In the career's squad my man is a name and an overall; on the pitch he is the player I made, looks and all. */
+function proSide(t) {
+  if (!isPro() || !st.pro || !st.me || t.id !== st.pro.club) return t;
+  var out = {}, k; for (k in t) out[k] = t[k];
+  out.players = t.players.map(function (p) { return p.pid === 'me' ? Modes.asMan(st.me, { pid: 'me', num: p.num }) : p; });
+  return out;
+}
+/* What my man did in a match I played: his goals, assists and the rest, and a mark out of ten. */
+function proMark(m) {
+  var t = m.teams[m.human], p = t.lock, best = m.motm(); if (!p) return null;
+  var cards = m.book.cards.filter(function (k) { return k.team === m.human && k.pid === 'me'; });
+  var s = { goals: p.st.goals, assists: p.st.assists, shots: p.st.shots, passes: p.st.passes, tackles: p.st.tackles, result: m.winner < 0 ? 'draw' : m.winner === m.human ? 'win' : 'loss', yellow: cards.some(function (k) { return !k.red; }), red: !!p.off || cards.some(function (k) { return k.red; }), motm: best === p };
+  s.rating = Modes.rating(s); return s;
+}
 var CA_NO = { closed: 'The transfer window is shut.', money: 'You cannot afford him.', full: 'Your squad is full: thirty is the most.', keen: 'He would not come: he is too good for this side as it stands.', club: 'His club cannot spare him.',
   few: 'You cannot go below sixteen players.', keeper: 'You must keep two keepers.', bid: 'No club has made an offer for him.', mine: 'He is yours already.', nobody: 'He is not for sale.' };
 function world() { return WORLD || (WORLD = Career.world(Teams.TEAMS, People, Sim.FORMATIONS)); }
-function careerTeam(id) { return Career.team(world(), st.career, id); }
+function careerTeam(id) { return Career.team(world(), CA(), id); }
 var careerSim = Season.simWith({ team: function (id) { return careerTeam(id); }, quick: Sim.quickSim, formations: Sim.FORMATIONS });
 function euro(v) { return Career.money(v); }
-function caMan(pid) { return Career.player(world(), st.career, pid); }
+function caMan(pid) { return Career.player(world(), CA(), pid); }
 function pidKey(pid) { return pid.replace(':', '_'); }
 function caLine(p) { return p.pos + ' \u00b7 ' + p.age + (p.nat ? ' \u00b7 ' + p.nat : ''); }
 function caChanged() { save(); fillCareer(); }
@@ -8439,97 +8626,139 @@ function closeCaSheet() {
   $('ca-sheet').hidden = true; $('ca-sheet-list').innerHTML = ''; $('ca-sheet-row').innerHTML = '';
   var back = caBack && $(caBack); caBack = null; if (back && !back.disabled && back.offsetParent !== null) setCursor(back); else focusFirst($('scr-career')); return true;
 }
-function openCareer() { caTab = st.career ? 'home' : 'new'; $('ca-sheet').hidden = true; caBack = null; fillCareer(); show('career'); }
+function openCareer(kind) {
+  if (kind === 'pro' || kind === 'man') caMode = kind;
+  if (isPro()) { meNow(); proSync(); }
+  caTab = CA() ? 'home' : 'new'; caSeen = ''; $('ca-sheet').hidden = true; caBack = null; fillCareer(); show('career'); $('ca-body').scrollTop = 0;      // (a hidden page cannot be scrolled, so once more now that it shows)
+}
 function fillCareer() {
-  var c = st.career, at = cursor && cursor.id, W = world(), tabs = ['home', 'squad', 'market', 'table', 'club'];
-  if (!c) caTab = 'new'; else if (tabs.indexOf(caTab) < 0) caTab = 'home';
+  var c = CA(), pro = isPro(), at = cursor && cursor.id, W = world(), tabs = ['home', 'squad', 'market', 'table', 'club'];
+  if (!c) caTab = 'new'; else if (tabs.indexOf(caTab) < 0 || (pro && caTab === 'market')) caTab = 'home';
   ['new'].concat(tabs).forEach(function (k) { $('ca-' + k).hidden = caTab !== k; });
-  $('ca-tabs').hidden = !c; $('b-ca-sim').hidden = !c || c.phase === 'end'; $('b-ca-tac').hidden = !c || c.phase === 'end'; $('b-ca-play').hidden = !c || (c.phase === 'end' && c.result.sacked);
-  if (!c) { $('ca-tabs').innerHTML = ''; $('ca-crest').innerHTML = ''; $('ca-title').textContent = 'Manager career'; $('ca-sub').textContent = 'A club of your own'; $('ca-money').textContent = ''; fillCaNew(); }
+  if (caSeen !== caMode + caTab) { caSeen = caMode + caTab; $('ca-body').scrollTop = 0; }      // another page starts at its top, wherever the last one was left
+  var over = !!c && c.phase === 'end', out = pro && !!c && !over && Career.meSlot(W, c) < 0;      // out: banned or hurt, so the match goes on without me
+  $('ca-tabs').hidden = !c; $('b-ca-sim').hidden = !c || over; $('b-ca-tac').hidden = !c || over || pro; $('b-ca-me').hidden = !pro;
+  $('b-ca-play').hidden = !c || (over && (c.result.sacked || (pro && c.result.retire))) || out;
+  $('b-ca-sim').firstChild.textContent = out ? 'Play it without me' : 'Simulate'; $('b-ca-sim').classList.toggle('primary', out);
+  if (!c) { $('ca-tabs').innerHTML = ''; $('ca-crest').innerHTML = ''; $('ca-title').textContent = pro ? 'Player career' : 'Manager career'; $('ca-sub').textContent = pro ? 'One player, one career' : 'A club of your own'; $('ca-money').textContent = ''; fillCaNew(); }
   else {
     var t = T[idx(c.club)], nx = Career.next(W, c);
-    $('ca-crest').innerHTML = crest(t); $('ca-title').innerHTML = nm(t); $('ca-sub').textContent = Career.seasonName(c.year) + ' \u00b7 ' + c.league.name + (c.year ? ' \u00b7 season ' + (c.year + 1) : ''); $('ca-money').textContent = euro(c.money);
-    chips('ca-tabs', [['home', 'Home'], ['squad', 'Squad'], ['market', 'Transfers'], ['table', 'Table'], ['club', 'Club']], caTab, function (v) { caTab = v; fillCareer(); });
-    $('b-ca-play').firstChild.textContent = c.phase === 'end' ? 'Next season' : 'Kick off v ' + T[idx(nx.home === c.club ? nx.away : nx.home)].short;
+    $('ca-crest').innerHTML = crest(t); $('ca-title').innerHTML = (pro ? esc(c.me.name) + ' \u00b7 ' : '') + nm(t); $('ca-sub').textContent = Career.seasonName(c.year) + ' \u00b7 ' + c.league.name + (c.year ? ' \u00b7 season ' + (c.year + 1) : ''); $('ca-money').textContent = pro ? 'Overall ' + c.me.ovr : euro(c.money);
+    chips('ca-tabs', pro ? [['home', 'Home'], ['squad', 'Team'], ['table', 'Table'], ['club', 'Career']] : [['home', 'Home'], ['squad', 'Squad'], ['market', 'Transfers'], ['table', 'Table'], ['club', 'Club']], caTab, function (v) { caTab = v; fillCareer(); });
+    $('b-ca-play').firstChild.textContent = over ? 'Next season' : 'Kick off v ' + T[idx(nx.home === c.club ? nx.away : nx.home)].short;
     if (caTab === 'home') fillCaHome(); else if (caTab === 'squad') fillCaSquad(); else if (caTab === 'market') fillCaMarket(); else if (caTab === 'table') fillCaTable(); else fillCaClub();
   }
   if (at && $(at) && cur === 'career' && !$(at).disabled && $(at).offsetParent !== null) restore($(at));
 }
 /* No career yet: a league, then a club. Each shows how good it is, what its board would want and what there is to spend. */
 function fillCaNew() {
-  var W = world(), lgs = Teams.LEAGUES.filter(function (l) { return W.clubs.some(function (x) { return x.lg === l.id; }); });
+  var W = world(), pro = isPro(), me = pro ? meNow() : null, lgs = Teams.LEAGUES.filter(function (l) { return W.clubs.some(function (x) { return x.lg === l.id; }); });
   if (!lgs.some(function (l) { return l.id === caLg; })) caLg = lgs[0].id;
+  $('ca-new-info').textContent = pro ? 'One player, from seventeen to the day he stops. You play only your own man: the manager picks the side and the tactics, and your team-mates play for themselves. Every match brings a mark out of ten and points to make him better; play well and bigger clubs will ask for you.'
+    : 'Take charge of a real club for as many seasons as you like. Pick the eleven, buy and sell in the summer and winter windows, bring boys through from the academy, and give the board what it asks for. Players grow, grow old and retire; do well and bigger clubs will ask for you.';
+  $('ca-me').hidden = !pro;
+  if (pro) $('ca-me-who').textContent = me.num + ' ' + me.name + ' \u00b7 ' + POSN[me.pos] + ' \u00b7 ' + (me.foot === 'L' ? 'left' : 'right') + ' foot \u00b7 overall ' + Modes.overall(me) + (me.pts ? ' \u00b7 ' + me.pts + (me.pts === 1 ? ' point' : ' points') + ' to spend' : '') + '. Press My player to change him, then pick the club he starts at.';
   chips('ca-lg', lgs.map(function (l) { return [l.id, l.name]; }), caLg, function (v) { caLg = v; fillCareer(); });
   var list = W.clubs.filter(function (x) { return x.lg === caLg; }).sort(function (a, b) { return W.level[b.id] - W.level[a.id] || (a.name < b.name ? -1 : 1); });
+  var seed = pro ? { pro: { name: me.name, line: me.pos, ovr: Modes.overall(me), num: me.num } } : undefined;
   caFill('ca-clubs', list.map(function (x) {
-    var t = T[idx(x.id)], c = Career.start(W, x.id, Sim.makeRng(1)), b = document.createElement('button'); b.type = 'button'; b.className = 'cardrow ' + TIER[Cards.tier(Math.round(W.level[x.id]))]; b.id = 'ca-n-' + x.id;
-    b.innerHTML = '<b>' + Math.round(W.level[x.id]) + '</b><span class="nm">' + nm(t) + '</span><small>Goal: ' + esc(Career.GOAL_SHORT[c.board.goal](c.league.ids.length)) + '</small><i>' + euro(c.money) + '</i>';
-    b.onclick = function () { snd.ui(); caSheet('Take charge of ' + t.name + '?', 'You start in the summer of 2026 with ' + euro(c.money) + ' to spend and ' + W.byClub[x.id].length + ' players. The board wants ' + Career.GOAL_TEXT[c.board.goal](c.league.ids.length) + ' in the ' + c.league.name + '.', [],
-      [{ id: 'b-ca-yes', text: 'Start', primary: true, on: function () { st.career = Career.start(W, x.id, freshRng()); caTab = 'home'; $('ca-sheet').hidden = true; caBack = null; caChanged(); focusFirst($('scr-career')); } }, { id: 'b-ca-no', text: 'Not now', on: closeCaSheet }], b.id); };
+    var t = T[idx(x.id)], c = Career.start(W, x.id, Sim.makeRng(1), seed), b = document.createElement('button'); b.type = 'button'; b.className = 'cardrow ' + TIER[Cards.tier(Math.round(W.level[x.id]))]; b.id = 'ca-n-' + x.id;
+    var aim = Career.GOAL_SHORT[c.board.goal](c.league.ids.length), gone = null;
+    if (pro) { var lu = Career.lineup(W, c, x.id); W.byClub[x.id].slice(0, 11).forEach(function (pid) { if (lu.xi.indexOf(pid) < 0) gone = Career.player(W, c, pid); }); }
+    b.innerHTML = '<b>' + Math.round(W.level[x.id]) + '</b><span class="nm">' + nm(t) + '</span><small>' + (pro ? (gone ? 'In for ' + esc(gone.name) + ' ' + gone.ovr : 'Aim: ' + esc(aim)) : 'Goal: ' + esc(aim)) + '</small>' + (pro ? '' : '<i>' + euro(c.money) + '</i>');
+    b.onclick = function () {
+      snd.ui();
+      if (pro) caSheet('Sign for ' + t.name + '?', 'You start in the summer of 2026, seventeen years old' + (gone ? ', in the side in place of ' + gone.name : '') + '. ' + t.name + ' are aiming for ' + Career.GOAL_TEXT[c.board.goal](c.league.ids.length) + ' in the ' + c.league.name + '.', [],
+        [{ id: 'b-ca-yes', text: 'Start', primary: true, on: function () { setCA(Career.start(W, x.id, freshRng(), seed)); caTab = 'home'; $('ca-sheet').hidden = true; caBack = null; caChanged(); focusFirst($('scr-career')); } }, { id: 'b-ca-no', text: 'Not now', on: closeCaSheet }], b.id);
+      else caSheet('Take charge of ' + t.name + '?', 'You start in the summer of 2026 with ' + euro(c.money) + ' to spend and ' + W.byClub[x.id].length + ' players. The board wants ' + Career.GOAL_TEXT[c.board.goal](c.league.ids.length) + ' in the ' + c.league.name + '.', [],
+        [{ id: 'b-ca-yes', text: 'Start', primary: true, on: function () { setCA(Career.start(W, x.id, freshRng())); caTab = 'home'; $('ca-sheet').hidden = true; caBack = null; caChanged(); focusFirst($('scr-career')); } }, { id: 'b-ca-no', text: 'Not now', on: closeCaSheet }], b.id);
+    };
     return b;
   }));
 }
 function fillCaHome() {
-  var c = st.career, W = world(), nx = Career.next(W, c), rows = Season.standing(c.league), at = 1, me = T[idx(c.club)], out = Career.unavailable(W, c), h, r = c.result;
+  var c = CA(), pro = isPro(), W = world(), nx = Career.next(W, c), rows = Season.standing(c.league), at = 1, me = T[idx(c.club)], out = Career.unavailable(W, c), h, r = c.result;
   rows.forEach(function (x, k) { if (x.id === c.club) at = k + 1; }); var mine = rows[at - 1];
   if (c.phase === 'end') {
     var champ = T[idx(r.champion)], bp = r.best ? caMan(r.best) : null, bs = r.best ? c.stats[r.best] : null;
     h = '<span class="label">' + Career.seasonName(c.year) + ' \u00b7 the season is over</span><h3>' + (r.pos === 1 ? 'Champions' : ord(r.pos) + ' of ' + r.n) + '</h3>' +
       '<p>' + (r.pos === 1 ? esc(me.name) + ' win the ' + esc(c.league.name) + ' with ' + r.pts + ' points.' : esc(me.name) + ' finish ' + ord(r.pos) + ' with ' + r.pts + ' points. The title goes to ' + esc(champ.name) + '.') + '</p>' +
-      (r.cup ? '<p>Continental Cup: ' + (r.cup === 'Winner' ? 'you won it.' : r.cup === 'Final' ? 'beaten in the final.' : 'out at the ' + r.cup.toLowerCase() + '.') + '</p>' : '') + '<p>Prize money: ' + euro(r.prize) + '.</p>' +
+      (r.cup ? '<p>Continental Cup: ' + (r.cup === 'Winner' ? (pro ? 'won.' : 'you won it.') : r.cup === 'Final' ? 'beaten in the final.' : 'out at the ' + r.cup.toLowerCase() + '.') + '</p>' : '') + (pro ? '' : '<p>Prize money: ' + euro(r.prize) + '.</p>') +
       (r.scorer ? '<p>League top scorer: ' + esc(r.scorer.name) + ' (' + esc(T[idx(r.scorer.id)].short) + '), ' + r.scorer.goals + ' goals.</p>' : '') +
-      (bp && bs ? '<p>Your player of the season: ' + esc(bp.name) + ', ' + bs[1] + (bs[1] === 1 ? ' goal' : ' goals') + ' and ' + bs[2] + (bs[2] === 1 ? ' assist' : ' assists') + ' in ' + bs[0] + ' matches.</p>' : '');
+      (pro ? '<p id="ca-my-season">Your season: ' + proLine(r.me) + '.</p>' + (r.retire ? '<p id="ca-retire">At thirty-eight you have played your last season. ' + proTotals(Career.myTotals(W, c)) + '</p>' : '')
+        : bp && bs ? '<p>Your player of the season: ' + esc(bp.name) + ', ' + bs[1] + (bs[1] === 1 ? ' goal' : ' goals') + ' and ' + bs[2] + (bs[2] === 1 ? ' assist' : ' assists') + ' in ' + bs[0] + ' matches.</p>' : '');
   } else {
-    var opp = T[idx(nx.home === c.club ? nx.away : nx.home)], home = nx.home === c.club;
+    var opp = T[idx(nx.home === c.club ? nx.away : nx.home)], home = nx.home === c.club, miss = pro ? out.filter(function (o) { return o.id === 'me'; })[0] : null;
     h = '<span class="label">' + esc(nx.kind === 'cup' ? 'Continental Cup' : c.league.name) + ' \u00b7 ' + esc(nx.stage) + '</span><h3>' + (home ? nm(me) + ' v ' + nm(opp) : nm(opp) + ' v ' + nm(me)) + '</h3>' +
-      '<p>' + (home ? 'At home. ' : 'Away. ') + esc(opp.name) + ' are rated ' + Math.round(Career.level(W, c, opp.id)) + ' to your ' + Math.round(Career.level(W, c, c.club)) + '.' + (nx.knockout ? ' One match: level after ninety minutes means extra time, then penalties.' : '') + '</p>' +
-      '<p>' + (mine.p ? 'You are ' + ord(at) + ' of ' + rows.length + ' in the league with ' + mine.pts + (mine.pts === 1 ? ' point' : ' points') + ' from ' + mine.p + (mine.p === 1 ? ' match.' : ' matches.') : 'Nobody has played yet.') + '</p>';
+      '<p>' + (home ? 'At home. ' : 'Away. ') + esc(opp.name) + ' are rated ' + Math.round(Career.level(W, c, opp.id)) + ' to your ' + (pro ? 'side\'s ' : '') + Math.round(Career.level(W, c, c.club)) + '.' + (nx.knockout ? ' One match: level after ninety minutes means extra time, then penalties.' : '') + '</p>' +
+      '<p>' + (mine.p ? (pro ? esc(me.name) + ' are ' : 'You are ') + ord(at) + ' of ' + rows.length + ' in the league with ' + mine.pts + (mine.pts === 1 ? ' point' : ' points') + ' from ' + mine.p + (mine.p === 1 ? ' match.' : ' matches.') : 'Nobody has played yet.') + '</p>' +
+      (miss ? '<p id="ca-out">You are ' + (miss.why === 'ban' ? 'suspended' : 'hurt') + ' and miss ' + (miss.matches > 1 ? 'the next ' + miss.matches + ' matches' : 'this match') + '. It is played without you.</p>' : '');
   }
   $('ca-next').innerHTML = h;
-  var conf = c.board.conf, mood = conf >= 75 ? 'delighted' : conf >= 55 ? 'content' : conf >= 35 ? 'uneasy' : conf >= 20 ? 'worried' : 'losing patience';
-  $('ca-board').innerHTML = '<span class="label">The board</span><p>' + (c.phase === 'end' ? (r.sacked ? 'It wanted ' : r.met ? 'It asked for ' : 'It wanted ') + esc(Career.GOAL_TEXT[r.goal](r.n)) + (r.sacked ? ' and has let you go.' : r.met ? ' and got it.' : ' and did not get it.') : 'Wants ' + esc(Career.GOAL_TEXT[c.board.goal](c.league.ids.length)) + '. It is ' + mood + '.') + '</p>' +
-    '<div class="meter" role="img" aria-label="The board\'s confidence in you: ' + conf + ' of 100"><u style="--v:' + conf + '%"></u></div>' +
-    '<p id="ca-win-home">' + esc(c.window ? 'The ' + c.window + ' transfer window is open until your ' + (c.phase === 'pre' ? 'first' : 'next') + ' match.' : winNote(c)) + '</p>' +
-    (out.length ? '<p id="ca-out">Out: ' + out.map(function (o) { return esc(caMan(o.id).name) + ' (' + (o.why === 'ban' ? 'suspended' : o.why === 'hurt' ? 'hurt' : 'out') + ', ' + o.matches + (o.matches > 1 ? ' matches' : ' match') + ')'; }).join(', ') + '.</p>' : '');
+  if (pro) {
+    var man = caMan('me'), s = Career.mySeason(W, c), pts = st.me ? st.me.pts : 0;
+    $('ca-board').innerHTML = '<span class="label">You</span><p id="ca-me-line">' + esc(man.name) + ', ' + man.age + ' \u00b7 ' + POSN[man.line] + ' \u00b7 overall ' + man.ovr + ' \u00b7 worth ' + euro(man.value) + '</p>' +
+      '<div class="meter" role="img" aria-label="Your average mark this season: ' + (s.rating ? s.rating.toFixed(1) : 'none yet') + ' of 10"><u style="--v:' + Math.round(s.rating * 10) + '%"></u></div>' +
+      '<p id="ca-me-season">' + (s.apps ? 'This season: ' + proLine(s) + '.' : 'You have not played yet this season.') + '</p>' +
+      '<p id="ca-me-pts">' + (pts ? pts + (pts === 1 ? ' point' : ' points') + ' to spend on your player: press My player.' : 'Points for your player come from the matches you play yourself.') + '</p>';
+  } else {
+    var conf = c.board.conf, mood = conf >= 75 ? 'delighted' : conf >= 55 ? 'content' : conf >= 35 ? 'uneasy' : conf >= 20 ? 'worried' : 'losing patience';
+    $('ca-board').innerHTML = '<span class="label">The board</span><p>' + (c.phase === 'end' ? (r.sacked ? 'It wanted ' : r.met ? 'It asked for ' : 'It wanted ') + esc(Career.GOAL_TEXT[r.goal](r.n)) + (r.sacked ? ' and has let you go.' : r.met ? ' and got it.' : ' and did not get it.') : 'Wants ' + esc(Career.GOAL_TEXT[c.board.goal](c.league.ids.length)) + '. It is ' + mood + '.') + '</p>' +
+      '<div class="meter" role="img" aria-label="The board\'s confidence in you: ' + conf + ' of 100"><u style="--v:' + conf + '%"></u></div>' +
+      '<p id="ca-win-home">' + esc(c.window ? 'The ' + c.window + ' transfer window is open until your ' + (c.phase === 'pre' ? 'first' : 'next') + ' match.' : winNote(c)) + '</p>' +
+      (out.length ? '<p id="ca-out">Out: ' + out.map(function (o) { return esc(caMan(o.id).name) + ' (' + (o.why === 'ban' ? 'suspended' : o.why === 'hurt' ? 'hurt' : 'out') + ', ' + o.matches + (o.matches > 1 ? ' matches' : ' match') + ')'; }).join(', ') + '.</p>' : '');
+  }
   var ob = $('ca-offers'), offers = c.phase === 'end' ? r.offers : [];
   ob.hidden = !offers.length && !(c.phase === 'end' && r.sacked);
   if (!ob.hidden) {
-    ob.innerHTML = '<span class="label">' + (r.sacked ? 'A new job' : 'Job offers') + '</span><p>' + (r.sacked ? 'These clubs would have you. Pick one to carry on.' : 'These clubs have asked for you. Take one, or stay and press Next season.') + '</p><div class="calist" id="ca-offer-list"></div>';
+    ob.innerHTML = '<span class="label">' + (pro ? 'Offers' : r.sacked ? 'A new job' : 'Job offers') + '</span><p>' + (pro ? 'These clubs want to sign you. Take one, or stay at ' + esc(me.name) + ' and press Next season.' : r.sacked ? 'These clubs would have you. Pick one to carry on.' : 'These clubs have asked for you. Take one, or stay and press Next season.') + '</p><div class="calist" id="ca-offer-list"></div>';
     caFill('ca-offer-list', offers.map(function (id) {
       var t = T[idx(id)], b = document.createElement('button'); b.type = 'button'; b.className = 'cardrow ' + TIER[Cards.tier(Math.round(Career.level(W, c, id)))]; b.id = 'ca-o-' + id;
-      b.innerHTML = '<b>' + Math.round(Career.level(W, c, id)) + '</b><span class="nm">' + nm(t) + '</span><small>' + esc(Career.leagueOf(W, c, id).name) + '</small><i>' + euro(Career.budget(W, id)) + '</i>';
-      b.onclick = function () { snd.ui(); caSheet('Take the job at ' + t.name + '?', 'You leave ' + me.name + ' and its money behind, and start next season with ' + t.name + '\'s squad and ' + euro(Career.budget(W, id)) + '.', [],
-        [{ id: 'b-ca-yes', text: 'Take the job', primary: true, on: function () { caNewSeason(id); } }, { id: 'b-ca-no', text: 'Not now', on: closeCaSheet }], b.id); };
+      b.innerHTML = '<b>' + Math.round(Career.level(W, c, id)) + '</b><span class="nm">' + nm(t) + '</span><small>' + esc(Career.leagueOf(W, c, id).name) + '</small>' + (pro ? '' : '<i>' + euro(Career.budget(W, id)) + '</i>');
+      b.onclick = function () {
+        snd.ui();
+        if (pro) caSheet('Sign for ' + t.name + '?', 'You leave ' + me.name + ' and play for ' + t.name + ' from next season, in the ' + Career.leagueOf(W, c, id).name + '.', [], [{ id: 'b-ca-yes', text: 'Sign', primary: true, on: function () { caNewSeason(id); } }, { id: 'b-ca-no', text: 'Not now', on: closeCaSheet }], b.id);
+        else caSheet('Take the job at ' + t.name + '?', 'You leave ' + me.name + ' and its money behind, and start next season with ' + t.name + '\'s squad and ' + euro(Career.budget(W, id)) + '.', [],
+          [{ id: 'b-ca-yes', text: 'Take the job', primary: true, on: function () { caNewSeason(id); } }, { id: 'b-ca-no', text: 'Not now', on: closeCaSheet }], b.id);
+      };
       return b;
     }));
   }
   $('ca-news').innerHTML = '<span class="label">News</span>' + (c.news.length ? c.news.slice(0, 7).map(function (n) { return '<p>' + esc(n.text) + '</p>'; }).join('') : '<p>Nothing yet.</p>');
 }
-function caStatus(p, lu, out) { var c = st.career, o = out[p.id]; return o ? (o.why === 'ban' ? 'suspended' : o.why === 'hurt' ? 'hurt' : 'out') + ' ' + o.matches : c.squad.xi.indexOf(p.id) >= 0 ? 'eleven' : lu.bench.indexOf(p.id) >= 0 ? 'bench' : 'reserve'; }
+function caStatus(p, lu, out) { var c = CA(), o = out[p.id]; return o ? (o.why === 'ban' ? 'suspended' : o.why === 'hurt' ? 'hurt' : 'out') + ' ' + o.matches : (isPro() ? lu.xi : c.squad.xi).indexOf(p.id) >= 0 ? 'eleven' : lu.bench.indexOf(p.id) >= 0 ? 'bench' : 'reserve'; }
 function fillCaSquad() {
-  var c = st.career, W = world(), form = Sim.FORMATIONS[c.squad.formation], lu = Career.lineup(W, c, c.club), rows = { FWD: [], MID: [], DEF: [], GK: [] }, out = {}, order = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+  var c = CA(), pro = isPro(), W = world(), lu = Career.lineup(W, c, c.club), form = Sim.FORMATIONS[pro ? lu.formation : c.squad.formation], xi = pro ? lu.xi : c.squad.xi, rows = { FWD: [], MID: [], DEF: [], GK: [] }, out = {}, order = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
   Career.unavailable(W, c).forEach(function (o) { out[o.id] = o; });
   form.forEach(function (f, k) { rows[f[0]].push(k); });
   $('ca-rows').innerHTML = ['FWD', 'MID', 'DEF', 'GK'].map(function (role) {
     return '<div class="line">' + rows[role].sort(function (a, b) { return form[a][2] - form[b][2]; }).map(function (k) {
-      var p = caMan(c.squad.xi[k]), o = out[p.id], stand = o ? caMan(lu.xi[k]) : null, oop = p.line !== role;
-      return '<button type="button" class="slot ' + TIER[Cards.tier(p.ovr)] + (o ? ' outm' : oop ? ' oop' : '') + '" id="ca-s-' + k + '" data-k="' + k + '"><b>' + (p.est ? '~' : '') + p.ovr + '</b><span class="nm">' + esc(p.name) + '</span><small>' +
-        esc(o ? (o.why === 'ban' ? 'Suspended: ' : 'Hurt: ') + stand.name + ' plays' : p.pos + ' \u00b7 ' + p.age + (oop ? ' \u00b7 out of position' : '')) + '</small></button>';
+      var p = caMan(xi[k]), o = out[p.id], stand = o ? caMan(lu.xi[k]) : null, oop = p.line !== role;
+      return '<button type="button" class="slot ' + TIER[Cards.tier(p.ovr)] + (p.me ? ' me' : o ? ' outm' : oop ? ' oop' : '') + '" id="ca-s-' + k + '" data-k="' + k + '"><b>' + (p.est ? '~' : '') + p.ovr + '</b><span class="nm">' + esc(p.name) + '</span><small>' +
+        esc(p.me ? 'You \u00b7 ' + p.age : o ? (o.why === 'ban' ? 'Suspended: ' : 'Hurt: ') + stand.name + ' plays' : p.pos + ' \u00b7 ' + p.age + (oop ? ' \u00b7 out of position' : '')) + '</small></button>';
     }).join('') + '</div>';
   }).join('');
-  [].forEach.call($('ca-rows').querySelectorAll('.slot'), function (b) { b.onclick = function () { snd.ui(); openCaSlot(+b.getAttribute('data-k')); }; });
-  chips('ca-form', Object.keys(Sim.FORMATIONS).map(function (f) { return [f, f]; }), c.squad.formation, function (f) { Career.setFormation(W, c, f); fillCareer(); });
-  caFill('ca-bench', lu.bench.map(function (pid, i) { return caRow(caMan(pid), { id: 'ca-b-' + i, on: function () { openCaBench(i); } }); }), 'Nobody is left for the bench.');
+  [].forEach.call($('ca-rows').querySelectorAll('.slot'), function (b) { b.onclick = function () { snd.ui(); var k = +b.getAttribute('data-k'); if (pro) openCaInfo(caMan(xi[k]), b.id); else openCaSlot(k); }; });
+  $('ca-shape').hidden = pro; $('ca-best-row').hidden = pro;
+  if (!pro) chips('ca-form', Object.keys(Sim.FORMATIONS).map(function (f) { return [f, f]; }), c.squad.formation, function (f) { Career.setFormation(W, c, f); fillCareer(); });
+  caFill('ca-bench', lu.bench.map(function (pid, i) { return caRow(caMan(pid), { id: 'ca-b-' + i, on: function (p) { if (pro) openCaInfo(p, 'ca-b-' + i); else openCaBench(i); } }); }), 'Nobody is left for the bench.');
   var sq = Career.squad(W, c, c.club).map(caMan).sort(function (a, b) { return order[a.line] - order[b.line] || b.ovr - a.ovr || (a.id < b.id ? -1 : 1); });
   $('ca-all-label').textContent = 'Everybody \u00b7 ' + sq.length + ' players';
   caFill('ca-all', sq.map(function (p) {
     var s = c.stats[p.id], st2 = caStatus(p, lu, out);
-    return caRow(p, { id: 'ca-p-' + pidKey(p.id), small: caLine(p) + ' \u00b7 ' + st2 + (s && s[0] ? ' \u00b7 ' + s[0] + (s[0] === 1 ? ' match' : ' matches') + (s[1] ? ', ' + s[1] + (s[1] === 1 ? ' goal' : ' goals') : '') : ''), right: euro(p.value), cls: out[p.id] ? 'outm' : '', on: openCaPlayer });
+    return caRow(p, { id: 'ca-p-' + pidKey(p.id), small: (p.me ? 'You \u00b7 ' : '') + caLine(p) + ' \u00b7 ' + st2 + (s && s[0] ? ' \u00b7 ' + s[0] + (s[0] === 1 ? ' match' : ' matches') + (s[1] ? ', ' + s[1] + (s[1] === 1 ? ' goal' : ' goals') : '') : ''), right: euro(p.value), cls: p.me ? 'me' : out[p.id] ? 'outm' : '', on: pro ? function (q) { openCaInfo(q, 'ca-p-' + pidKey(q.id)); } : openCaPlayer });
   }));
+  $('ca-squad-note').textContent = pro ? 'The manager picks the side; you are in it unless you are suspended or hurt. Pick a man to read about him. ~ marks an overall that is an estimate.'
+    : 'Pick a place in the eleven or on the bench to change who is there; pick a man in the list for everything else about him. ~ marks an overall that is an estimate.';
 }
+/* A player's career: one of the men I play with, to read about. */
+function openCaInfo(p, back) { caSheet(p.name, p.me ? 'This is you. ' + caAbout(p) : caAbout(p), [], [{ id: 'b-ca-no', text: 'Close', primary: true, on: closeCaSheet }], back); }
+/* My numbers in a line: "12 matches, 5 goals, 3 assists, average mark 7.1". */
+function proLine(s) { return s.apps + (s.apps === 1 ? ' match, ' : ' matches, ') + s.goals + (s.goals === 1 ? ' goal, ' : ' goals, ') + s.assists + (s.assists === 1 ? ' assist' : ' assists') + (s.rating ? ', average mark ' + s.rating.toFixed(1) : ''); }
+function proTotals(t) { return (t.seasons === 1 ? 'One season' : t.seasons + ' seasons') + ': ' + t.apps + (t.apps === 1 ? ' match, ' : ' matches, ') + t.goals + (t.goals === 1 ? ' goal, ' : ' goals, ') + t.assists + (t.assists === 1 ? ' assist, ' : ' assists, ') + (t.trophies ? t.trophies + (t.trophies === 1 ? ' trophy.' : ' trophies.') : 'no trophies yet.'); }
 /* Who can go in a place of the eleven: keepers for the goal, everybody else for the rest; men of that line first, then the best. */
 function openCaSlot(k) {
-  var c = st.career, W = world(), role = Sim.FORMATIONS[c.squad.formation][k][0], lu = Career.lineup(W, c, c.club), out = {};
+  var c = CA(), W = world(), role = Sim.FORMATIONS[c.squad.formation][k][0], lu = Career.lineup(W, c, c.club), out = {};
   Career.unavailable(W, c).forEach(function (o) { out[o.id] = o; });
   var list = Career.squad(W, c, c.club).map(caMan).filter(function (p) { return (p.line === 'GK') === (k === 0) && !out[p.id]; }).sort(function (a, b) { return (a.line === role ? 0 : 1) - (b.line === role ? 0 : 1) || b.ovr - a.ovr || (a.id < b.id ? -1 : 1); });
   caSheet('Pick ' + PICK[role], '', list.map(function (p) {
@@ -8539,7 +8768,7 @@ function openCaSlot(k) {
 }
 /* A seat on the bench: anybody who is not in the eleven. */
 function openCaBench(i) {
-  var c = st.career, W = world(), lu = Career.lineup(W, c, c.club), out = {};
+  var c = CA(), W = world(), lu = Career.lineup(W, c, c.club), out = {};
   Career.unavailable(W, c).forEach(function (o) { out[o.id] = o; });
   var list = Career.squad(W, c, c.club).map(caMan).filter(function (p) { return lu.xi.indexOf(p.id) < 0 && !out[p.id]; }).sort(function (a, b) { return b.ovr - a.ovr || (a.id < b.id ? -1 : 1); });
   caSheet('Pick a substitute', 'A keeper is always kept on the bench.', list.map(function (p) {
@@ -8551,10 +8780,10 @@ function openCaBench(i) {
     } });
   }), [], 'ca-b-' + i);
 }
-function caAbout(p) { var s = st.career.stats[p.id]; return caLine(p).replace(p.nat, People.country(p.nat) || p.nat) + ' \u00b7 overall ' + (p.est ? '~' : '') + p.ovr + (p.pot > p.ovr ? ' (may reach ' + p.pot + ')' : '') + ' \u00b7 worth ' + euro(p.value) + (p.made ? ' \u00b7 an invented player' : '') + '.' + (s && s[0] ? ' This season: ' + s[0] + (s[0] === 1 ? ' match, ' : ' matches, ') + s[1] + (s[1] === 1 ? ' goal, ' : ' goals, ') + s[2] + (s[2] === 1 ? ' assist' : ' assists') + (s[3] ? ', ' + s[3] + (s[3] === 1 ? ' yellow card' : ' yellow cards') : '') + (s[4] ? ', ' + s[4] + (s[4] === 1 ? ' red card' : ' red cards') : '') + '.' : ''); }
+function caAbout(p) { var s = CA().stats[p.id]; return caLine(p).replace(p.nat || '\u0000', People.country(p.nat) || p.nat) + ' \u00b7 overall ' + (p.est ? '~' : '') + p.ovr + (p.pot > p.ovr ? ' (may reach ' + p.pot + ')' : '') + ' \u00b7 worth ' + euro(p.value) + (p.made ? ' \u00b7 an invented player' : '') + '.' + (s && s[0] ? ' This season: ' + s[0] + (s[0] === 1 ? ' match, ' : ' matches, ') + s[1] + (s[1] === 1 ? ' goal, ' : ' goals, ') + s[2] + (s[2] === 1 ? ' assist' : ' assists') + (s[3] ? ', ' + s[3] + (s[3] === 1 ? ' yellow card' : ' yellow cards') : '') + (s[4] ? ', ' + s[4] + (s[4] === 1 ? ' red card' : ' red cards') : '') + '.' : ''); }
 /* One of my own men: what there is to know about him, and selling him or letting him go while a window is open. */
 function openCaPlayer(p) {
-  var c = st.career, W = world(), b = Career.bid(W, c, p.id), why = Career.canSell(W, c, p.id), whyFree = Career.canSell(W, c, p.id, true), back = 'ca-p-' + pidKey(p.id);
+  var c = CA(), W = world(), b = Career.bid(W, c, p.id), why = Career.canSell(W, c, p.id), whyFree = Career.canSell(W, c, p.id, true), back = 'ca-p-' + pidKey(p.id);
   var done = function (head, sub) { save(); $('ca-sheet').hidden = true; caBack = null; fillCareer(); focusFirst($('scr-career')); toast(head, sub); };
   caSheet(p.name, caAbout(p) + ' ' + (why === '' ? '' : why === 'bid' ? CA_NO.bid + ' You can let him go for nothing.' : CA_NO[why]), [], [
     { id: 'b-ca-sell', text: b ? 'Sell to ' + T[idx(b.club)].name + ' for ' + euro(b.amount) : 'Sell', off: why !== '', on: function () { if (Career.sell(W, c, p.id)) done(p.name + ' sold', euro(b.amount) + ' from ' + T[idx(b.club)].name); } },
@@ -8563,13 +8792,13 @@ function openCaPlayer(p) {
 }
 /* A man at another club, or without one: what he costs and whether I can sign him. */
 function openCaTarget(x) {
-  var c = st.career, W = world(), why = Career.canBuy(W, c, x.id), p = caMan(x.id), back = 'ca-m-' + pidKey(x.id);
+  var c = CA(), W = world(), why = Career.canBuy(W, c, x.id), p = caMan(x.id), back = 'ca-m-' + pidKey(x.id);
   caSheet(p.name, (p.club === 'free' ? 'Without a club. ' : T[idx(p.club)].name + '. ') + caAbout(p).replace(/ This season:.*$/, '') + (p.club === 'free' ? ' He would cost nothing.' : ' His club asks ' + euro(x.price) + '.') + (why ? ' ' + CA_NO[why] : ''), [], [
     { id: 'b-ca-sign', text: x.price ? 'Sign for ' + euro(x.price) : 'Sign him', primary: true, off: why !== '', on: function () { if (Career.buy(W, c, x.id)) { save(); $('ca-sheet').hidden = true; caBack = null; fillCareer(); focusFirst($('scr-career')); toast(p.name + ' has signed', x.price ? euro(x.price) + ' to ' + T[idx(p.club)].name : 'A free agent'); } } },
     { id: 'b-ca-no', text: 'Close', on: closeCaSheet }], back);
 }
 function fillCaMarket() {
-  var c = st.career, W = world(), n = Career.squad(W, c, c.club).length;
+  var c = CA(), W = world(), n = Career.squad(W, c, c.club).length;
   $('ca-win').textContent = (c.window ? 'The ' + c.window + ' window is open.' : winNote(c) + ' You can look, but not deal.') + ' You have ' + euro(c.money) + ' and ' + n + ' of ' + Career.MAX_SQUAD + ' players. To sell, pick a man on the Squad page.';
   chips('ca-f-line', [['', 'All'], ['GK', 'Keepers'], ['DEF', 'Defenders'], ['MID', 'Midfielders'], ['FWD', 'Forwards']], caF.line, function (v) { caF.line = v; fillCareer(); });
   chips('ca-f-sort', [['ovr', 'Best'], ['pot', 'Most promising'], ['price', 'Cheapest'], ['age', 'Youngest']], caF.sort, function (v) { caF.sort = v; fillCareer(); });
@@ -8581,7 +8810,7 @@ function fillCaMarket() {
   }), caF.show === 'can' ? (c.window ? 'Nobody you can sign fits that.' : 'Nobody can be signed while the window is shut.') : 'Nobody fits that.');
 }
 function fillCaTable() {
-  var c = st.career, lg = c.league, cup = c.cup, left = '', right = '', r = lg.round, over = lg.done;
+  var c = CA(), lg = c.league, cup = c.cup, left = '', right = '', r = lg.round, over = lg.done;
   if (!cup) caKind = 'league';
   chips('ca-t-kind', cup ? [['league', lg.name], ['cup', 'Continental Cup']] : [['league', lg.name]], caKind, function (v) { caKind = v; fillCareer(); });
   if (caKind === 'league') {
@@ -8602,45 +8831,52 @@ function fillCaTable() {
   $('ca-t-body').innerHTML = left + '<div class="cpside">' + right + '</div>'; $('ca-t-body').classList.toggle('wide', caKind === 'cup' && cup.stage !== 'groups');
 }
 function fillCaClub() {
-  var c = st.career, W = world(), h = '', mine = Object.keys(c.stats).map(function (pid) { return { p: caMan(pid), s: c.stats[pid] }; }).filter(function (x) { return x.p && x.p.club === c.club && x.s[0] > 0; }).sort(function (a, b) { return b.s[1] - a.s[1] || b.s[2] - a.s[2] || b.s[0] - a.s[0]; });
-  h += '<div class="cpbox"><span class="label">You</span><p>Your name as a manager stands at ' + c.rep + ' of 99. ' + (c.history.length ? c.history.length + (c.history.length === 1 ? ' season' : ' seasons') + ' behind you' : 'This is your first season') + ', ' + (c.trophies.length ? c.trophies.length + (c.trophies.length === 1 ? ' trophy.' : ' trophies.') : 'no trophies yet.') + '</p>' +
-    (c.trophies.length ? '<p id="ca-trophies">' + c.trophies.map(function (t) { return esc(t.name) + ' ' + Career.seasonName(t.year); }).join(' \u00b7 ') + '</p>' : '') + '</div>';
-  if (c.history.length) h += '<table class="lgt" id="ca-history"><caption>Seasons</caption><thead><tr><th class="n">Season</th><th class="n">Club</th><th>Place</th><th>Pts</th><th class="n x">Cup</th><th class="n">Board</th></tr></thead><tbody>' + c.history.slice().reverse().map(function (x) {
-    return '<tr><td class="n">' + Career.seasonName(x.year) + '</td><td class="n"><div>' + crest(T[idx(x.club)]) + '<span>' + nm(T[idx(x.club)]) + '</span></div></td><td>' + x.pos + ' of ' + x.n + '</td><td class="pts">' + x.pts + '</td><td class="n x">' + esc(x.cup || '-') + '</td><td class="n">' + (x.sacked ? 'Sacked' : x.met ? 'Pleased' : 'Wanted more') + '</td></tr>'; }).join('') + '</tbody></table>';
-  h += boxHtml('This season', mine.slice(0, 8).map(function (x) { return '<div class="scr"><span></span><span>' + esc(x.p.name) + '</span><em>' + x.s[0] + (x.s[0] === 1 ? ' match' : ' matches') + (x.s[2] ? ', ' + x.s[2] + (x.s[2] === 1 ? ' assist' : ' assists') : '') + '</em><b>' + x.s[1] + '</b></div>'; }).join('') || '<p>No matches played yet.</p>');
-  h += '<p class="fine">Ages and squads are as of ' + People.asOf + '. The men outside each club\'s eleven and bench have estimated overalls (~). Academy boys and the youngsters who replace retired players are invented. There is no lower division: in a full league, finishing in the bottom three costs you the job instead.</p>';
+  var c = CA(), pro = isPro(), W = world(), h = '', mine = Object.keys(c.stats).map(function (pid) { return { p: caMan(pid), s: c.stats[pid] }; }).filter(function (x) { return x.p && x.p.club === c.club && x.s[0] > 0; }).sort(function (a, b) { return b.s[1] - a.s[1] || b.s[2] - a.s[2] || b.s[0] - a.s[0]; });
+  var cups = c.trophies.length ? '<p id="ca-trophies">' + c.trophies.map(function (t) { return esc(t.name) + ' ' + Career.seasonName(t.year); }).join(' \u00b7 ') + '</p>' : '';
+  if (pro) { var man = caMan('me'); h += '<div class="cpbox"><span class="label">You</span><p id="ca-me-all">' + esc(man.name) + ', ' + man.age + ' \u00b7 ' + POSN[man.line] + ' \u00b7 overall ' + man.ovr + '. ' + proTotals(Career.myTotals(W, c)) + '</p>' + cups + '</div>'; }
+  else h += '<div class="cpbox"><span class="label">You</span><p>Your name as a manager stands at ' + c.rep + ' of 99. ' + (c.history.length ? c.history.length + (c.history.length === 1 ? ' season' : ' seasons') + ' behind you' : 'This is your first season') + ', ' + (c.trophies.length ? c.trophies.length + (c.trophies.length === 1 ? ' trophy.' : ' trophies.') : 'no trophies yet.') + '</p>' + cups + '</div>';
+  if (c.history.length) h += '<table class="lgt" id="ca-history"><caption>Seasons</caption><thead><tr><th class="n">Season</th><th class="n">Club</th><th>Place</th>' + (pro ? '<th class="n x">Cup</th><th>Played</th><th>Goals</th><th class="x">Assists</th><th>Mark</th>' : '<th>Pts</th><th class="n x">Cup</th><th class="n">Board</th>') + '</tr></thead><tbody>' + c.history.slice().reverse().map(function (x) {
+    var m = x.me || [0, 0, 0, 0, 0];
+    return '<tr><td class="n">' + Career.seasonName(x.year) + '</td><td class="n"><div>' + crest(T[idx(x.club)]) + '<span>' + nm(T[idx(x.club)]) + '</span></div></td><td>' + x.pos + ' of ' + x.n + '</td>' +
+      (pro ? '<td class="n x">' + esc(x.cup || '-') + '</td><td>' + m[0] + '</td><td class="pts">' + m[1] + '</td><td class="x">' + m[2] + '</td><td>' + (m[3] ? m[3].toFixed(1) : '-') + '</td>' : '<td class="pts">' + x.pts + '</td><td class="n x">' + esc(x.cup || '-') + '</td><td class="n">' + (x.sacked ? 'Sacked' : x.met ? 'Pleased' : 'Wanted more') + '</td>') + '</tr>'; }).join('') + '</tbody></table>';
+  h += boxHtml(pro ? 'The side this season' : 'This season', mine.slice(0, 8).map(function (x) { return '<div class="scr"><span></span><span>' + esc(x.p.name) + '</span><em>' + x.s[0] + (x.s[0] === 1 ? ' match' : ' matches') + (x.s[2] ? ', ' + x.s[2] + (x.s[2] === 1 ? ' assist' : ' assists') : '') + '</em><b>' + x.s[1] + '</b></div>'; }).join('') || '<p>No matches played yet.</p>');
+  h += pro ? '<p class="fine">You play only your own player. A match you play yourself brings a mark out of ten and points for My player; one you leave to the game brings a mark only. Clubs ask for you at the end of each season, by your overall and your marks, and at thirty-eight you stop. Ages and squads are as of ' + People.asOf + '; the men outside each club\'s eleven and bench have estimated overalls (~), and the youngsters who replace retired players are invented.</p>'
+    : '<p class="fine">Ages and squads are as of ' + People.asOf + '. The men outside each club\'s eleven and bench have estimated overalls (~). Academy boys and the youngsters who replace retired players are invented. There is no lower division: in a full league, finishing in the bottom three costs you the job instead.</p>';
   $('ca-c-body').innerHTML = h;
   var S = st.settings;      // the same two settings as on the Quick match page: they hold for every match I play
   chips('ca-o-diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard'], ['legend', 'Legend']], S.difficulty, function (v) { S.difficulty = v; fillCareer(); });
   chips('ca-o-half', [[120, '2 min'], [180, '3 min'], [300, '5 min']], S.half, function (v) { S.half = v; fillCareer(); });
 }
-function caNewSeason(to) { if (Career.newSeason(world(), st.career, freshRng(), to || undefined)) { caTab = 'home'; $('ca-sheet').hidden = true; caBack = null; caChanged(); focusFirst($('scr-career')); } }
+function caNewSeason(to) { if (Career.newSeason(world(), CA(), freshRng(), to || undefined)) { caTab = 'home'; $('ca-sheet').hidden = true; caBack = null; caChanged(); focusFirst($('scr-career')); } }
 function caPlay() {
-  var c = st.career, nx; if (!c) return;
-  if (c.phase === 'end') { if (!c.result.sacked) caNewSeason(null); return; }
-  nx = Career.next(world(), c); if (!nx) return;
-  startMatch({ home: idx(nx.home), away: idx(nx.away), human: nx.home === c.club ? 0 : 1, knockout: nx.knockout, career: true });
+  var c = CA(), W = world(), nx, k; if (!c) return;
+  if (c.phase === 'end') { if (!c.result.sacked && !(isPro() && c.result.retire)) caNewSeason(null); return; }
+  nx = Career.next(W, c); if (!nx) return;
+  if (isPro()) { proSync(); k = Career.meSlot(W, c); if (k < 1) { caSim(); return; } }      // banned or hurt: the match is played without me
+  startMatch({ home: idx(nx.home), away: idx(nx.away), human: nx.home === c.club ? 0 : 1, knockout: nx.knockout, career: true, lock: isPro() ? k : 0 });
 }
 /* Have my own match worked out like the others. */
 function caSim() {
-  var c = st.career; if (!c || c.phase === 'end') return;
-  var res = Career.advance(world(), c, null, careerSim, freshRng()); save();
-  if (res) toast(T[idx(res.home)].short + ' ' + res.score[0] + ' - ' + res.score[1] + ' ' + T[idx(res.away)].short + (res.pens ? ' (' + res.pens[0] + '-' + res.pens[1] + ' on penalties)' : ''), res.stage);
-  fillCareer(); if (st.career.phase === 'end') focusFirst($('scr-career'));
+  var c = CA(), W = world(); if (!c || c.phase === 'end') return;
+  var was = c.rate ? c.rate.slice() : null, res = Career.advance(W, c, null, careerSim, freshRng()); save();
+  var mark = was && c.rate && c.rate[1] > was[1] ? Math.round((c.rate[0] - was[0]) * 10) / 10 : 0;
+  if (res) toast(T[idx(res.home)].short + ' ' + res.score[0] + ' - ' + res.score[1] + ' ' + T[idx(res.away)].short + (res.pens ? ' (' + res.pens[0] + '-' + res.pens[1] + ' on penalties)' : ''), res.stage + (mark ? ' \u00b7 your mark ' + mark.toFixed(1) : ''));
+  fillCareer(); if (CA().phase === 'end') focusFirst($('scr-career'));
 }
 /* A match of the career that I played myself, written into its records: the score, who scored and made goals, who played, the cards and the men hurt. */
 function caRecord(m) {
-  var c = st.career, side = m.human, ids = [m.teams[0].data.id, m.teams[1].data.id], rng = freshRng(), best = m.motm();
+  var c = CA(), pro = isPro(), side = m.human, ids = [m.teams[0].data.id, m.teams[1].data.id], rng = freshRng(), best = m.motm();
   var mine = { score: [m.teams[0].score, m.teams[1].score], pens: m.pens || null,
     goals: m.goals.filter(function (g) { return !g.og; }).map(function (g) { return { id: ids[g.team], name: g.name, pid: g.pid, assist: g.assistPid }; }),
     played: (side === 0 ? m.o.home : m.o.away).players.map(function (p) { return p.pid; }).concat(m.book.subs.filter(function (s) { return s.team === side; }).map(function (s) { return s.on; })),
     cards: m.book.cards.filter(function (k) { return k.team === side; }).map(function (k) { return { pid: k.pid, red: k.red }; }),
-    hurt: m.book.hurt.filter(function (h) { return h.team === side; }).map(function (h) { return { pid: h.pid, matches: 1 + Math.floor(rng() * 3) }; }), motm: best && best.team === side ? best.pid : null };
+    hurt: m.book.hurt.filter(function (h) { return h.team === side; }).map(function (h) { return { pid: h.pid, matches: Career.layOff(h.pid, rng) }; }), motm: best && best.team === side ? best.pid : null };
+  if (pro && lastOpts && lastOpts.mark) mine.rating = lastOpts.mark.rating;
   Career.advance(world(), c, mine, careerSim, rng); save();
 }
 function caEnd() {
-  caSheet('End this career?', 'Everything about it is forgotten: the seasons, the squad and the money. The rest of the game is untouched.', [],
-    [{ id: 'b-ca-yes', text: 'End it', on: function () { st.career = null; $('ca-sheet').hidden = true; caBack = null; caChanged(); focusFirst($('scr-career')); } }, { id: 'b-ca-no', text: 'Keep it', primary: true, on: closeCaSheet }], 'b-ca-end');
+  caSheet('End this career?', isPro() ? 'Everything about it is forgotten: the seasons, the matches and the trophies. Your player himself stays as he is, and the rest of the game is untouched.' : 'Everything about it is forgotten: the seasons, the squad and the money. The rest of the game is untouched.', [],
+    [{ id: 'b-ca-yes', text: 'End it', on: function () { setCA(null); $('ca-sheet').hidden = true; caBack = null; caChanged(); focusFirst($('scr-career')); } }, { id: 'b-ca-no', text: 'Keep it', primary: true, on: closeCaSheet }], 'b-ca-end');
 }
 
 /* ------------------------------------------------------------------ training and a player of my own (modes.js has the rules) */
@@ -8683,7 +8919,7 @@ function fillMe() {
       '</span><button type="button" class="pm" id="mp-' + k + '-up" aria-label="More ' + Modes.NAMES[k] + '"' + (me.pts < 1 || me.a[k] >= Modes.TOP ? ' disabled' : '') + '>+</button>'; }).join('') + '<span class="hint">Dribbling also gives the stars for skill moves: three at 76, four at 83, five at 88.</span>';
   K.forEach(function (k) { [['dn', -1], ['up', 1]].forEach(function (w) { $('mp-' + k + '-' + w[0]).onclick = function () { if (Modes.spend(me, k, w[1])) { snd.ui(); save(); fillMe(); } }; }); });
   if (at && $(at) && cur === 'me' && !$(at).disabled) restore($(at));
-  $('mp-note').textContent = 'He gets better by playing: a point for every match, one a goal, one an assist, one for man of the match. ' + (me.played ? 'So far: ' + me.played + (me.played === 1 ? ' match, ' : ' matches, ') + me.goals + (me.goals === 1 ? ' goal, ' : ' goals, ') + me.assists + (me.assists === 1 ? ' assist.' : ' assists.') : 'He has not played yet.');
+  $('mp-note').textContent = 'He gets better by playing: a point for every match, one a goal, one an assist, one for man of the match. ' + (me.played ? 'So far: ' + me.played + (me.played === 1 ? ' match, ' : ' matches, ') + me.goals + (me.goals === 1 ? ' goal, ' : ' goals, ') + me.assists + (me.assists === 1 ? ' assist.' : ' assists.') : 'He has not played yet.') + (st.pro ? ' In your player career he plays for ' + T[idx(st.pro.club)].name + ', whatever is chosen above.' : '');
 }
 
 /* ------------------------------------------------------------------ my squad
@@ -8775,7 +9011,7 @@ function tidyTakers(o) { var out = {}; ['pen', 'fk', 'corner'].forEach(function 
 /* What the tactics screen is showing: the match that is on (one of its sides), or my plan for the next one. */
 function tacNow() {
   if (tacFrom === 'pause') { var t = match.teams[tacSide]; return { live: t, name: t.data.name, tac: t.tac, takers: t.takers, men: t.players.map(function (p) { return { i: p.idx, name: p.name, num: p.num }; }), mine: !two && tacSide === match.human }; }
-  var me = tacFrom === 'career' ? T[idx(st.career.club)] : T[st.settings.team], names = tacFrom === 'career' ? careerTeam(st.career.club).players : teamOf(st.settings.team).players;
+  var me = tacFrom === 'career' ? T[idx(CA().club)] : T[st.settings.team], names = tacFrom === 'career' ? careerTeam(CA().club).players : teamOf(st.settings.team).players;
   return { live: null, name: me.name, tac: st.settings.tac, takers: st.takers[me.id] || { pen: -1, fk: -1, corner: -1 }, men: names.map(function (p, i) { return { i: i, name: p.name, num: p.num }; }), mine: true, id: me.id };
 }
 function setTac(key, v) {
@@ -8817,7 +9053,7 @@ function pauseOpts() {
   chips('o-pnames', [['all', 'All'], ['mine', 'My team'], ['off', 'Off']], s.names, function (v) { s.names = v; pauseOpts(); });
   chips('o-preplay', [[true, 'On'], [false, 'Off']], s.replays, function (v) { s.replays = v; save(); pauseOpts(); });
   chips('o-pgfx', GFX, R === R3 ? '3d' : 'classic', function (v) { pickGfx(v); pauseOpts(); });
-  chips('o-pcomm', [['voice', trVoice ? 'Voice' : 'Voice (no Turkish voice here)'], ['text', 'Text'], ['off', 'Off']], s.comm, function (v) { s.comm = v; if (v !== 'voice') hush(); if (v === 'off') hideComm(); save(); pauseOpts(); });
+  chips('o-pcomm', [['voice', commVoice ? 'Voice' : 'Voice (no English voice here)'], ['text', 'Text'], ['off', 'Off']], s.comm, function (v) { s.comm = v; if (v !== 'voice') hush(); if (v === 'off') hideComm(); save(); pauseOpts(); });
 }
 function toggleSound() {
   st.settings.sound = !st.settings.sound; snd.init(); snd.setMuted(!st.settings.sound);
@@ -8826,7 +9062,7 @@ function toggleSound() {
 var NOPADS = 'This window blocks controllers. Open the game as a page of its own in Chrome or Edge to use one.';
 function refreshTitle() {
   $('b-continue').hidden = !(st.cup && st.cup.champion < 0);
-  $('b-career').firstChild.textContent = st.career ? 'Continue career' : 'Career';
+  $('b-career').firstChild.textContent = st.career ? 'Continue career' : 'Career'; $('b-pro').firstChild.textContent = st.pro ? 'Continue player career' : 'Player career';
   $('b-league').firstChild.textContent = compLive('league') ? 'Continue season' : 'League season'; $('b-tour').firstChild.textContent = compLive('tour') ? 'Continue group cup' : 'Group cup';
   $('pad-line').textContent = padWas ? padWas.name + ' connected. You can play without touching the keyboard.' : Pads.blocked('gamepad') ? NOPADS : 'Got a DualSense? Connect it by USB or Bluetooth, then press any button.';
 }
@@ -9085,7 +9321,7 @@ function tickDirect() {
 }
 
 /* Is the player lining up a free kick at goal? Then the sprint key turns the arrows into spin, and so does the right stick. */
-function myFreeKick(side) { var r = match.restart; return match.state === 'restart' && !!r && !!r.fk && r.ready && r.team === (side === 0 || side === 1 ? side : match.human); }
+function myFreeKick(side) { var r = match.restart; return match.state === 'restart' && !!r && !!r.fk && r.ready && r.team === (side === 0 || side === 1 ? side : match.human) && match._mine(match.teams[r.team], r.taker); }
 function feed() {
   var i = match.input, mx = 0, my = 0, run = held('sprint') || touch.run, sx = 0, sy = 0;
   if (held('left')) mx -= 1; if (held('right')) mx += 1;
@@ -9117,10 +9353,15 @@ function tick() {
   }
 }
 /* ------------------------------------------------------------------ the commentator, the line-ups and the goals again
-   Commentary (commentary.js) picks the words, in Turkish; here they are put on the screen and, if the device has a Turkish voice
-   and the setting says so, read out. */
-var booth = null, commT = 0, trVoice = null, highlights = [], lineT = 0;
-function loadVoices() { try { trVoice = (speechSynthesis.getVoices() || []).filter(function (v) { return /^tr([-_]|$)/i.test(v.lang || ''); })[0] || null; } catch (e) { trVoice = null; } }
+   Commentary (commentary.js) picks the words, in English; here they are put on the screen and, if the device has an English voice
+   and the setting says so, read out. A British voice is taken first, then an American one, then any other English one. */
+var booth = null, commT = 0, commVoice = null, highlights = [], lineT = 0;
+function loadVoices() {
+  try {
+    var all = (speechSynthesis.getVoices() || []).filter(function (v) { return /^en([-_]|$)/i.test(v.lang || ''); }), first = function (re) { for (var i = 0; i < all.length; i++) if (re.test(all[i].lang)) return all[i]; return null; };
+    commVoice = first(/^en[-_]GB/i) || first(/^en[-_]US/i) || all[0] || null;
+  } catch (e) { commVoice = null; }
+}
 if ('speechSynthesis' in window) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {} }
 function hush() { try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {} }
 function hideComm() { commT = 0; $('comm').hidden = true; }
@@ -9129,10 +9370,10 @@ function comment(e) {
   var m = match, l = booth.say(e, { home: m.teams[0].data.name, away: m.teams[1].data.name, score: [m.teams[0].score, m.teams[1].score], minute: m.minute(), goals: m.goals, winner: m.winner, pens: m.pens || null }, m.time);
   if (!l) return;
   $('comm-text').textContent = l.text; $('comm').hidden = false; commT = l.pri >= 3 ? 6 : 4.2;
-  if (st.settings.comm !== 'voice' || !st.settings.sound || !trVoice) return;
+  if (st.settings.comm !== 'voice' || !st.settings.sound || !commVoice) return;
   try {
     if (l.pri >= 3) speechSynthesis.cancel(); else if (speechSynthesis.speaking || speechSynthesis.pending) return;      // he does not queue up small talk behind what he is still saying
-    var u = new SpeechSynthesisUtterance(l.text); u.lang = 'tr-TR'; u.voice = trVoice; u.rate = 1.12; u.pitch = 1.05; speechSynthesis.speak(u);
+    var u = new SpeechSynthesisUtterance(l.text); u.lang = commVoice.lang || 'en-GB'; u.voice = commVoice; u.rate = 1.12; u.pitch = 1.05; speechSynthesis.speak(u);
   } catch (err) {}
 }
 /* Both elevens, shown over the pitch until the kick-off is taken (or a few seconds have gone by). */
@@ -9239,22 +9480,27 @@ function H(act, label) {
 }
 function myBall(m) { var b = m.ball; return b.owner ? b.owner.team === m.human : b.lastTeam === m.human; }
 /* Is this a goal of ours being celebrated? */
-function myGoal(m) { return m.state === 'goal' && !!m.party && m.party.team === m.human; }
+function myGoal(m) { return m.state === 'goal' && !!m.party && m.party.team === m.human && !m.party.auto; }
+/* One player only: the man I play, or null in any other match. */
+function lockMan(m) { return m && !isDemo && m.human >= 0 && m.teams[m.human].lock || null; }
 function hintFor(m) {
   if (dev === 'touch' || two) return '';
   var r = m.restart, pen = m.pen();
   if (m.state === 'goal') return (myGoal(m) ? H('aim', 'Run') + H('pass', 'Knee slide') + H('shoot', 'Fist pump') + H('through', 'Backflip') + H('lob', 'Plane') : '') + H('skip', 'Play on');
   if (pen) return pen.human ? H('aim', 'Aim') + H('shoot', 'Press as the ring closes, hold for power') : pen.defend ? H('aim', 'Hold left or right to dive') : '';
   if (m.state === 'shootout') return '';
-  if (m.state === 'restart' && r && r.team === m.human) {
+  if (m.state === 'restart' && r && r.team === m.human && m._mine(m.teams[m.human], r.taker)) {
     if (r.fk) return H('aim', 'Aim and lift') + (dev === 'pad' ? '<span>' + glyph('rs') + 'Spin</span>' : '<span><kbd>' + keyOf('sprint') + '</kbd>+ move: spin</span>') + H('shoot', 'Hold for power') + H('pass', 'Pass') + H('lob', 'Cross');
     return H('aim', 'Aim') + H('pass', 'Pass') + H('lob', 'Lift it') + H('shoot', 'Long ball');
   }
   var me = m.teams[m.human], c = me.ctrl;
+  if (me.lock && !c) return m.state === 'full' ? '' : '<span>You are off: the rest runs at four times the speed</span>';
+  if (me.lock && m.ball.owner !== c) return m.state !== 'play' ? '' : myBall(m) ? H('pass', 'Call for the ball') + H('through', 'Call for a through ball') + H('lob', 'Call for a cross') + H('sprint', 'Sprint') : H('tackle', 'Tackle') + H('slide', 'Slide') + H('sprint', 'Sprint');      // one player only: no switching, no keeper to call out
   if (myBall(m) && c && m.ball.owner === c && m.ball.x * me.dir > 20 && m._inRange(c)) return H('pass', 'Pass') + H('shoot', 'Shoot') + (dev === 'pad' ? '<span>' + glyph(padOf('finesse')) + '+ ' + glyph(padOf('shoot')) + 'Finesse</span><span>' + glyph(padOf('power')) + '+ ' + glyph(padOf('shoot')) + 'Power</span>' : H('finesse', 'Finesse') + H('power', 'Power')) + H('skill', 'Skill');
   return myBall(m) ? H('pass', 'Pass') + H('shoot', 'Shoot') + H('through', 'Through') + H('lob', 'Lob') + H('skill', 'Skill') + H('sprint', 'Sprint') : H('swap', 'Switch') + H('tackle', 'Tackle') + H('slide', 'Slide') + H('out', 'Keeper') + H('sprint', 'Sprint');
 }
-var RULES = '<p class="fine">Click a key, then press the new one. Backspace empties it, Esc leaves it. Penalty: aim, press Shoot as the ring closes, hold for power. Free kick: aim and lift, hold Sprint and move for spin.</p>';
+var ONE = 'In a player career you play one man only: when a team-mate has the ball, Pass, Through ball and Lob ask him for it.';
+var RULES = '<p class="fine">Click a key, then press the new one. Backspace empties it, Esc leaves it. Penalty: aim, press Shoot as the ring closes, hold for power. Free kick: aim and lift, hold Sprint and move for spin. ' + ONE + '</p>';
 /* The table of actions with the keys or buttons each is on. Every key is a button: press it, then press the new one. */
 function bindRows(d, acts) {
   var grp = '', h = '';
@@ -9309,7 +9555,7 @@ function refreshHelp() {
   } else if (helpTab === 'touch') $('help-body').innerHTML = '<div class="keys">' + table([
     ['Left thumb', 'Drag anywhere on the left to move and aim', 'Move'], ['Pass', 'Pass to the team-mate you aim at', 'Switch player'], ['Shoot', 'Hold for power, then let go. Slide up first for a power shot, or left for a finesse shot', 'Tackle'],
     ['Thru', 'Through ball into space', 'Slide tackle'], ['Lob', 'Lob or cross', 'Nothing'], ['Skill', 'Skill move, in the direction you push', 'Nothing'], ['Run', 'Tap to start or stop sprinting', 'The same']]) + '</div>' +
-    '<p class="fine">A penalty: drag to aim, press Shoot as the ring closes and hold for power. A free kick: drag to aim and lift, and push the little ball on the right for spin. When the other side has a penalty, hold left or right to dive.</p>';
+    '<p class="fine">A penalty: drag to aim, press Shoot as the ring closes and hold for power. A free kick: drag to aim and lift, and push the little ball on the right for spin. When the other side has a penalty, hold left or right to dive. ' + ONE + '</p>';
   else if (helpTab === 'skills') $('help-body').innerHTML = skillTable();
   else {
     $('pad-keys').innerHTML = bindRows('pad', A.filter(function (a) { return a.pad; })) +
@@ -9352,7 +9598,7 @@ function hud(dt, ctrl, ctrl2) {
     var w2 = Math.round(ctrl2.stamina * 20) * 5 + '%'; if (cache.st2 !== w2) { cache.st2 = w2; $('me2-st').style.width = w2; }
   }
   if (dev === 'touch') {
-    var mine = myBall(m) || m.state !== 'play', w4 = myGoal(m) ? ['Knees', 'Fist', 'Flip', 'Plane', 'Play on'] : m.state === 'goal' ? ['', '', '', '', 'Play on'] : mine ? ['Pass', touch.kind === 'power' ? 'Power' : touch.kind === 'finesse' ? 'Curl' : 'Shoot', 'Thru', 'Lob', 'Skill'] : ['Switch', 'Tackle', 'Slide', '', ''];
+    var mine = myBall(m) || m.state !== 'play', w4 = myGoal(m) ? ['Knees', 'Fist', 'Flip', 'Plane', 'Play on'] : m.state === 'goal' ? ['', '', '', '', 'Play on'] : lockMan(m) && m.state === 'play' && m.ball.owner !== ctrl ? (mine ? ['Call', '', 'Thru', 'Cross', ''] : ['', 'Tackle', 'Slide', '', '']) : mine ? ['Pass', touch.kind === 'power' ? 'Power' : touch.kind === 'finesse' ? 'Curl' : 'Shoot', 'Thru', 'Lob', 'Skill'] : ['Switch', 'Tackle', 'Slide', '', ''];
     ['tb-pass', 'tb-shoot', 'tb-thru', 'tb-lob', 'tb-skill'].forEach(function (id, i) { setText(id, w4[i]); $(id).style.opacity = w4[i] ? '' : '0.35'; });
   }
   var spinOn = dev === 'touch' && myFreeKick(); if (cache.spin !== spinOn) { cache.spin = spinOn; $('spinpad').hidden = !spinOn; if (!spinOn) touch.sx = touch.sy = 0; }
@@ -9381,11 +9627,12 @@ function frame(ts) {
   tickPresent(dt);
   if (capture) { capture.t -= dt; if (capture.t <= 0) stopCapture(); }
   if (!paused) {
-    var scale = (match.state === 'goal' && match.stateT < 0.4) ? 0.35 : 1;
+    var lk = lockMan(match), gone = !!lk && lk.off && (match.state === 'play' || match.state === 'restart'), scale = (match.state === 'goal' && match.stateT < 0.4) ? 0.35 : gone ? 4 : 1;      // sent off with one player only: nothing is left for me to do, so the rest goes by at four times the speed
+    if (gone && !cache.gone) { cache.gone = true; banner('You are off', 'The rest of the match runs at four times the speed', 4); }
     if (!replay) acc += dt * scale;
-    var n = 0, cm = match;
-    while (acc >= STEP && n < 5 && match === cm && !replay) { tick(); acc -= STEP; n++; }
-    if (n === 5) acc = 0;
+    var n = 0, cm = match, most = gone ? 9 : 5;
+    while (acc >= STEP && n < most && match === cm && !replay) { tick(); acc -= STEP; n++; }
+    if (n === most) acc = 0;
     if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.remove('on'); }
     if (lowerT > 0) { lowerT -= dt; if (lowerT <= 0) $('lower').classList.remove('on'); }
     if (fullT > 0) { fullT -= dt; if (fullT <= 0) { fullT = -1; showBreak(); } }
@@ -9408,7 +9655,7 @@ function frame(ts) {
   if (!isDemo) aim = match.aimNow();
   var ctrl2 = two ? match.teams[1 - match.human].ctrl : null, bhd = match.behind;
   if (two && bhd && bhd.taker && bhd.taker.team !== match.human) { var swp = ctrl; ctrl = ctrl2; ctrl2 = swp; }      // seen from behind the ball, the marked man is the one taking it
-  R.draw(match, paused ? 0 : dt, { hud: !isDemo, ctrl: ctrl, ctrl2: ctrl2, hint: two ? null : hint, aim: aim, aim2: two ? match.aimNow(1 - match.human) : null, names: isDemo ? 'off' : st.settings.names });
+  R.draw(match, paused ? 0 : dt, { hud: !isDemo, ctrl: ctrl, ctrl2: ctrl2, hint: two ? null : hint, aim: aim, aim2: two ? match.aimNow(1 - match.human) : null, names: isDemo ? 'off' : st.settings.names, lock: lockMan(match) });
   if (!isDemo) hud(dt, ctrl, ctrl2);
   if (confetti) tickConfetti(dt);
 }
@@ -9445,8 +9692,8 @@ function boot(data) {
   click('b-tr-fk', function () { startMatch({ home: st.settings.team, away: st.settings.opp, human: 0, knockout: false, drill: 'fk' }); });
   click('b-tr-pens', function () { startMatch({ home: st.settings.team, away: st.settings.opp, human: 0, knockout: true, drill: 'pens' }); });
   click('b-dr-again', function () { startMatch(lastOpts); }); click('b-dr-menu', function () { paused = false; startDemo(); refreshTitle(); show('title'); });
-  click('b-career', openCareer); click('b-ca-back', function () { refreshTitle(); show('title'); }); click('b-ca-play', caPlay); click('b-ca-sim', caSim); click('b-ca-tac', function () { openTactics('career'); }); click('b-ca-end', caEnd);
-  click('ca-sheet-close', closeCaSheet); click('b-ca-best', function () { Career.best(world(), st.career); caChanged(); });
+  click('b-career', function () { openCareer('man'); }); click('b-pro', function () { openCareer('pro'); }); click('b-ca-me', function () { meBack = 'career'; openMe(); }); click('b-ca-back', function () { refreshTitle(); show('title'); }); click('b-ca-play', caPlay); click('b-ca-sim', caSim); click('b-ca-tac', function () { openTactics('career'); }); click('b-ca-end', caEnd);
+  click('ca-sheet-close', closeCaSheet); click('b-ca-best', function () { Career.best(world(), CA()); caChanged(); });
   $('ca-sheet').addEventListener('click', function (e) { if (e.target === $('ca-sheet')) closeCaSheet(); });
   click('b-club', openClub); click('b-cl-back', function () { refreshTitle(); show('title'); }); click('cl-sheet-close', closeSheet); click('b-cl-ok', closeSheet);
   click('b-cl-ok-best', function () { Cards.best(st.club, POOL); clubTab = 'eleven'; $('cl-sheet').hidden = true; sheetBack = null; clubChanged(); focusFirst($('scr-club')); });
@@ -9455,7 +9702,7 @@ function boot(data) {
   $('cl-sheet').addEventListener('click', function (e) { if (e.target === $('cl-sheet')) closeSheet(); });
   $('cl-name').addEventListener('input', function () { st.club.name = Cards.cleanName(this.value) || 'My Squad'; clubChanged(); });
   $('cl-short').addEventListener('input', function () { st.club.short = Cards.cleanShort(this.value, st.club.name, trText(st.club.name)); clubChanged(); });
-  click('b-me', openMe); click('b-mp-done', function () { var me = meNow(); me.name = Modes.tidy(me).name; save(); refreshTitle(); show('title'); });
+  click('b-me', function () { meBack = 'title'; openMe(); }); click('b-mp-done', function () { var me = meNow(); me.name = Modes.tidy(me).name; proSync(); save(); if (meBack === 'career') { meBack = 'title'; openCareer(); setCursor($('b-ca-me')); } else { refreshTitle(); show('title'); } });
   $('mp-name').addEventListener('input', function () { var me = meNow(); me.name = $('mp-name').value; me.name = Modes.tidy(me).name; save(); fillMe(); });
   [['mp-num', function (d) { var me = meNow(); me.num = clamp(me.num + d, 1, 99); }], ['mp-swap', function (d) { var me = meNow(); me.swap = (me.swap - 1 + d + 10) % 10 + 1; }]].forEach(function (sp) {
     var go = function (d) { return function () { snd.ui(); sp[1](d); save(); fillMe(); }; }; click(sp[0] + '-prev', go(-1)); click(sp[0] + '-next', go(1)); click(sp[0], go(1)); });
@@ -9547,7 +9794,7 @@ window.__fc = {
   until: function (fn, maxSec) { var n = 0, lim = (maxSec || 60) * 60; while (n < lim && match && !fn(match)) { hookStep(); n++; } return n / 60; },
   get replay() { return replay; }, get binds() { return binds; }, get capture() { return capture; },
   press: function (name) { edge[name] = true; }, keys: function () { return keys; }, screen: function () { return cur; },
-  get fans() { return fans; }, sound: snd, teams: T, pool: POOL, world: world, get career() { return st.career; }, set career(c) { st.career = c; }, luck: function (seed) { packRng = Sim.makeRng(seed); },
+  get fans() { return fans; }, sound: snd, teams: T, pool: POOL, world: world, get career() { return st.career; }, set career(c) { st.career = c; }, get pro() { return st.pro; }, set pro(c) { st.pro = c; }, get caMode() { return caMode; }, hint: function () { return match ? hintFor(match).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : ''; }, luck: function (seed) { packRng = Sim.makeRng(seed); },
   showComp: function (k) { showComp(k); }, cycleTactic: cycleTactic, get drill() { return drill; }, get highlights() { return highlights; }, get booth() { return booth; }, get two() { return two; }, seats: function () { return seatNow; },
   /* put a team on each side, by name or scoreboard code */
   pick: function (home, away) {

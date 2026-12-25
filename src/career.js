@@ -85,11 +85,19 @@ function memo(c) {
 function enc(p) { return [p.id, p.club, p.pos, p.age, p.nat, p.ovr, p.pot, p.year0, p.look, p.name].join('|'); }
 function dec(s) { var f = String(s).split('|'); return { id: f[0], club: f[1], pos: f[2], line: LINE[f[2]] || 'MID', age: +f[3], nat: f[4], ovr: +f[5], pot: +f[6], year0: +f[7], look: +f[8], name: f.slice(9).join('|'), num: 0 }; }
 function touch(c) { c.rev = ((c.rev | 0) + 1) % 1e9; }
-function baseOf(W, c, pid) { return W.players.hasOwnProperty(pid) ? W.players[pid] : memo(c).made[pid] || null; }
+function baseOf(W, c, pid) { return W.players.hasOwnProperty(pid) ? W.players[pid] : memo(c).made[pid] || (pid === 'me' && isPro(c) ? c.me : null); }
+/* A player's career (c.kind 'pro'): c.me is { name, line, ovr, num, age0 }, the one man I play. His club picks its own side and does
+   its own business; I am always in its eleven unless I am banned or hurt. */
+var ME_POS = { DEF: 'CB', MID: 'CM', FWD: 'CF' };
+function isPro(c) { return !!c && c.kind === 'pro' && !!c.me; }
 
 /* A player as he is this season: { id, name, num, pos, line, age, nat, ovr, pot, value, club, est, look, made }. */
 function player(W, c, pid) {
   var m = memo(c); if (m.man[pid]) return m.man[pid];
+  if (pid === 'me') {      // a player's career: the man I am. He is as good as I have made him, whatever his age.
+    if (!isPro(c)) return null; var me = c.me, mine = me.age0 + c.year;
+    return (m.man.me = { id: 'me', name: me.name, num: me.num, pos: ME_POS[me.line], line: me.line, age: mine, nat: '', ovr: me.ovr, pot: Math.max(me.ovr, 95), value: value(me.ovr, mine, me.line), club: c.club, est: false, look: 0, made: false, me: true, base: { ovr: me.ovr } });
+  }
   var b = baseOf(W, c, pid); if (!b) return null;
   var years = c.year - (b.year0 || 0), pot = b.pot || potential(b), ovr = b.ovr, y;
   for (y = 0; y < years; y++) ovr = summer(ovr, b.age + y, pot, b.line === 'GK', hash(pid + '/' + ((b.year0 || 0) + y)));
@@ -105,6 +113,7 @@ function squads(W, c) {
   for (id in W.byClub) out[id] = W.byClub[id].filter(function (p) { return !c.moved.hasOwnProperty(p); });
   for (pid in c.moved) { to = c.moved[pid]; if (out[to]) out[to].push(pid); }
   m.list.forEach(function (p) { if (!c.moved.hasOwnProperty(p.id) && out[p.club]) out[p.club].push(p.id); });
+  if (isPro(c) && out[c.club]) out[c.club].push('me');
   return (m.squads = out);
 }
 function squad(W, c, id) { return (squads(W, c)[id] || []).slice(); }
@@ -153,18 +162,36 @@ function untouched(W, c, id) { var list = W.byClub[id], now = squads(W, c)[id]; 
 function lineup(W, c, id) {
   var m = memo(c); if (m.line[id]) return m.line[id];
   var t = W.team[id]; if (!t) return null;
-  var mine = id === c.club, formation = mine ? c.squad.formation : t.formation, base = W.byClub[id], keepXI, keepBench, r, bench, skip = null;
+  var pro = isPro(c) && id === c.club, mine = id === c.club && !pro, formation = mine ? c.squad.formation : t.formation, base = W.byClub[id], keepXI, keepBench, r, bench, skip = null;
   if (mine) { keepXI = c.squad.xi; keepBench = c.squad.bench; skip = notFit(c); }
-  else { keepXI = base.slice(0, 11); keepBench = c.year === 0 ? base.slice(11, 11 + t.bench.length) : null; }
+  else { keepXI = base.slice(0, 11); keepBench = c.year === 0 ? base.slice(11, 11 + t.bench.length) : null; if (pro) { skip = notFit(c); skip.me = 1; } }
   r = pickFor(W, c, id, keepXI, formation, !mine && c.year > 0, skip);
-  if (skip && !r.xi.every(Boolean)) r = pickFor(W, c, id, keepXI, formation, false, null);      // too many are out to make eleven: better a tired or carded man than nobody
+  if (skip && !r.xi.every(Boolean)) r = pickFor(W, c, id, keepXI, formation, false, pro ? { me: 1 } : null);      // too many are out to make eleven: better a tired or carded man than nobody
+  if (pro && !(c.out.me > 0)) keepBench = seatMe(W, c, r, formation, keepBench);
   bench = benchFor(r.men, r.used, keepBench);
   return (m.line[id] = { formation: formation, xi: r.xi.map(function (p) { return p ? p.id : null; }), bench: bench.map(function (p) { return p.id; }) });
 }
 
+/* A player's career: I take the place of the weakest man of my line, and he sits down instead (the weakest outfield man of the
+   bench makes room for him). Gives back who the bench should be. */
+function seatMe(W, c, r, formation, keepBench) {
+  var form = W.formations[formation], me = player(W, c, 'me'), k, at = -1, gone, worst = -1;
+  for (k = 1; k < 11; k++) if (form[k][0] === me.line && r.xi[k] && (at < 0 || r.xi[k].ovr < r.xi[at].ovr)) at = k;
+  if (at < 0) for (k = 1; k < 11; k++) if (r.xi[k] && (at < 0 || r.xi[k].ovr < r.xi[at].ovr)) at = k;
+  if (at < 0) return keepBench;
+  gone = r.xi[at]; delete r.used[gone.id]; r.xi[at] = me; r.used.me = 1;
+  if (!keepBench) return [gone.id];
+  keepBench = [gone.id].concat(keepBench);
+  if (keepBench.length > 7) { for (k = 1; k < keepBench.length; k++) { var q = player(W, c, keepBench[k]); if (q && q.line !== 'GK' && (worst < 0 || q.ovr < player(W, c, keepBench[worst]).ovr)) worst = k; } keepBench.splice(worst < 0 ? keepBench.length - 1 : worst, 1); }
+  return keepBench;
+}
+/* Where I am in my club's eleven, or -1 while I am out. */
+function meSlot(W, c) { if (!isPro(c)) return -1; var lu = lineup(W, c, c.club); return lu ? lu.xi.indexOf('me') : -1; }
+
 /* A club as the match engine and the menus want it: the game's own team with today's men in it. */
 function ratings(p) {
   var b = p.base, d = p.ovr - b.ovr, r = { ovr: p.ovr };
+  if (p.me) return r;
   if (!b.r) { r.est = true; return r; }
   ['pac', 'sho', 'pas', 'dri', 'def', 'phy'].forEach(function (k) { r[k] = clamp(b.r[k] + d, 20, 99); });
   if (b.est) r.est = true;
@@ -176,6 +203,7 @@ function team(W, c, id) {
   var out = {}, k, used = {}, form = W.formations[lu.formation], sum = {}, cnt = {}, free = 12;
   for (k in t) out[k] = t[k];
   var men = lu.xi.concat(lu.bench).map(function (pid) { return player(W, c, pid); });
+  men.forEach(function (p) { if (p.me) used[p.num] = p.id; });      // my own number is mine
   men.forEach(function (p) { if (p.num >= 1 && p.num <= 99 && !used[p.num]) used[p.num] = p.id; });      // a man keeps his own number if nobody ahead of him has it
   var numOf = function (p) { if (used[p.num] === p.id) return p.num; while (used[free]) free++; used[free] = p.id; return free; };
   out.formation = lu.formation;
@@ -357,8 +385,23 @@ function invent(W, c, res, side, rng) {
     out.goals.push({ id: g.id, name: g.name, pid: pid, assist: rng() < 0.6 ? mates[Math.floor(rng() * mates.length)] : null });
   });
   xi.forEach(function (pid) { var x = rng(); if (x < 0.008) out.cards.push({ pid: pid, red: true }); else if (x < 0.118) out.cards.push({ pid: pid, red: false }); else if (x > 0.985) out.hurt.push({ pid: pid, matches: 1 + Math.floor(rng() * 4) }); });
+  if (isPro(c) && xi.indexOf('me') >= 0) {      // my mark for a match I did not play myself: by what I am said to have done, and a little luck
+    var home = side === 0, gf = res.score[home ? 0 : 1], ga = res.score[home ? 1 : 0], g = 0, a = 0, v;
+    out.goals.forEach(function (x) { if (x.id !== c.club) return; if (x.pid === 'me') g++; else if (x.assist === 'me') a++; });
+    v = 6.1 + (g ? 1.2 + (g - 1) * 0.9 : 0) + a * 0.7 + (gf > ga ? 0.3 : gf < ga ? -0.3 : 0) + (rng() - 0.5) * 1.4;
+    out.cards.forEach(function (k) { if (k.pid === 'me') v -= k.red ? 1.5 : 0.3; });
+    out.rating = tenth(clamp(v, 4, 9.8));
+  }
   return out;
 }
+/* My season so far, in a player's career: { apps, goals, assists, yellows, reds, motm, rating } (the mark is the average of my matches). */
+function mySeason(W, c) {
+  var st = (isPro(c) && c.stats.me) || [0, 0, 0, 0, 0, 0], r = (c && c.rate) || [0, 0];
+  return { apps: st[0], goals: st[1], assists: st[2], yellows: st[3], reds: st[4], motm: st[5], rating: r[1] > 0 ? tenth(r[0] / r[1]) : 0 };
+}
+/* How many matches a man hurt in a match I played will miss: one to three. In a player's career my own knocks are short ones
+   (nobody wants to sit out a month of their own career): half of them cost no match at all, the rest one or two. */
+function layOff(pid, rng) { return pid === 'me' ? (rng() < 0.5 ? 0 : 1 + Math.floor(rng() * 2)) : 1 + Math.floor(rng() * 3); }
 /* Write my match into the records. mine: { score, goals: [{ id, pid, assist }], played: [pid], cards: [{ pid, red }], hurt: [{ pid, matches }], motm: pid }. */
 function record(W, c, mine, nx) {
   var pid, served = {}, home = nx.home === c.club, gf = mine.score[home ? 0 : 1], ga = mine.score[home ? 1 : 0], opp = home ? nx.away : nx.home, mineAt = function (q) { var p = q && player(W, c, q); return !!p && p.club === c.club; };
@@ -370,7 +413,8 @@ function record(W, c, mine, nx) {
     if (!mineAt(k.pid)) return; var st = stat(c, k.pid);
     if (k.red) { st[4]++; sitOut(c, k.pid, 1, 'ban'); } else if (++st[3] % 5 === 0) sitOut(c, k.pid, 1, 'ban');
   });
-  (mine.hurt || []).forEach(function (h) { if (mineAt(h.pid) && h.matches > 0) sitOut(c, h.pid, Math.min(12, Math.round(h.matches)), 'hurt'); });
+  (mine.hurt || []).forEach(function (h) { if (mineAt(h.pid) && h.matches > 0) sitOut(c, h.pid, Math.min(h.pid === 'me' ? 3 : 12, Math.round(h.matches)), 'hurt'); });
+  if (isPro(c) && (mine.played || []).indexOf('me') >= 0 && typeof mine.rating === 'number' && mine.rating === mine.rating) { if (!c.rate) c.rate = [0, 0]; c.rate[0] = tenth(c.rate[0] + clamp(mine.rating, 1, 10)); c.rate[1]++; }
   if (mineAt(mine.motm)) stat(c, mine.motm)[5]++;
   for (pid in served) { c.out[pid]--; if (c.out[pid] <= 0) { delete c.out[pid]; if (c.why) delete c.why[pid]; } }
   if (nx.kind === 'league') {      // the board: more for beating a stronger side, less patience for losing to a weaker one
@@ -385,7 +429,7 @@ function advance(W, c, mine, sim, rng) {
   var nx = next(W, c), S = root.Season, cup, res, half;
   if (!nx) return null;
   cup = nx.kind === 'cup';
-  if (!mine) mine = invent(W, c, sim(nx.home, nx.away, nx.knockout, rng), 0, rng);
+  if (!mine) mine = invent(W, c, sim(nx.home, nx.away, nx.knockout, rng), nx.home === c.club ? 0 : 1, rng);
   if (nx.knockout && mine.score[0] === mine.score[1] && !mine.pens) mine.pens = rng() < 0.5 ? [4, 3] : [3, 4];
   S.play(cup ? c.cup : c.league, { score: mine.score, pens: mine.pens || null, goals: (mine.goals || []).map(function (g) { return { id: g.id, name: g.name }; }) }, sim, rng);
   record(W, c, mine, nx);
@@ -393,7 +437,7 @@ function advance(W, c, mine, sim, rng) {
   c.window = null; c.phase = 'season'; c.at++;
   while (c.at < c.cal.length && c.cal[c.at] === 'C' && !S.next(c.cup)) { S.play(c.cup, null, sim, rng); c.at++; }      // cup rounds I am not in are played without me
   half = c.league.rounds.length / 2;
-  if (!cup && c.league.round === half) { c.window = 'winter'; news(c, 'The winter transfer window is open until your next match.'); }
+  if (!cup && c.league.round === half && !isPro(c)) { c.window = 'winter'; news(c, 'The winter transfer window is open until your next match.'); }
   touch(c);
   if (c.at >= c.cal.length) endSeason(W, c, rng);
   return res;
@@ -423,6 +467,28 @@ function offers(W, c, sacked, rng) {
   for (i = rng() < 0.4 ? 2 : 1; i > 0 && pool.length; i--) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
   return out;
 }
+/* My whole career in numbers: { seasons, apps, goals, assists, trophies }. */
+function myTotals(W, c) {
+  if (!isPro(c)) return null;
+  var s = mySeason(W, c), t = { seasons: c.history.length + 1, apps: s.apps, goals: s.goals, assists: s.assists, trophies: c.trophies.length };
+  c.history.forEach(function (h) { if (h.me) { t.apps += h.me[0]; t.goals += h.me[1]; t.assists += h.me[2]; } });
+  return t;
+}
+/* A player's career: the clubs that would sign me. About my own level: a little above it after a good season, below it (and never
+   a bigger club than mine) after a poor one. One to three of them. */
+function proOffers(W, c, rng) {
+  if (!isPro(c)) return [];
+  var me = player(W, c, 'me'), L = level(W, c, c.club), s = mySeason(W, c), form = s.apps >= 5 ? s.rating : 6.5, good = form >= 7, poor = form < 6.2;
+  var target = poor ? Math.min(me.ovr - 4, L - 2) : me.ovr + (good ? 2 : -1), all = [], pool, out = [], n, i;
+  W.clubs.forEach(function (x) { var l = level(W, c, x.id); if (x.id !== c.club && (!poor || l <= L)) all.push({ id: x.id, l: l, d: Math.abs(l - target) }); });
+  all.sort(function (a, b) { return a.d - b.d || (a.id < b.id ? -1 : 1); });
+  pool = all.filter(function (x) { return x.d <= 6; }).slice(0, 6); if (!pool.length) pool = all.slice(0, 2);
+  n = 1 + (rng() < 0.6 ? 1 : 0) + (good && rng() < 0.5 ? 1 : 0);
+  var bigger = pool.filter(function (x) { return x.l > L; });
+  if (good && bigger.length) { i = Math.floor(rng() * bigger.length); out.push(bigger[i].id); pool.splice(pool.indexOf(bigger[i]), 1); }      // a good season always brings a step up, if there is one within reach
+  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0].id);
+  return out;
+}
 function cupRun(c) {
   if (!c.cup) return null;
   if (c.cup.champion === c.club) return 'Winner';
@@ -442,6 +508,12 @@ function endSeason(W, c, rng) {
   if (cup === 'Winner') c.trophies.push({ year: c.year, name: 'Continental Cup' });
   c.rep = clamp(c.rep + (pos === 1 ? 8 : 0) + (v.met ? (pos <= c.result.place - 3 ? 5 : 3) : pos === c.result.place + 1 ? -1 : -5) + (cup === 'Winner' ? 6 : cup === 'Final' ? 3 : 0) - (v.sacked ? 6 : 0), 5, 99);
   c.phase = 'end'; c.window = null; touch(c);
+  if (isPro(c)) {      // a player answers to nobody's board: his own numbers, who wants him, and whether he has played his last season
+    var mine = mySeason(W, c);
+    c.money = 0; c.result.prize = 0; c.result.sacked = false; c.result.me = mine; c.result.retire = player(W, c, 'me').age >= 38; c.result.offers = c.result.retire ? [] : proOffers(W, c, rng);
+    news(c, seasonName(c.year) + ': ' + (pos === 1 ? 'champions of the ' + c.league.name : ordinal(pos) + ' in the ' + c.league.name) + (cup === 'Winner' ? ', and winners of the Continental Cup' : '') + '. You played ' + mine.apps + (mine.apps === 1 ? ' match: ' : ' matches: ') + mine.goals + (mine.goals === 1 ? ' goal, ' : ' goals, ') + mine.assists + (mine.assists === 1 ? ' assist' : ' assists') + (mine.rating ? ', average mark ' + mine.rating.toFixed(1) : '') + '.' + (c.result.retire ? ' It was your last season.' : ''));
+    return;
+  }
   c.result.offers = offers(W, c, v.sacked, rng);
   news(c, seasonName(c.year) + ': ' + (pos === 1 ? 'champions of the ' + c.league.name : ordinal(pos) + ' in the ' + c.league.name) + (cup === 'Winner' ? ', and winners of the Continental Cup' : '') + '. ' + (v.sacked ? 'The board has let you go.' : v.met ? 'The board is pleased.' : 'The board wanted more.'));
 }
@@ -475,13 +547,13 @@ function retireAge(b) { return (b.line === 'GK' ? 37 : 35) + hash(b.id + '/ret')
 function everyone(W, c) { return Object.keys(W.players).concat(memo(c).list.map(function (m) { return m.id; })); }
 /* Other clubs' business: a bigger club takes the best man it can find, at a smaller one, for the weakest place in its eleven. */
 function deals(W, c, rng) {
-  var buyers = byLevel(W, c).filter(function (id) { return id !== c.club; }).slice(0, 20), done = [], i;
+  var pro = isPro(c), buyers = byLevel(W, c).filter(function (id) { return pro || id !== c.club; }).slice(0, 20), done = [], i;
   for (i = 0; i < 16; i++) {
     var b = buyers[Math.floor(rng() * buyers.length)], lu = lineup(W, c, b), L = level(W, c, b), weak = null, form = W.formations[lu.formation], k, best = null;
     for (k = 1; k < 11; k++) { var q = player(W, c, lu.xi[k]); if (!weak || q.ovr < weak.ovr) weak = { ovr: q.ovr, line: form[k][0] }; }
     W.clubs.forEach(function (x) {
-      if (x.id === b || x.id === c.club || level(W, c, x.id) > L - 1 || count(W, c, x.id) <= 18) return;
-      squad(W, c, x.id).forEach(function (pid) { var p = player(W, c, pid); if (p.line === weak.line && p.ovr >= weak.ovr + 2 && p.ovr <= L + 4 && p.age <= 30 && (!best || better(p, best) < 0)) best = p; });
+      if (x.id === b || (x.id === c.club && !pro) || level(W, c, x.id) > L - 1 || count(W, c, x.id) <= 18) return;
+      squad(W, c, x.id).forEach(function (pid) { var p = player(W, c, pid); if (pid !== 'me' && p.line === weak.line && p.ovr >= weak.ovr + 2 && p.ovr <= L + 4 && p.age <= 30 && (!best || better(p, best) < 0)) best = p; });
     });
     if (best) { done.push({ id: best.id, name: best.name, from: best.club, to: b, ovr: best.ovr }); c.moved[best.id] = b; touch(c); }
   }
@@ -490,39 +562,41 @@ function deals(W, c, rng) {
 /* Start the next season. to: the club whose offer I take (one of c.result.offers); without it I stay, which a sacked manager cannot. */
 function newSeason(W, c, rng, to) {
   var res = c.result, pid, p, gone = [], lost = [], i;
-  if (c.phase !== 'end' || !res) return false;
+  var pro = isPro(c);
+  if (c.phase !== 'end' || !res || (pro && res.retire)) return false;
   if (to !== undefined && to !== null) { if (res.offers.indexOf(to) < 0) return false; } else if (res.sacked) return false;
   c.history.push({ year: c.year, club: c.club, league: c.league.name, pos: res.pos, n: res.n, pts: res.pts, champion: res.champion, cup: res.cup, goal: res.goal, met: res.met, sacked: res.sacked });
+  if (pro) { var hm = mySeason(W, c); c.history[c.history.length - 1].me = [hm.apps, hm.goals, hm.assists, hm.rating, player(W, c, 'me').ovr]; }
   if (c.history.length > 60) c.history.shift();
   var moves = deals(W, c, rng);
   /* a young man who played half my matches comes on a point faster */
-  for (pid in c.stats) { p = player(W, c, pid); if (p && p.club === c.club && p.age <= 23 && p.ovr < p.pot && c.stats[pid][0] * 2 >= (c.played || 0) && (c.boost[pid] | 0) < 6) c.boost[pid] = (c.boost[pid] | 0) + 1; }
+  if (!pro) for (pid in c.stats) { p = player(W, c, pid); if (p && p.club === c.club && p.age <= 23 && p.ovr < p.pot && c.stats[pid][0] * 2 >= (c.played || 0) && (c.boost[pid] | 0) < 6) c.boost[pid] = (c.boost[pid] | 0) + 1; }
   touch(c);
-  everyone(W, c).forEach(function (id) { p = player(W, c, id); if (p.club !== 'gone' && p.age >= retireAge(p.base)) { if (p.club === c.club) gone.push(p.name); else if (W.team[p.club]) lost.push({ club: p.club, line: p.line }); c.moved[id] = 'gone'; } });
+  everyone(W, c).forEach(function (id) { p = player(W, c, id); if (p.club !== 'gone' && p.age >= retireAge(p.base)) { if (p.club === c.club && !pro) gone.push(p.name); else if (W.team[p.club]) lost.push({ club: p.club, line: p.line }); c.moved[id] = 'gone'; } });
   c.made = c.made.filter(function (m) { var id = m.slice(0, m.indexOf('|')); if (c.moved[id] !== 'gone') return true; delete c.moved[id]; delete c.boost[id]; return false; });      // an invented player who has retired is forgotten
   c.year++; touch(c);
   if (to) {      // a new job: that club's men as they would line up without me, its money, and a board with an open mind
-    var lu = lineup(W, c, to); c.club = to; c.squad = { formation: lu.formation, xi: lu.xi.slice(), bench: lu.bench.slice() }; c.money = budget(W, to); c.board.conf = 60; touch(c);
-    news(c, 'You are the new manager of ' + clubName(W, to) + '.');
+    var lu = lineup(W, c, to); c.club = to; c.squad = { formation: lu.formation, xi: lu.xi.slice(), bench: lu.bench.slice() }; c.money = pro ? 0 : budget(W, to); c.board.conf = 60; touch(c);
+    news(c, pro ? 'You have signed for ' + clubName(W, to) + '.' : 'You are the new manager of ' + clubName(W, to) + '.');
   }
   /* every other club: a youngster for each man who retired, and more if a line has run short */
-  lost.forEach(function (x) { if (x.club !== c.club) regen(W, c, x.club, x.line); });
+  lost.forEach(function (x) { if (pro || x.club !== c.club) regen(W, c, x.club, x.line); });
   W.clubs.forEach(function (x) {
-    if (x.id === c.club) return; var need = { GK: 2, DEF: 6, MID: 6, FWD: 4 }, line, guard = 0;
+    if (x.id === c.club && !pro) return; var need = { GK: 2, DEF: 6, MID: 6, FWD: 4 }, line, guard = 0;
     for (line in need) while (count(W, c, x.id, line) < need[line] && guard++ < 12) regen(W, c, x.id, line);
     while (count(W, c, x.id) < 20 && guard++ < 24) regen(W, c, x.id, ['DEF', 'MID', 'FWD'][guard % 3]);
   });
   /* my academy: two boys a summer */
   var L = level(W, c, c.club), boys = [];
-  for (i = 0; i < 2; i++) { var x = rng(), line = x < 0.1 ? 'GK' : x < 0.4 ? 'DEF' : x < 0.75 ? 'MID' : 'FWD', ovr = clamp(Math.round(L - 22 + rng() * 10), 46, 68), luck = rng(); boys.push(invented(W, c, c.club, line, homeOf(W, c.club), 16 + Math.floor(rng() * 3), ovr, Math.min(92, ovr + 8 + Math.floor(luck * luck * 18)))); }      // most will make a squad player; now and then one is a star
+  if (!pro) for (i = 0; i < 2; i++) { var x = rng(), line = x < 0.1 ? 'GK' : x < 0.4 ? 'DEF' : x < 0.75 ? 'MID' : 'FWD', ovr = clamp(Math.round(L - 22 + rng() * 10), 46, 68), luck = rng(); boys.push(invented(W, c, c.club, line, homeOf(W, c.club), 16 + Math.floor(rng() * 3), ovr, Math.min(92, ovr + 8 + Math.floor(luck * luck * 18)))); }      // most will make a squad player; now and then one is a star
   if (moves.length) { moves.sort(function (a, b) { return b.ovr - a.ovr; }); news(c, 'Elsewhere: ' + moves.slice(0, 3).map(function (m) { return m.name + ' joined ' + clubName(W, m.to) + ' from ' + clubName(W, m.from); }).join('; ') + '.'); }
   if (gone.length) news(c, 'Retired: ' + gone.join(', ') + '.');
-  news(c, 'From the academy: ' + boys.map(function (b) { return b.name + ' (' + b.age + ', ' + b.pos + ')'; }).join(' and ') + '.');
-  c.stats = {}; c.out = {}; c.why = {}; c.played = 0; c.result = null; c.phase = 'pre'; c.window = 'summer';
+  if (boys.length) news(c, 'From the academy: ' + boys.map(function (b) { return b.name + ' (' + b.age + ', ' + b.pos + ')'; }).join(' and ') + '.');
+  c.stats = {}; c.out = {}; c.why = {}; c.played = 0; c.result = null; c.phase = 'pre'; c.window = pro ? null : 'summer'; if (pro) c.rate = [0, 0];
   mend(W, c); touch(c);
   var conf = c.board.conf; newLeague(W, c, rng); c.board.conf = conf;
   newCup(W, c, rng, to ? undefined : (res.pos <= (res.n >= 12 ? 4 : 2) || res.cup === 'Winner')); calendar(c); touch(c);
-  news(c, seasonName(c.year) + ' begins. The board wants ' + GOAL_TEXT[c.board.goal](c.league.ids.length) + '.');
+  news(c, seasonName(c.year) + ' begins. ' + (pro ? clubName(W, c.club) + ' are aiming for ' : 'The board wants ') + GOAL_TEXT[c.board.goal](c.league.ids.length) + '.');
   return true;
 }
 function regen(W, c, club, line) {
@@ -542,13 +616,29 @@ function newLeague(W, c, rng) {
   c.league = root.Season.newLeague({ ids: lg.ids, me: c.club, legs: 2, name: lg.name, rng: rng }); c.mixed = lg.mixed;
   c.board = { goal: goalFor(lg.ids.indexOf(c.club) + 1, lg.ids.length), conf: c.board ? c.board.conf : 60 };
 }
-function start(W, id, rng) {
+/* My player as the career keeps him: a name, a line (never the goal), an overall, a number, and the age he started at. */
+function cleanName(v) { return String(v === undefined || v === null ? '' : v).replace(/<[^>]*>/g, ' ').replace(/[\u0000-\u001f<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 14).trim(); }
+function meFrom(o, old) {
+  if (!o || typeof o !== 'object') return null;
+  var num = function (v) { return typeof v === 'number' && v === v && isFinite(v); }, name = typeof o.name === 'string' ? cleanName(o.name) : '', line = ME_POS[o.line] ? o.line : old ? old.line : null;
+  if (!name) name = old ? old.name : ''; if (!name || !line) return null;
+  return { name: name, line: line, ovr: num(o.ovr) ? clamp(Math.round(o.ovr), 40, 99) : old ? old.ovr : 60, num: num(o.num) && o.num >= 1 && o.num <= 99 ? Math.round(o.num) : old ? old.num : 10, age0: num(o.age0) && o.age0 >= 15 && o.age0 <= 45 ? Math.round(o.age0) : old ? old.age0 : 17 };
+}
+/* My player has changed (he got better, took another number, moved to another line): the squad's man follows. */
+function setMe(W, c, o) {
+  if (!isPro(c)) return false; var me = meFrom(o, c.me); if (!me) return false;
+  me.age0 = c.me.age0; c.me = me; touch(c); return true;
+}
+/* o.pro: { name, line, ovr, num } starts a player's career at this club instead of a manager's. */
+function start(W, id, rng, o) {
   if (!W.team.hasOwnProperty(id)) return null;
+  var pro = o && o.pro ? meFrom(o.pro, null) : null; if (o && o.pro && (!pro || !ME_POS[o.pro.line])) return null;
   var t = W.team[id], c = { v: 1, rev: 0, seed: Math.floor(rng() * 1e9), year: 0, club: id, money: 0, moved: {}, made: [], next: 1, boost: {}, out: {}, cards: {}, stats: {}, squad: null, league: null, cup: null, board: null, rep: 0,
     news: [], history: [], trophies: [], phase: 'pre', window: 'summer', result: null, cal: [], at: 0, why: {}, played: 0, mixed: false };
   c.squad = { formation: t.formation, xi: W.byClub[id].slice(0, 11), bench: W.byClub[id].slice(11, 11 + t.bench.length) };
   c.money = budget(W, id);
   c.rep = clamp(Math.round(W.level[id]) - 25, 30, 70);
+  if (pro) { c.kind = 'pro'; c.me = pro; c.rate = [0, 0]; c.window = null; c.money = 0; }
   newLeague(W, c, rng); c.board.conf = 60; newCup(W, c, rng); calendar(c);
   return c;
 }
@@ -561,6 +651,11 @@ function tidy(W, o) {
   var known = function (id) { return typeof id === 'string' && W.team.hasOwnProperty(id); }, obj = function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); }, c = o, pid, k, L;
   if (!obj(c) || c.v !== 1 || !known(c.club) || !num(c.year) || c.year < 0 || c.year > 500 || c.year !== Math.floor(c.year)) return null;
   if (['pre', 'season', 'end'].indexOf(c.phase) < 0 || !obj(c.moved) || !obj(c.squad) || !Array.isArray(c.squad.xi) || !Array.isArray(c.squad.bench)) return null;
+  if (c.kind === 'pro') {      // a player's career needs its player
+    var me = obj(c.me) && typeof c.me.name === 'string' && ME_POS[c.me.line] ? meFrom(c.me, null) : null; if (!me) return null;
+    c.me = me; c.rate = Array.isArray(c.rate) && c.rate.length === 2 && num(c.rate[0]) && num(c.rate[1]) && c.rate[0] >= 0 && c.rate[1] >= 0 ? [tenth(c.rate[0]), Math.round(c.rate[1])] : [0, 0];
+    delete c.moved.me;
+  } else { delete c.kind; delete c.me; delete c.rate; }
   L = c.league; if (!obj(L) || L.kind !== 'league' || !Array.isArray(L.ids) || !L.ids.every(known) || L.me !== c.club || !Array.isArray(L.rounds) || !Array.isArray(L.res) || !num(L.round) || !obj(L.goals)) return null;
   if (!Array.isArray(c.cal) || !c.cal.length || !c.cal.every(function (x) { return x === 'L' || x === 'C'; })) return null;
   if (c.cup !== null) { L = c.cup; if (!obj(L) || L.kind !== 'tour' || !Array.isArray(L.ids) || !L.ids.every(known) || L.me !== c.club || !Array.isArray(L.groups) || L.groups.length !== 8 || !obj(L.goals)) return null; }
@@ -587,7 +682,8 @@ function tidy(W, o) {
   c.news = (Array.isArray(c.news) ? c.news : []).filter(function (n) { return obj(n) && num(n.y) && typeof n.text === 'string'; }).slice(0, 30);
   c.history = (Array.isArray(c.history) ? c.history : []).filter(function (h) { return obj(h) && num(h.year) && known(h.club) && num(h.pos) && num(h.n); }).slice(-60);
   c.trophies = (Array.isArray(c.trophies) ? c.trophies : []).filter(function (t) { return obj(t) && num(t.year) && typeof t.name === 'string'; }).slice(-200);
-  c.window = c.window === 'summer' || c.window === 'winter' ? c.window : null;
+  c.window = c.kind !== 'pro' && (c.window === 'summer' || c.window === 'winter') ? c.window : null;
+  if (c.kind === 'pro') { c.money = 0; c.history.forEach(function (h) { if (!(Array.isArray(h.me) && h.me.length === 5 && h.me.every(num))) delete h.me; }); if (c.phase === 'end') { c.result.sacked = false; c.result.retire = !!c.result.retire; c.result.me = mySeason(W, c); } }
   if (!W.formations[c.squad.formation]) c.squad.formation = W.team[c.club].formation;
   var seen = {}; c.squad.xi = c.squad.xi.slice(0, 11).map(function (p) { if (typeof p !== 'string' || !mine[p] || seen[p]) return null; seen[p] = 1; return p; }); while (c.squad.xi.length < 11) c.squad.xi.push(null);
   c.squad.bench = c.squad.bench.filter(function (p) { if (typeof p !== 'string' || !mine[p] || seen[p]) return false; seen[p] = 1; return true; }).slice(0, 7);
@@ -596,7 +692,7 @@ function tidy(W, o) {
   return c.squad.xi.every(Boolean) ? c : null;
 }
 
-var api = { world: world, value: value, start: start, player: player, squad: squad, lineup: lineup, team: team, level: level, touch: touch, tidy: tidy, next: next, advance: advance, newSeason: newSeason, prize: prize, verdict: verdict, offers: offers, seasonName: seasonName, GOAL_TEXT: GOAL_TEXT, GOAL_SHORT: GOAL_SHORT, budget: budget, CUP_STAGES: CUP_STAGES, market: market, price: price, canBuy: canBuy, buy: buy, bid: bid, canSell: canSell, sell: sell, release: release, money: money, setSlot: setSlot, setBench: setBench, setFormation: setFormation, best: best, unavailable: unavailable, leagueOf: leagueOf, goalPlace: goalPlace, GOALS: GOALS, LINE: LINE, MAX_SQUAD: MAX_SQUAD, MIN_SQUAD: MIN_SQUAD, slotPos: slotPos };
+var api = { world: world, value: value, start: start, player: player, squad: squad, lineup: lineup, team: team, level: level, touch: touch, tidy: tidy, next: next, advance: advance, newSeason: newSeason, prize: prize, verdict: verdict, offers: offers, seasonName: seasonName, GOAL_TEXT: GOAL_TEXT, GOAL_SHORT: GOAL_SHORT, budget: budget, CUP_STAGES: CUP_STAGES, market: market, price: price, canBuy: canBuy, buy: buy, bid: bid, canSell: canSell, sell: sell, release: release, money: money, setSlot: setSlot, setBench: setBench, setFormation: setFormation, best: best, unavailable: unavailable, leagueOf: leagueOf, goalPlace: goalPlace, GOALS: GOALS, LINE: LINE, MAX_SQUAD: MAX_SQUAD, MIN_SQUAD: MIN_SQUAD, slotPos: slotPos, meSlot: meSlot, setMe: setMe, mySeason: mySeason, myTotals: myTotals, layOff: layOff, proOffers: proOffers, isPro: isPro };
 if (typeof module !== 'undefined' && module.exports) { module.exports = api; if (!root.Season) root.Season = require('./season.js'); }
 root.Career = api;
 })(typeof window !== 'undefined' ? window : globalThis);

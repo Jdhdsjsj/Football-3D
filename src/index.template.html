@@ -53,14 +53,14 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
 <!-- ============ Title ============ -->
 <style>
 #scr-title{align-items:flex-end;background:linear-gradient(75deg,rgba(7,11,24,.95) 0%,rgba(7,11,24,.72) 38%,rgba(7,11,24,0) 72%)}
-#scr-title .wrap{display:flex;flex-direction:column;gap:clamp(12px,2vw,22px);max-width:min(860px,100%)}
-#scr-title h1{font-size:clamp(44px,min(12vw,21vh),168px);font-weight:900;letter-spacing:-.005em}
+#scr-title .wrap{display:flex;flex-direction:column;gap:clamp(10px,1.6vw,18px);max-width:min(860px,100%)}
+#scr-title h1{font-size:clamp(44px,min(11vw,17.5vh),150px);font-weight:900;letter-spacing:-.005em}
 @media (max-height:470px){#demo-tag{display:none}}
 #scr-title h1 b{color:var(--amber);font-weight:900}
 #scr-title p{margin:0;max-width:44ch;color:#d3daf2;font-size:clamp(15px,1.5vw,18px)}
 #demo-tag{position:absolute;right:clamp(16px,3.2vw,44px);top:clamp(16px,3.2vw,44px);text-align:right;background:rgba(7,11,24,.78);padding:9px 13px 7px}
 #scr-title .fine{font-size:14px;color:var(--muted)}
-#scr-title .row .btn{font-size:clamp(15px,1.7vw,21px);padding:clamp(8px,1.1vw,13px) clamp(14px,1.8vw,24px)}      /* nine ways in: smaller buttons, so they fit in two rows */
+#scr-title .row .btn{font-size:clamp(15px,1.7vw,21px);padding:clamp(8px,1.1vw,13px) clamp(14px,1.8vw,24px)}      /* a dozen ways in: smaller buttons, so they fit in three rows */
 @media (max-height:470px){#scr-title .wrap>p:not(.fine){display:none}#scr-title h1{font-size:clamp(34px,13vh,64px)}#scr-title .row{gap:6px}#scr-title .row .btn{font-size:14px;padding:7px 12px}}
 #demo-tag b{display:block;font:800 clamp(16px,1.8vw,22px)/1.1 var(--display);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
 </style>
@@ -69,11 +69,12 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
   <div class="wrap">
     <span class="label">Original 11 v 11 arcade football</span>
     <h1>Floodlight <b>Cup</b></h1>
-    <p>Real clubs, national teams and a crowd that sings for each of them. Manage a club through season after season, play a league season or a 32-team group cup, or win three ties under the lights and the cup is yours.</p>
+    <p>Real clubs, national teams and a crowd that sings for each of them. Manage a club season after season, live one player's whole career, play a league or a 32-team group cup, or win three ties under the lights.</p>
     <div class="row">
       <button class="btn primary" id="b-cup"><span>Play the cup</span></button>
       <button class="btn" id="b-continue" hidden><span>Continue cup</span></button>
       <button class="btn" id="b-career"><span>Career</span></button>
+      <button class="btn" id="b-pro"><span>Player career</span></button>
       <button class="btn" id="b-league"><span>League season</span></button>
       <button class="btn" id="b-tour"><span>Group cup</span></button>
       <button class="btn" id="b-quick"><span>Quick match</span></button>
@@ -237,11 +238,12 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 .dots{display:flex;gap:8px;flex-wrap:wrap}.dots i{width:22px;height:22px;border-radius:50%;background:#26305a;border:2px solid #3a4680}.dots i.g{background:#49d0a0;border-color:#49d0a0}.dots i.s{background:#ffbe3b;border-color:#ffbe3b}
 /* Manager career */
 #scr-career .card{overflow:hidden}#scr-career .card.wide{width:min(1040px,100%)}
-.cahead{display:flex;align-items:center;gap:12px;min-width:0}.cahead svg{width:48px;height:48px;flex:none}.cahead h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cahead{display:flex;align-items:center;gap:12px;min-width:0}.cahead svg{width:48px;height:48px;flex:none}.cahead h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:.16em;margin-bottom:-.16em}
 .calist{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:6px;align-content:start}
 .calist .cardrow i{background:transparent;color:var(--amber);font:800 13px var(--body);letter-spacing:.02em;padding:0;white-space:nowrap}
 .cardrow.dim{opacity:.55}.cardrow.xi{border-left-color:#49d0a0}.cardrow.bn{border-left-color:#c2c9d6}.cardrow.outm{border-left-color:#ff5d5d}.cardrow.outm small{color:#ff9d9d}
-.slot.outm{border-left-color:#ff5d5d}.slot.outm small{color:#ff9d9d}
+.slot.outm{border-left-color:#ff5d5d}.slot.outm small{color:#ff9d9d}.slot.me,.cardrow.me{border-left-color:#49d0a0;background:#0e2233}.slot.me small,.cardrow.me small{color:#8ff0cc}
+#ca-me p{margin:0;font-size:14px;color:#c9d2ee}
 .cagrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}.cagrid h3,#ca-offers h3{font:900 clamp(18px,2.4vw,26px)/1.05 var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0}
 .cagrid p,#ca-news p,#ca-offers p,#ca-c-body p{margin:0;font-size:14px;color:#c9d2ee}#ca-news p+p{border-top:1px solid var(--line);padding-top:5px}
 .meter{height:10px;background:#0a0f20;border:1px solid var(--line)}.meter u{display:block;height:100%;width:var(--v);background:linear-gradient(90deg,#ff5d5d,#ffbe3b 45%,#49d0a0)}
@@ -427,7 +429,8 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
     <div class="chips tabs" id="ca-tabs"></div>
     <div class="clubbody" id="ca-body">
       <div class="clubpane" id="ca-new" hidden>
-        <p class="fine">Take charge of a real club for as many seasons as you like. Pick the eleven, buy and sell in the summer and winter windows, bring boys through from the academy, and give the board what it asks for. Players grow, grow old and retire; do well and bigger clubs will ask for you.</p>
+        <p class="fine" id="ca-new-info">Take charge of a real club for as many seasons as you like. Pick the eleven, buy and sell in the summer and winter windows, bring boys through from the academy, and give the board what it asks for. Players grow, grow old and retire; do well and bigger clubs will ask for you.</p>
+        <div class="cpbox" id="ca-me" hidden><span class="label">Your player</span><p id="ca-me-who"></p></div>
         <div class="chips" id="ca-lg"></div>
         <div class="calist" id="ca-clubs"></div>
       </div>
@@ -438,11 +441,11 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
       </div>
       <div class="clubpane" id="ca-squad" hidden>
         <div class="lines" id="ca-rows"></div>
-        <div class="opt cl"><span class="label">Shape</span><div class="chips" id="ca-form"></div></div>
-        <div class="row"><button class="btn" id="b-ca-best" type="button"><span>Best eleven</span></button></div>
+        <div class="opt cl" id="ca-shape"><span class="label">Shape</span><div class="chips" id="ca-form"></div></div>
+        <div class="row" id="ca-best-row"><button class="btn" id="b-ca-best" type="button"><span>Best eleven</span></button></div>
         <span class="label">Bench</span><div class="calist" id="ca-bench"></div>
         <span class="label" id="ca-all-label">Everybody</span><div class="calist" id="ca-all"></div>
-        <p class="fine">Pick a place in the eleven or on the bench to change who is there; pick a man in the list for everything else about him. ~ marks an overall that is an estimate.</p>
+        <p class="fine" id="ca-squad-note">Pick a place in the eleven or on the bench to change who is there; pick a man in the list for everything else about him. ~ marks an overall that is an estimate.</p>
       </div>
       <div class="clubpane" id="ca-market" hidden>
         <p class="fine" id="ca-win"></p>
@@ -452,7 +455,7 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
       <div class="clubpane" id="ca-table" hidden><div class="chips" id="ca-t-kind"></div><div class="catable" id="ca-t-body"></div></div>
       <div class="clubpane" id="ca-club" hidden><div id="ca-c-body"></div><div class="opt cl"><span class="label">Level</span><div class="chips" id="ca-o-diff"></div><span class="label">Half length</span><div class="chips" id="ca-o-half"></div></div><div class="row"><button class="btn" id="b-ca-end" type="button"><span>End this career</span></button></div></div>
     </div>
-    <div class="row" id="ca-row"><button class="btn primary" id="b-ca-play"><span>Play</span></button><button class="btn" id="b-ca-sim"><span>Simulate</span></button><button class="btn" id="b-ca-tac"><span>Tactics</span></button><button class="btn" id="b-ca-back"><span>Back</span></button></div>
+    <div class="row" id="ca-row"><button class="btn primary" id="b-ca-play"><span>Play</span></button><button class="btn" id="b-ca-sim"><span>Simulate</span></button><button class="btn" id="b-ca-tac"><span>Tactics</span></button><button class="btn" id="b-ca-me" hidden><span>My player</span></button><button class="btn" id="b-ca-back"><span>Back</span></button></div>
   </div>
   <div class="picker" id="ca-sheet" hidden><div class="pcard"><div class="phead"><h3 id="ca-sheet-title">Pick</h3><button class="chip" type="button" id="ca-sheet-close">Close</button></div><p class="fine" id="ca-sheet-info"></p><div class="calist" id="ca-sheet-list"></div><div class="row" id="ca-sheet-row"></div></div></div>
 </section>
@@ -556,7 +559,7 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
   <div id="me2" hidden><span class="label" id="me2-pos"></span><b id="me2-name"></b><span class="foot" id="me2-foot"></span><div class="st"><i id="me2-st"></i></div></div>
   <div id="corner"><div id="sung"><i></i><span></span></div><div id="hint"></div></div>
   <div id="replay" hidden><i></i><b id="replay-tag">Replay</b><span id="replay-skip">Any key skips</span><u id="replay-bar"></u></div>
-  <div id="comm" hidden lang="tr"><span class="label">Spiker</span><p id="comm-text"></p></div>
+  <div id="comm" hidden lang="en"><span class="label">Commentary</span><p id="comm-text"></p></div>
   <div id="lineups" hidden><div class="lu" id="lu-0"></div><div class="lu" id="lu-1"></div></div>
 </div>
 

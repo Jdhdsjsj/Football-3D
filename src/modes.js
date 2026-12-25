@@ -41,8 +41,14 @@ function withPlayer(team, me) {
   out.players = team.players.map(function (p) { var q = {}; for (var j in p) q[j] = p[j]; return q; });
   var gone = out.players[slot];
   out.players.forEach(function (p, i) { if (i !== slot && p.num === me.num) p.num = gone.num; });      // whoever had his number takes the one that has come free
-  out.players[slot] = { name: me.name, num: me.num, look: me.skin, hair: me.hair, boots: me.boots, foot: me.foot, mine: true, r: { ovr: overall(me), pac: me.a.pac, sho: me.a.sho, pas: me.a.pas, dri: me.a.dri, def: me.a.def, phy: me.a.phy } };
+  out.players[slot] = asMan(me);
   return out;
+}
+/* My player as one of a side's men: his name, number, looks, better foot and what he can do. more: anything else the sheet should say about him. */
+function asMan(me, more) {
+  var p = { name: me.name, num: me.num, look: me.skin, hair: me.hair, boots: me.boots, foot: me.foot, mine: true, r: { ovr: overall(me), pac: me.a.pac, sho: me.a.sho, pas: me.a.pas, dri: me.a.dri, def: me.a.def, phy: me.a.phy } }, k;
+  for (k in more || {}) p[k] = more[k];
+  return p;
 }
 /* What a match was for him: the goals and assists that were his own (those of a man who came on for him are not), and the man himself
    if he is still on the pitch. Nothing if he was not in that side. */
@@ -57,6 +63,15 @@ function played(match, side, me) {
 function earn(me, s) {
   var g = Math.max(0, s.goals | 0), a = Math.max(0, s.assists | 0), n = Math.min(5, 1 + g + a + (s.motm ? 1 : 0));
   me.pts += n; me.played++; me.goals += g; me.assists += a; return n;
+}
+
+/* A mark out of ten for one man's match. s: goals, assists, shots, passes (that reached a team-mate), tackles, result ('win', 'draw',
+   'loss'), yellow, red. Six is an ordinary afternoon. */
+function rating(s) {
+  s = s || {}; var n = function (v) { return typeof v === 'number' && v > 0 ? v : 0; }, g = n(s.goals), v = 6;
+  v += g > 0 ? 1.2 + (g - 1) * 0.9 : 0; v += n(s.assists) * 0.7 + Math.min(0.9, n(s.passes) * 0.02) + Math.min(1, n(s.tackles) * 0.2) + Math.min(0.4, n(s.shots) * 0.1);
+  v += s.result === 'win' ? 0.3 : s.result === 'loss' ? -0.3 : 0; if (s.yellow) v -= 0.3; if (s.red) v -= 1.5;
+  return Math.round(clamp(v, 3, 10) * 10) / 10;
 }
 
 /* The free-kick challenge. A number of free kicks to the side I play, one after another, from spots around the edge of the area.
@@ -97,7 +112,7 @@ FreeKicks.prototype = {
   }
 };
 
-var api = { KEYS: KEYS, NAMES: NAMES, TOP: TOP, START: START, newPlayer: newPlayer, overall: overall, stars: stars, spend: spend, tidy: tidy, withPlayer: withPlayer, played: played, earn: earn, SKINS: SKINS, HAIRS: HAIRS, BOOTS: BOOTS, FreeKicks: FreeKicks, SPOTS: SPOTS };
+var api = { KEYS: KEYS, NAMES: NAMES, TOP: TOP, START: START, newPlayer: newPlayer, overall: overall, stars: stars, spend: spend, tidy: tidy, withPlayer: withPlayer, asMan: asMan, played: played, earn: earn, rating: rating, SKINS: SKINS, HAIRS: HAIRS, BOOTS: BOOTS, FreeKicks: FreeKicks, SPOTS: SPOTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Modes = api;
 })(typeof window !== 'undefined' ? window : globalThis);

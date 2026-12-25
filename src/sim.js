@@ -46,7 +46,13 @@ var DIFF = {
   normal: { speed: 0.95, think: 0.30, passNoise: 1.1, shotNoise: 1.45, tackle: 1.2, tk: -0.14, react: 0.04, flair: 0.5, mark: 0.50, press: 1.0, offsideErr: 0.25, gkErr: 1.0, pen: 0.46, runs: 0 },
   hard:   { speed: 1.04, think: 0.17, passNoise: 0.8, shotNoise: 0.85, tackle: 3.1, tk: 0.06, react: 0.0, flair: 0.8, mark: 0.75, press: 1.2, offsideErr: 0.1, gkErr: 0.75, pen: 0.58, runs: 1 },
   legend: { speed: 1.08, think: 0.10, passNoise: 0.6, shotNoise: 0.62, tackle: 4.2, tk: 0.14, react: 0.0, flair: 0.95, mark: 0.90, press: 1.35, offsideErr: 0.04, gkErr: 0.6, pen: 0.68, runs: 1 },
-  mates:  { speed: 0.99, think: 0.30, passNoise: 1.1, shotNoise: 1.25, tackle: 1.7, tk: -0.02, react: 0.03, flair: 0.5, mark: 0.60, press: 1.0, offsideErr: 0.25, gkErr: 0.95, pen: 0.46, runs: 1 }
+  mates:  { speed: 0.99, think: 0.30, passNoise: 1.1, shotNoise: 1.25, tackle: 1.7, tk: -0.02, react: 0.03, flair: 0.5, mark: 0.60, press: 1.0, offsideErr: 0.25, gkErr: 0.95, pen: 0.46, runs: 1 },
+  /* My team-mates when I play one man only. They have the ball most of the time, so they are about as good as the side they
+     face: a little better on Easy, level on Normal, a little worse on Hard, and a level below on Legend. */
+  lockEasy:   { speed: 0.91, think: 0.42, passNoise: 1.6, shotNoise: 2.0, tackle: 0.8, tk: -0.24, react: 0.1, flair: 0.3, mark: 0.40, press: 0.8, offsideErr: 0.45, gkErr: 1.8, pen: 0.36, runs: 0 },
+  lockNormal: { speed: 0.95, think: 0.30, passNoise: 1.1, shotNoise: 1.45, tackle: 1.2, tk: -0.14, react: 0.04, flair: 0.5, mark: 0.50, press: 1.0, offsideErr: 0.25, gkErr: 1.0, pen: 0.46, runs: 0 },
+  lockHard:   { speed: 1.02, think: 0.2, passNoise: 0.9, shotNoise: 1.0, tackle: 2.6, tk: 0.02, react: 0.01, flair: 0.7, mark: 0.68, press: 1.15, offsideErr: 0.14, gkErr: 0.82, pen: 0.55, runs: 1 },
+  lockLegend: { speed: 1.04, think: 0.17, passNoise: 0.8, shotNoise: 0.85, tackle: 3.1, tk: 0.06, react: 0.0, flair: 0.8, mark: 0.75, press: 1.2, offsideErr: 0.1, gkErr: 0.75, pen: 0.58, runs: 1 }
 };
 
 /* Skill moves. dur: seconds. safe: the part of the move, 0 to 1, in which a challenge usually fails. cost: energy. */
@@ -158,14 +164,17 @@ class Match {
   }
 
   _team(i, data, dir) {
-    var diffName = this.human < 0 ? 'normal' : (i === this.human || this.two) ? 'mates' : (this.o.difficulty || 'normal');
+    var lockOn = this.human >= 0 && !this.two && typeof this.o.lock === 'number' && this.o.lock === Math.floor(this.o.lock) && this.o.lock >= 1 && this.o.lock <= 10, LOCK = { easy: 'lockEasy', normal: 'lockNormal', hard: 'lockHard', legend: 'lockLegend' };
+    var diffName = this.human < 0 ? 'normal' : (i === this.human || this.two) ? (lockOn ? LOCK[this.o.difficulty] || 'lockNormal' : 'mates') : (this.o.difficulty || 'normal');
     var diff = DIFF[diffName] || DIFF.normal;
     var form = FORMATIONS[this.o['formation' + i] || data.formation] || FORMATIONS['4-4-2'];
     var t = { i: i, data: data, dir: dir, score: 0, players: [], out: [], ctrl: null, isHuman: this.human >= 0 && (i === this.human || this.two), autoSwitchT: 0, idleT: 0, ctrlAuto: false, diff: diff, phase: 'def', offLine: 0, chaser: null, presser: null,
       stats: { shots: 0, onTarget: 0, passes: 0, passOk: 0, tackles: 0, fouls: 0, corners: 0, offsides: 0, saves: 0, poss: 0, yellows: 0, reds: 0 }, reds: 0, subsLeft: 5, subQueue: [], bench: [] };
     /* Tactics. A side a person plays starts balanced (or as set before kick-off); the computer's sides play to their strengths, except on Easy. */
-    var mine = t.isHuman, style = mine ? cleanTac(this.o['tactics' + i], TAC0) : (diffName === 'easy' ? cleanTac(null, TAC0) : styleFor(data));
-    if (!mine && diffName === 'normal' && this.human >= 0) style.press = Math.min(style.press, 0);      // against a person, only the harder levels press high
+    /* One player only (o.lock: a place in the eleven, never the keeper): the person plays that man and nobody else, and the side looks after itself. */
+    var lockAt = t.isHuman && lockOn ? this.o.lock : -1;
+    var mine = t.isHuman && lockAt < 0, style = mine ? cleanTac(this.o['tactics' + i], TAC0) : (diffName === 'easy' ? cleanTac(null, TAC0) : styleFor(data));
+    if (!t.isHuman && diffName === 'normal' && this.human >= 0 && !lockOn) style.press = Math.min(style.press, 0);      // against a person, only the harder levels press high (against ten computer players and one person, any level may)
     t.tac = style; t.baseTac = cleanTac(style, TAC0); t.adapt = !mine && diffName !== 'easy'; t.takers = { pen: -1, fk: -1, corner: -1 }; t.overlap = null; t.lateRun = null;
     var R = data.rating, self = this;
     var r = function () { return self.rng() - 0.5; };
@@ -186,7 +195,7 @@ class Match {
         id: i * 11 + k, team: i, idx: k, role: role, slot: { x: f[1], y: f[2] }, pid: pd.pid || null,
         name: pd.name, num: pd.num, look: pd.look || 0, hair: pd.hair >= 0 ? pd.hair : -1, boots: pd.boots >= 0 ? pd.boots : -1, ovr: Math.round(rating), stars: A.stars, phy: A.phy, foot: pd.foot === 'L' || pd.foot === 'R' ? pd.foot : footOf(pd.name, role, f[2]), wf: weakOf(pd.name, rating),
         x: 0, y: 0, vx: 0, vy: 0, face: dir > 0 ? 0 : Math.PI,
-        pace: A.pace * diff.speed, shot: A.shot, pass: A.pass, tackle: A.tackle, ctl: A.ctl,
+        pace: A.pace * (k === lockAt ? DIFF.mates.speed : diff.speed), shot: A.shot, pass: A.pass, tackle: A.tackle, ctl: A.ctl,
         gk: role === 'GK' ? q : 0,
         state: 'run', stateT: 0, kickCd: 0, tackleCd: 0, stun: 0, rootT: 0, stamina: 1, anim: this.rng() * 6.28, aiT: this.rng() * 0.3,
         tx: 0, ty: 0, sprint: false, manual: false, mvx: 0, mvy: 0, saveMode: false, saveY: 0, saveT: 9,
@@ -196,6 +205,7 @@ class Match {
       };
       t.players.push(p); if (role !== 'GK') t.out.push(p);
     }
+    t.lock = lockAt >= 0 ? t.players[lockAt] : null; if (t.lock) t.ctrl = t.lock;
     // the bench: the same kind of player, made with the other dice
     var B = data.bench || [], x = this.rngX, lx = function () { return x() - 0.5; };
     for (k = 0; k < B.length; k++) {
@@ -211,6 +221,8 @@ class Match {
   ev(type, extra) { var e = extra || {}; e.type = type; this.events.push(e); }
   inOwnBox(t, x, y) { var xt = x * t.dir; return xt < -(HX - BOX_X) && xt > -HX - 1 && Math.abs(y) < BOX_HY; }
   ctrlPlayer() { return this.human >= 0 ? this.teams[this.human].ctrl : null; }
+  /* Is this man for a person to play when it is his turn (a kick to take, a celebration)? With one player only, just the locked man. */
+  _mine(t, p) { return t.isHuman && (!t.lock || p === t.lock); }
   /* Is this the man a person is playing right now? (Either person, when there are two.) */
   isCtrl(p) { if (!p || p.team > 1) return false; var t = this.teams[p.team]; return t.isHuman && t.ctrl === p; }
   _len() { return this.half > 2 ? this.etSeconds : this.halfSeconds; }      // how long this period lasts
@@ -229,6 +241,7 @@ class Match {
   setTakers(ti, o) { var t = this.teams[ti]; ['pen', 'fk', 'corner'].forEach(function (k) { if (o && o[k] !== undefined) t.takers[k] = typeof o[k] === 'number' && o[k] >= 0 && o[k] <= 10 && o[k] === Math.floor(o[k]) ? o[k] : -1; }); return t.takers; }
   _named(t, kind) { var k = t.takers[kind]; if (!(k >= 0)) return null; for (var i = 0; i < t.players.length; i++) if (t.players[i].idx === k && !t.players[i].off) return t.players[i]; return null; }
   setCtrl(t, p) {
+    if (t.lock) p = t.lock.off ? null : t.lock;      // one player only: he is the man I play, whoever was asked for
     if (t.ctrl && t.ctrl !== p) { t.ctrl.charging = false; t.ctrl.charge = 0; t.ctrl.buffer = null; }
     t.ctrl = p;
   }
@@ -432,7 +445,7 @@ class Match {
         if (pr < 0 && b.x * d > 8) { a.tx = lx + ux * 6; a.ty = ly + uy * 6; a.sprint = false; }      // a low block: in their half he only stands off
         // last-ditch slide from the front or side
         var db = hyp(a.x - b.x, a.y - b.y);
-        if (!t.isHuman && a.state === 'run' && a.tackleCd <= 0 && db > 1.6 && db < 3.2) {
+        if ((!t.isHuman || t.lock) && a.state === 'run' && a.tackleCd <= 0 && db > 1.6 && db < 3.2) {
           var front = ((a.x - owner.x) * Math.cos(owner.face) + (a.y - owner.y) * Math.sin(owner.face)) / (hyp(a.x - owner.x, a.y - owner.y) || 1);
           var nearGoal = Math.abs(b.x - ownGx) < 26;
           if (front > -0.2 && this.rng() < (nearGoal ? 0.55 : 0.2) * t.diff.press * (1 / 60)) this._startSlide(a, b.x + owner.vx * 0.25 - a.x, b.y + owner.vy * 0.25 - a.y);
@@ -510,7 +523,7 @@ class Match {
       if (!help) { r = clamp(dG * 0.5, 1.5, 7); tx = gx + dxg / dG * r; ty = dyg / dG * r; gk.sprint = true; }
     }
     // You are holding the keeper-out button: close the ball down, but do not wander off past the edge of the box.
-    if (t.isHuman && this.inputs[t.i].rush && !gk.saveMode && !(b.owner && b.owner.team === t.i) && dG < 34) {
+    if (t.isHuman && !t.lock && this.inputs[t.i].rush && !gk.saveMode && !(b.owner && b.owner.team === t.i) && dG < 34) {
       tx = clamp((b.x + (b.owner ? b.owner.vx * 0.15 : 0)) * -d, HX - BOX_X - 1, HX - 0.6) * -d; ty = clamp(b.y, -BOX_HY, BOX_HY); gk.sprint = true;
     }
     gk.tx = tx; gk.ty = ty;
@@ -612,8 +625,13 @@ class Match {
   /* ------------------------------------------------------------------ human */
   _humanControl(t, dt) {
     var inp = this.inputs[t.i], b = this.ball, c = t.ctrl;
+    if (t.lock) {      // one player only: nobody else is ever mine, and off the pitch I only watch
+      c = t.lock; if (c.off) { t.ctrl = null; return; } t.ctrl = c; t.autoSwitchT = 0;
+      var own = b.owner;      // a team-mate has it: pass, through and lob ask him for it
+      if (own && own !== c && own.team === t.i && !b.held && !own.skill && own.kickCd <= 0 && own.state === 'run' && (inp.pass || inp.driven || inp.through || inp.lob)) { this.passTo(own, c, inp.lob ? 'lob' : inp.through ? 'through' : inp.driven ? 'driven' : 'pass', 0.5); own.kickCd = 0.5; return; }
+    }
     if (!c) { c = this._closestTo(t, b.x, b.y, null); this.setCtrl(t, c); }
-    if (b.owner && b.owner.team === t.i && c !== b.owner) { this.setCtrl(t, b.owner); c = b.owner; }
+    if (!t.lock && b.owner && b.owner.team === t.i && c !== b.owner) { this.setCtrl(t, b.owner); c = b.owner; }
     if (t.autoSwitchT > 0) {
       t.autoSwitchT -= dt;
       if (t.autoSwitchT <= 0 && !(b.owner && b.owner.team === t.i)) {
@@ -623,7 +641,7 @@ class Match {
       }
     }
     // The keeper is only yours while he has the ball.
-    if (c.role === 'GK' && b.owner !== c) { c = this._closestTo(t, b.owner ? b.x : c.ix, b.owner ? b.y : c.iy, null); this.setCtrl(t, c); }
+    if (!t.lock && c.role === 'GK' && b.owner !== c) { c = this._closestTo(t, b.owner ? b.x : c.ix, b.owner ? b.y : c.iy, null); this.setCtrl(t, c); }
     if (c.skill) return;      // let the move play out
     var hasBall = b.owner === c;
     var teamBall = (b.owner && b.owner.team === t.i) || (!b.owner && b.lastTeam === t.i);
@@ -769,6 +787,7 @@ class Match {
   /* The best-placed team-mate, or with `way` (a direction) the nearest one on that side of the current player. */
   switchPlayer(t, way) {
     var b = this.ball, best = null, bs = 1e9, i, p;
+    if (t.lock) return;
     if (way && t.ctrl) {
       for (i = 0; i < t.out.length; i++) {
         p = t.out[i]; if (p === t.ctrl || p.state === 'down') continue;
@@ -971,7 +990,7 @@ class Match {
 
   passTo(p, m, kind, ns, extra) {
     var b = this.ball, t = this.teams[p.team], d = t.dir;
-    if (kind === 'through' && this.assist && t.isHuman) {
+    if (kind === 'through' && this.assist && t.isHuman && !(t.lock && p !== t.lock && m !== t.lock)) {      // (with one player only: the passes I play and the ones played to me)
       var plan = this._throughPlan(m);
       if (plan) { var th = Math.atan2(plan.y - b.y, plan.x - b.x) + this.gauss() * 0.006, flat = plan.v * Math.cos(plan.phi); this.kick(p, Math.cos(th) * flat, Math.sin(th) * flat, plan.v * Math.sin(plan.phi), { type: 'pass', target: m }); return; }
     }
@@ -992,7 +1011,7 @@ class Match {
       var phi = kind === 'cross' ? 0.5 : 0.44, vv = solveLob(Math.max(6, dist), phi, b.z);
       this.kick(p, Math.cos(ang) * vv * Math.cos(phi), Math.sin(ang) * vv * Math.cos(phi), vv * Math.sin(phi), o);
     } else {
-      if (kind !== 'through' && kind !== 'throw') v = hard ? clamp(19 + dist * 0.62, 22, 37) : clamp(13 + dist * 0.45, 14, 27) * (kind === 'pass' && this.assist && t.isHuman ? 1.1 : 1);      // a firmer ball is harder to cut out
+      if (kind !== 'through' && kind !== 'throw') v = hard ? clamp(19 + dist * 0.62, 22, 37) : clamp(13 + dist * 0.45, 14, 27) * (kind === 'pass' && this.assist && t.isHuman && !(t.lock && p !== t.lock && m !== t.lock) ? 1.1 : 1);      // a firmer ball is harder to cut out
       this.kick(p, Math.cos(ang) * v, Math.sin(ang) * v, kind === 'throw' ? 1.5 + dist * 0.1 : 0, o);
     }
   }
@@ -1179,7 +1198,7 @@ class Match {
       }
       if (db < 0.98) {
         var isCtrl = def.isHuman && def.ctrl === q && !def.ctrlAuto;
-        var rate = isCtrl ? 1.6 : def.diff.tackle * (def.isHuman ? 0.9 : 1);
+        var rate = isCtrl ? 1.6 : def.diff.tackle * (def.isHuman && !def.lock ? 0.9 : 1);
         if (this.rng() < rate * dt) { this._tackleAttempt(q, c, def, isCtrl ? -0.05 : 0, dc); if (this.state !== 'play' || b.owner !== c) return; }
       }
     }
@@ -1286,8 +1305,8 @@ class Match {
     if (r && r.dismiss) this._sendOff(r.dismiss);
     for (ti = 0; ti < 2; ti++) {
       t = this.teams[ti];
-      if (!t.isHuman) for (i = 0; i < t.players.length; i++) {      // the computer takes off anyone who is hurt
-        p = t.players[i]; if (!p.hurt) continue; b = null;
+      if (!t.isHuman || t.lock) for (i = 0; i < t.players.length; i++) {      // the computer takes off anyone who is hurt (but never the one man a person is playing)
+        p = t.players[i]; if (!p.hurt || p === t.lock) continue; b = null;
         for (k = 0; k < t.bench.length; k++) { var c = t.bench[k]; if (c.used || c.queued || (c.role === 'GK') !== (p.role === 'GK')) continue; if (!b || (c.role === p.role && b.role !== p.role) || (c.role === p.role) === (b.role === p.role) && c.ovr > b.ovr) b = c; }
         if (b) this.sub(ti, p, b);
       }
@@ -1429,7 +1448,7 @@ class Match {
     var changed = b.lastTeam !== p.team;
     b.owner = p; b.held = false; b.lastTouch = p; b.lastTeam = p.team; b.passTarget = null; b.offside = []; b.shot = false; b.wasPass = false; b.z = 0; b.vz = 0; b.shooter = null;
     p.aiT = 0.1 + this.rng() * 0.15; p.buffer = null; b.flicked = null; b.curl = 0; b.dip = 0; b.kind = null;
-    if (t.isHuman) { this.setCtrl(t, p); if (this.assist) p.safe = changed ? 0.6 : 0.35; }   // time for a first touch
+    if (t.isHuman) { this.setCtrl(t, p); if (this.assist && this._mine(t, p)) p.safe = changed ? 0.6 : 0.35; }   // time for a first touch
     if (changed && this.teams[1 - p.team].isHuman) this.teams[1 - p.team].autoSwitchT = 0.14;      // the side that lost it gets the man nearest the ball
   }
 
@@ -1519,7 +1538,7 @@ class Match {
     // who celebrates: the scorer, or after an own goal the nearest attacker
     var star = g.og || !lt ? this._closestTo(sc, b.x, b.y, null) : lt;
     this._clearActs(); star.skill = null; if (star.state !== 'dive') star.state = 'run';
-    this.party = { star: star, team: sc.i, auto: !sc.isHuman, idle: 0, n: star.id + this.goals.length, x: side * (HX - 9), y: HY - 7 };      // the fans by the far corner
+    this.party = { star: star, team: sc.i, auto: !this._mine(sc, star), idle: 0, n: star.id + this.goals.length, x: side * (HX - 9), y: HY - 7 };      // the fans by the far corner
     if (sc.isHuman) this.setCtrl(sc, star);
     this.ev('goal', { team: sc.i, name: g.name, og: g.og, minute: g.minute });
   }
@@ -1531,9 +1550,9 @@ class Match {
   _updateGoal(dt) {
     var b = this.ball, q = this.party, star = q.star, t = this.teams[q.team], inp = this.inputs[q.team], i, p, a, now = this.stateT;
     ballStep(b, dt); this._netContain(this.goalSide);
-    var mag = t.isHuman ? hyp(inp.mx, inp.my) : 0, pick = !t.isHuman || now < 0.35 ? null : inp.pass ? 'knees' : inp.shootDown ? 'pump' : inp.through ? 'flip' : inp.lob ? 'plane' : null;
+    var person = this._mine(t, star), mag = person ? hyp(inp.mx, inp.my) : 0, pick = !person || now < 0.35 ? null : inp.pass ? 'knees' : inp.shootDown ? 'pump' : inp.through ? 'flip' : inp.lob ? 'plane' : null;
     if (mag < 0.25) mag = 0;
-    if (mag || pick) { q.auto = false; q.idle = 0; } else if (t.isHuman && (q.idle += dt) > 1.1) q.auto = true;
+    if (mag || pick) { q.auto = false; q.idle = 0; } else if (person && (q.idle += dt) > 1.1) q.auto = true;
     if (star.act) { star.actT += dt; if (star.actT >= ACTS[star.act]) star.act = null; }
     if (pick && (!star.act || q.own || star.actT > 0.35)) { this._act(star, pick); q.own = false; }
     else if (q.auto && !star.act && now > 0.7 && (now > 3.3 || hyp(q.x - star.x, q.y - star.y) < 5)) { this._act(star, ACT_LIST[q.n++ % 4]); q.own = true; }      // his own idea, so yours can replace it at any time
@@ -1549,7 +1568,7 @@ class Match {
       this._movePlayer(p, dt);
       if (p.act === 'sad') { p.vx *= 0.9; p.vy *= 0.9; }
     }
-    if (now > (t.isHuman ? 8 : 5.4) || (inp.skip && now > 1)) {
+    if (now > (person ? 8 : 5.4) || (inp.skip && now > 1)) {
       this._clearActs(); this.party = null;
       if (this.clock >= this._len()) this._endHalf();
       else this.startRestart('kickoff', this.kickoffTeam, 0, 0, true);
@@ -1623,7 +1642,8 @@ class Match {
     }
     r.readyT += dt;
     if (pen) this._penTick(pen, dt);
-    if (t.isHuman && r.readyT < (pen || fk ? 14 : 10)) {
+    var person = this._mine(t, tk);      // with one player only, a kick is mine to take only if I am the taker
+    if (person && r.readyT < (pen || fk ? 14 : 10)) {
       var inp = this.inputs[t.i], mag = hyp(inp.mx, inp.my), ux = 0, uy = 0;
       if (pen) { var shot = this._penHuman(pen, tk, dt); if (shot) { this._beginPlay(r); this._penShoot(pen, tk, shot.power, shot.kind, shot.timing); } return; }
       if (fk) {      // the stick is read as seen from behind the ball: left and right turn the aim, up and down raise and lower it
@@ -1642,7 +1662,7 @@ class Match {
       }
     } else {
       if (pen && r.readyT > r.aiDelay - 0.45) this._runUp(tk, dt);
-      if (t.isHuman || r.readyT > r.aiDelay) this._takeRestartAI(r);
+      if (person || r.readyT > r.aiDelay) this._takeRestartAI(r);
     }
   }
 
@@ -1725,7 +1745,7 @@ class Match {
     lat += this.gauss() * k; z = Math.max(0.15, z + Math.abs(this.gauss()) * 0.22 * df.shotNoise);
     gk.rootT = 0;
     return { g: g, taker: tk, gk: gk, lat: 0, z: 0.9, t: 0, ring: 1, period: this.state === 'shootout' ? 1.05 : 1.3, timing: 1, locked: false,
-      human: kt.isHuman, defend: this.teams[gk.team].isHuman, aiLat: lat, aiZ: z, aiV: 22 + tk.shot * 4 + this.rng() * 2, aiY: -g * lat };
+      human: this._mine(kt, tk), defend: this.teams[gk.team].isHuman && !this.teams[gk.team].lock, aiLat: lat, aiZ: z, aiV: 22 + tk.shot * 4 + this.rng() * 2, aiY: -g * lat };
   }
 
   /* The ring round the ball closes and opens; the nearer to closed when the button goes down, the truer the kick. */
@@ -1760,9 +1780,9 @@ class Match {
   /* A keeper cannot wait for a penalty: he goes one way as it is struck, or stays. The player in goal chooses with the stick. */
   _penDive(pen, yc, T) {
     var gk = pen.gk, t = this.teams[gk.team], inp = this.inputs[gk.team], central = Math.abs(yc) < 0.9, way = yc >= 0 ? 1 : -1, side;
-    var chosen = t.isHuman && Math.abs(inp.mx) > 0.3;      // the player in goal has picked a side: he gets the full dive he asked for
+    var chosen = t.isHuman && !t.lock && Math.abs(inp.mx) > 0.3;      // the player in goal has picked a side: he gets the full dive he asked for
     if (chosen) side = -pen.g * (inp.mx > 0 ? 1 : -1);
-    else if (t.isHuman && !this.assist) side = 0;
+    else if (t.isHuman && !t.lock && !this.assist) side = 0;
     else if (this.rng() < 0.12) side = 0;
     else if (central) side = this.rng() < 0.5 ? 1 : -1;
     else side = this.rng() < t.diff.pen ? way : -way;
@@ -1831,7 +1851,7 @@ class Match {
 
   /* The dotted line shown to the taker: the whole flight with assist on, the first part of it with assist off. */
   fkPath() {
-    var r = this.restart; if (this.state !== 'restart' || !r || !r.fk || !r.placed || !this.teams[r.team].isHuman) return null;
+    var r = this.restart; if (this.state !== 'restart' || !r || !r.fk || !r.placed || !this._mine(this.teams[r.team], r.taker)) return null;
     var tk = r.taker, inp = this.inputs[r.team], kind = (tk.charging && tk.shotKind) || (inp.power ? 'power' : inp.finesse ? 'finesse' : null);
     var pts = this._fkFlight(r, this._fkShot(r.fk, tk.charging ? tk.charge : 0.55, kind), false).pts;
     if (!this.assist) pts.length = Math.min(pts.length, Math.max(4, Math.round(pts.length * 0.45)));
@@ -2077,12 +2097,13 @@ class Match {
     if (so.phase === 'aim') {
       if (so.t < 1.0) return;
       var pen = so.pen; this._penTick(pen, dt);
-      if (k.isHuman && so.t < 15) {
+      var person = this._mine(k, tk);
+      if (person && so.t < 15) {
         var shot = this._penHuman(pen, tk, dt);
         if (shot) { this._penShoot(pen, tk, shot.power, shot.kind, shot.timing); so.phase = 'flight'; so.t = 0; }
       } else {
         if (so.t > so.aiDelay - 0.45) this._runUp(tk, dt);
-        if (k.isHuman || so.t > so.aiDelay) { this._penStrike(pen, tk, pen.aiLat, pen.aiZ, pen.aiV, null); so.phase = 'flight'; so.t = 0; }
+        if (person || so.t > so.aiDelay) { this._penStrike(pen, tk, pen.aiLat, pen.aiZ, pen.aiV, null); so.phase = 'flight'; so.t = 0; }
       }
       return;
     }

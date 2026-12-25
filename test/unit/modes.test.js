@@ -141,3 +141,24 @@ test('a ball that goes in off the keeper, or is put in on the rebound, is a goal
   d.tick(DT); d.note({ type: 'goal', team: 0 }); d.tick(DT); assert.deepEqual(d.results, ['goal'], 'the save is forgotten'); assert.equal(d.scored, 1); assert.equal(d.kick, 1, 'and it is still the same kick');
   d.tick(DT); d.tick(DT); assert.deepEqual(d.results, ['goal']); assert.equal(d.scored, 1, 'counted once');
 });
+
+test('a mark out of ten for a match: six for turning up, more for goals, assists and work, less for cards and defeat; never below three or above ten', () => {
+  const r = Modes.rating, quiet = { goals: 0, assists: 0, shots: 0, passes: 0, tackles: 0, result: 'draw' };
+  assert.equal(r(quiet), 6.0);
+  assert.ok(r({ ...quiet, goals: 1 }) >= 7.0 && r({ ...quiet, goals: 1 }) <= 7.5); assert.ok(r({ ...quiet, goals: 2 }) > r({ ...quiet, goals: 1 })); assert.ok(r({ ...quiet, goals: 3 }) >= 8.8);
+  assert.ok(r({ ...quiet, assists: 1 }) > 6.4 && r({ ...quiet, assists: 1 }) < r({ ...quiet, goals: 1 }));
+  assert.ok(r({ ...quiet, passes: 20 }) > 6.3); assert.equal(r({ ...quiet, passes: 500 }), r({ ...quiet, passes: 60 }), 'passing counts only so far');
+  assert.ok(r({ ...quiet, tackles: 3 }) > 6.4); assert.ok(r({ ...quiet, shots: 3 }) > 6.0);
+  assert.ok(r({ ...quiet, result: 'win' }) > 6.0 && r({ ...quiet, result: 'loss' }) < 6.0);
+  assert.ok(r({ ...quiet, yellow: true }) < 6.0); assert.ok(r({ ...quiet, red: true }) <= 4.5);
+  assert.equal(r({ goals: 9, assists: 9, shots: 30, passes: 90, tackles: 20, result: 'win' }), 10); assert.equal(r({ ...quiet, red: true, result: 'loss', yellow: true }) >= 3, true);
+  for (const x of [r(quiet), r({ ...quiet, goals: 1, passes: 13 }), r({ ...quiet, tackles: 2, result: 'loss' })]) assert.equal(x, Math.round(x * 10) / 10, 'to one decimal');
+  assert.equal(r(null), 6.0); assert.equal(r({ goals: 'x' }), 6.0);
+});
+
+test('my player as a man on a team sheet: the same man withPlayer puts in, with anything else asked for on top', () => {
+  const me = Object.assign(Modes.newPlayer(), { on: true, team: 'fen', swap: 9, name: 'Ege', num: 7, skin: 2, hair: 3, boots: 1, foot: 'L' }); me.a.sho = 80;
+  assert.deepEqual(Modes.asMan(me), Modes.withPlayer(fen, me).players[9]);
+  const m = Modes.asMan(me, { pid: 'me', num: 23 }); assert.equal(m.pid, 'me'); assert.equal(m.num, 23); assert.equal(m.name, 'Ege'); assert.equal(m.mine, true); assert.equal(m.foot, 'L'); assert.deepEqual([m.look, m.hair, m.boots], [2, 3, 1]);
+  assert.equal(m.r.sho, 80); assert.equal(m.r.ovr, Modes.overall(me)); assert.equal(me.pid, undefined, 'the player himself is not changed');
+});

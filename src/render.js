@@ -236,6 +236,7 @@ class Renderer {
     }
     if (m.state === 'shootout') { fx = m.so.end * (HX - 12); fy = 0; zoom = 1.3; }
     if (m.state === 'goal') { zoom = 1.12; var hero = m.party && m.party.star; if (hero && m.stateT > 0.55) { fx = hero.x + clamp(hero.vx * 0.25, -2, 2); fy = hero.y + 2.4; zoom = 1.95; } }      // close in, with the fans behind him
+    if (o && o.lock && !o.lock.off && m.state === 'play' && root.Scene3D) { var lf = root.Scene3D.lockFocus(fx, fy, o.lock.x, o.lock.y); fx = lf.x; fy = lf.y; zoom *= lf.zoom; }      // one player only: keep him in the picture
     if (o && o.zoom) zoom *= o.zoom;      // replays come in closer
     this.cutNow = this.cutNext;
     if (this.cutNext) { c.fx = fx; c.fy = fy; c.zoom = zoom; this.cutNext = false; }
@@ -777,8 +778,22 @@ class Renderer {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(X - s, Y - s * 1.1 + bob); ctx.lineTo(X + s, Y - s * 1.1 + bob); ctx.lineTo(X, Y + bob); ctx.closePath(); ctx.fill();
   }
 
+  /* One player only: when the man I play is out of the picture, an arrow at the edge of the screen points to where he is.
+     Says whether it drew one. */
+  _edge(p) {
+    var q = this.at(p.x, p.y, 1.2), W = this.W, H = this.H, dpr = this.dpr, pad = 26 * dpr, top = 70 * dpr, ctx = this.ctx, r = 11 * dpr;
+    if (!(q[2] > 0) || (q[0] >= pad && q[0] <= W - pad && q[1] >= top && q[1] <= H - pad)) return false;
+    var x = clamp(q[0], pad, W - pad), y = clamp(q[1], top, H - pad), ang = Math.atan2(q[1] - y, q[0] - x);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.fillStyle = 'rgba(8,13,30,0.86)'; ctx.beginPath(); ctx.arc(0, 0, r * 1.3, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#ffbe3b'; ctx.beginPath(); ctx.moveTo(r * 2.1, 0); ctx.lineTo(r * 1.05, -r * 0.85); ctx.lineTo(r * 1.05, r * 0.85); ctx.closePath(); ctx.fill();
+    ctx.rotate(-ang); ctx.font = '800 ' + Math.round(12 * dpr) + 'px ' + this.nameFont; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(p.num), 0, dpr);
+    ctx.restore(); this.edgeAt = [x, y]; return true;
+  }
+
   _marker(p, m, o, col) {      // col: the second player's colour; the first player's amber if left out
     col = col || '#ffbe3b'; var ctx = this.ctx, c = this.cam, g0 = this.at(p.x, p.y, 0), u = g0[2], X = g0[0], Y = g0[1], dpr = this.dpr;
+    this.edgeAt = null; if (o && o.lock === p && m.state === 'play') this._edge(p);
     if (!this.is3d) {      // the ring at his feet (the 3D pitch paints its own)
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.6 * dpr, 0.07 * u);
       ctx.beginPath(); ctx.ellipse(X, Y, 0.62 * u, 0.62 * u * c.z / (p.y - c.y), 0, 0, 6.2832); ctx.stroke();

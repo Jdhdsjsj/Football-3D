@@ -353,6 +353,7 @@ class Renderer3D extends Base {
       }
       if (m.state === 'shootout') { fx = m.so.end * (HX - 12); fy = 0; zoom = 1.3; }
       if (m.state === 'goal') zoom = 1.12;
+      if (o.lock && !o.lock.off && m.state === 'play') { var lf = G.lockFocus(fx, fy, o.lock.x, o.lock.y); fx = lf.x; fy = lf.y; zoom *= lf.zoom; }      // one player only: keep him in the picture
       if (this.cutNext || this.shotKind !== 'tv') { c.fx = fx; c.fy = fy; c.zoom = zoom; }
       else { var k = 1 - Math.exp(-dt * 4.2); c.fx += (fx - c.fx) * k; c.fy += (fy - c.fy) * k; c.zoom += (zoom - c.zoom) * (1 - Math.exp(-dt * 2.2)); }
       s = G.tvShot(c.fx, c.fy, c.zoom, aspect);

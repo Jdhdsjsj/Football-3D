@@ -40,6 +40,12 @@ function project(vp, W, H, x, y, z) {
   var w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; if (w < 0.3) return [-1e5, -1e5, 0];
   return [((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w * 0.5 + 0.5) * W, (0.5 - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w * 0.5) * H, H * 0.5 * vp.k / w];
 }
+/* One player only: what the camera follows. It stays with the ball but leans towards the man I play, and stands back as the two
+   move apart, so that I can see where I am for as long as that is possible. (bx, by) the ball, (px, py) my man. */
+function lockFocus(bx, by, px, py) {
+  var dx = px - bx, dy = py - by, d = Math.sqrt(dx * dx + dy * dy);
+  return { x: bx + clamp(dx * 0.42, -13, 13), y: by + clamp(dy * 0.3, -6, 6), zoom: 1 - clamp((d - 14) / 130, 0, 0.2) };
+}
 /* The TV camera: high in the near stand, sliding along with play and turning a little toward it. (fx, fy) is what it follows. */
 function tvShot(fx, fy, zoom, aspect) {
   var th = 0.44 / zoom, tv = Math.min(th / aspect, 0.42 / Math.sqrt(zoom)), tx = clamp(fx, -(HX - 10), HX - 10);
@@ -206,7 +212,7 @@ function parts(sk, p, kit, cell) {
   return out;
 }
 
-var api = { persp: persp, look: look, mul: mul, viewProj: viewProj, project: project, tvShot: tvShot, behindShot: behindShot, replayShot: replayShot, heroShot: heroShot, ik: ik, pose3: pose3, skeleton: skeleton, parts: parts, SKIN: SKIN, HAIR: HAIR, BOOT_PICK: BOOT_PICK, BODY: B, LIGHTS: LIGHTS };
+var api = { persp: persp, look: look, mul: mul, viewProj: viewProj, project: project, tvShot: tvShot, lockFocus: lockFocus, behindShot: behindShot, replayShot: replayShot, heroShot: heroShot, ik: ik, pose3: pose3, skeleton: skeleton, parts: parts, SKIN: SKIN, HAIR: HAIR, BOOT_PICK: BOOT_PICK, BODY: B, LIGHTS: LIGHTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Scene3D = api;
 })(typeof window !== 'undefined' ? window : globalThis);
