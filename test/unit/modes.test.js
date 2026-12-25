@@ -36,6 +36,13 @@ test('put in a side, he takes the place I chose with his own name, number, foot 
   assert.equal(Modes.withPlayer(TEAMS[1], me), TEAMS[1], 'another club is left alone'); me.on = false; assert.equal(Modes.withPlayer(fen, me), fen, 'and so is his own while he is not in the side');
 });
 
+test('a player whose overall is all that is known plays like one of that overall: never with missing numbers', () => {
+  const side = Object.assign({}, fen, { players: fen.players.map((p, i) => i === 9 ? { name: 'Onlyovr', num: 9, look: 1, r: { ovr: 80 } } : p) });
+  const m = new Sim.Match({ home: side, away: TEAMS[1], human: 0, seed: 2 }), p = m.teams[0].players[9];
+  for (const k of ['pace', 'shot', 'pass', 'tackle', 'ctl', 'phy']) assert.ok(typeof p[k] === 'number' && p[k] === p[k] && p[k] > 0, k + ' is ' + p[k]);
+  assert.equal(p.ovr, 80);
+});
+
 test('he looks the way I made him, home or away, and the man who comes on for him looks like himself', () => {
   const me = Modes.newPlayer(); Object.assign(me, { on: true, name: 'Ege', team: 'fen', swap: 9, skin: 4, hair: 5, boots: 2 });
   const side = Modes.withPlayer(fen, me); assert.deepEqual([side.players[9].look, side.players[9].hair, side.players[9].boots], [4, 5, 2]);

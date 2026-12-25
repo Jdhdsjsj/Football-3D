@@ -177,7 +177,7 @@ class Match {
       A = { pace: 6.95 + 1.2 * q + (role === 'FWD' ? 0.2 : role === 'DEF' ? -0.05 : role === 'GK' ? -0.5 : 0.05) + luck() * 0.3,
         shot: clamp(q + (role === 'FWD' ? 0.12 : role === 'DEF' ? -0.22 : 0) + luck() * 0.12, 0.05, 1), pass: clamp(q + (role === 'MID' ? 0.1 : 0) + luck() * 0.12, 0.05, 1),
         tackle: clamp(q + (role === 'DEF' ? 0.14 : role === 'FWD' ? -0.2 : 0) + luck() * 0.12, 0.05, 1), ctl: clamp(q + (role === 'FWD' ? 0.06 : role === 'MID' ? 0.08 : -0.06) + luck() * 0.12, 0.05, 1), phy: 0.75, stars: rt ? (role === 'GK' ? 1 : role === 'DEF' ? 2 : 3) : 5 };
-      if (rt && !rt.est && role !== 'GK') {      // his own pace, shooting, passing, dribbling, defending and strength
+      if (rt && !rt.est && rt.pac !== undefined && role !== 'GK') {      // his own pace, shooting, passing, dribbling, defending and strength, where they are known
         A = { pace: 6.55 + 1.8 * rt.pac / 100, shot: clamp((rt.sho - 10) / 85, 0.05, 1), pass: clamp((rt.pas - 10) / 85, 0.05, 1), tackle: clamp((rt.def - 5) / 90, 0.05, 1), ctl: clamp((rt.dri - 10) / 85, 0.05, 1),
           phy: clamp((rt.phy - 10) / 85, 0.05, 1), stars: rt.dri >= 88 ? 5 : rt.dri >= 83 ? 4 : rt.dri >= 76 ? 3 : 2 };
       }

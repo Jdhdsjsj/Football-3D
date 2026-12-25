@@ -30,3 +30,13 @@ test('the same badge can be drawn on a canvas: every piece is one path with a co
   const a = Crests.svg(TEAMS[0]), b = Crests.svg(TEAMS[0]); assert.notEqual(/id="([^"]+)"/.exec(a)[1], /id="([^"]+)"/.exec(b)[1], 'two drawings on one page need different clip names');
 });
 test('a team the table does not know still gets a badge', () => { need(); const s = Crests.spec({ id: 'zzz', short: 'ZZZ', name: 'Nobody', kit: { shirt: '#112233', trim: '#112244', shorts: '#ffffff' } }); assert.ok(Crests.SHAPES[s.shape]); assert.ok(dist(s.c1, s.c2) >= 90); });
+
+test('a side can say which badge it wants: its own shape and pattern, or the usual one if what it asks for does not exist', () => {
+  need();
+  const kit = { shirt: '#d0222e', trim: '#f4f6fb', shorts: '#f4f6fb', socks: '#d0222e', pattern: 'plain' }, base = { id: 'mine', name: 'My Squad', kit };
+  const usual = Crests.spec(base), asked = Crests.spec(Object.assign({}, base, { crest: 'kite waves' }));
+  assert.equal(asked.shape, 'kite'); assert.equal(asked.pattern, 'waves'); assert.equal(asked.c1, '#d0222e'); assert.equal(asked.mark, '');
+  for (const bad of ['kite', 'kite tartan', 'blob waves', '', 'kite waves extra-nonsense', 7]) { const got = Crests.spec(Object.assign({}, base, { crest: bad })); assert.ok(Crests.SHAPES[got.shape] && Crests.PATTERNS[got.pattern], String(bad)); if (bad !== 'kite waves extra-nonsense') assert.deepEqual([got.shape, got.pattern], [usual.shape, usual.pattern], String(bad)); }
+  assert.ok(/<svg/.test(Crests.svg(Object.assign({}, base, { crest: 'round checks' }))));
+  const fen = TEAMS.find(t => t.id === 'fen'); assert.deepEqual(Crests.spec(Object.assign({}, fen, { crest: undefined })), Crests.spec(fen), 'the sides of the game are untouched');
+});

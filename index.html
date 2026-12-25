@@ -79,6 +79,7 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
       <button class="btn" id="b-two"><span>Two players</span></button>
       <button class="btn" id="b-train"><span>Training</span></button>
       <button class="btn" id="b-me"><span>My player</span></button>
+      <button class="btn" id="b-club"><span>My squad</span></button>
       <button class="btn" id="b-help"><span>Controls</span></button>
     </div>
     <p class="fine" id="pad-line">Got a DualSense? Connect it by USB or Bluetooth, then press any button.</p>
@@ -233,10 +234,37 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 .drill{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px 16px;background:#0a0f20;border:1px solid var(--line);border-top:4px solid var(--amber);color:var(--light);cursor:pointer;font:inherit}
 .drill:hover{background:#121a36}.drill b{font:800 24px/1 var(--display);letter-spacing:.03em;text-transform:uppercase}.drill span{font-size:14px;color:#c9d2ee}.drill em{font-style:normal;font-size:12px;color:var(--amber);letter-spacing:.06em;text-transform:uppercase}
 .dots{display:flex;gap:8px;flex-wrap:wrap}.dots i{width:22px;height:22px;border-radius:50%;background:#26305a;border:2px solid #3a4680}.dots i.g{background:#49d0a0;border-color:#49d0a0}.dots i.s{background:#ffbe3b;border-color:#ffbe3b}
+/* My squad: bronze, silver, gold and elite cards are told apart by the bar down their side */
+#scr-club .card{overflow:hidden}#scr-club .card.wide{width:min(1000px,100%)}
+.clubhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.coins{font:900 clamp(18px,2.6vw,28px)/1 var(--display);color:var(--amber);letter-spacing:.03em;white-space:nowrap}
+.clubbody{flex:1 1 auto;min-height:0;overflow:auto}.clubpane{display:flex;flex-direction:column;gap:10px}.clubpane[hidden]{display:none}
+.lines{display:flex;flex-direction:column;gap:8px;padding:10px;background:linear-gradient(180deg,#12402a,#0c2a1c);border:1px solid var(--line)}.line{display:flex;justify-content:center;gap:8px}
+.slot,.cardrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;align-items:center;text-align:left;padding:6px 8px;background:#0a0f20;border:1px solid var(--line);border-left:5px solid #b0733c;color:var(--light);cursor:pointer;font:inherit;min-width:0}
+.slot{flex:1 1 0;max-width:176px}.slot:hover,.cardrow:hover{background:#121a36}.slot b,.cardrow b{grid-row:1/3;font:900 24px/1 var(--display);color:var(--amber);min-width:30px}
+.slot .nm,.cardrow .nm{font:800 14px/1.15 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slot small,.cardrow small{font-size:11px;color:var(--muted);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.oop small{color:var(--amber)}.cardrow{min-height:50px;grid-template-columns:auto minmax(0,1fr) auto}.cardrow .nm{grid-column:2;grid-row:1}.cardrow small{grid-column:2;grid-row:2}.cardrow i{grid-column:3;grid-row:1/3;font:800 11px var(--body);font-style:normal;letter-spacing:.08em;color:#0a1024;background:#49d0a0;padding:3px 5px}.cardrow.in{background:#10172e}.cardrow[aria-pressed="true"]{border-color:var(--amber);background:var(--slab-2)}
+.t0{border-left-color:#b0733c}.t1{border-left-color:#c2c9d6}.t2{border-left-color:#ffbe3b}.t3{border-left-color:#4fd8ff}
+.packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pack{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px 16px;background:#0a0f20;border:1px solid var(--line);border-top:5px solid #b0733c;color:var(--light);cursor:pointer;font:inherit}
+.pack.t1{border-top-color:#c2c9d6}.pack.t2{border-top-color:#ffbe3b}.pack:hover{background:#121a36}.pack:disabled{opacity:.55;cursor:default}.pack:disabled:hover{background:#0a0f20}
+.pack b{font:800 24px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}.pack .cost{font:800 16px var(--body);color:var(--amber)}.pack span{font-size:13px;color:#c9d2ee}.pack em{font-style:normal;font-size:12px;color:var(--amber);letter-spacing:.04em}
+.gotcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.gotcard{display:flex;flex-direction:column;gap:3px;padding:12px 10px;background:linear-gradient(160deg,#1b2550,#0c1228);border:1px solid var(--line);border-top:6px solid #b0733c;min-width:0;animation:deal .4s both}
+.gotcard.t1{border-top-color:#c2c9d6}.gotcard.t2{border-top-color:#ffbe3b}.gotcard.t3{border-top-color:#4fd8ff;box-shadow:0 0 22px rgba(79,216,255,.35)}
+.gotcard em{font-style:normal;font:700 11px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}.gotcard b{font:900 40px/1 var(--display);color:var(--amber)}
+.gotcard .nm{font:800 16px/1.1 var(--display);text-transform:uppercase;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gotcard small{font-size:12px;color:#c9d2ee}.gotcard i{font-style:normal;font:700 12px var(--body);color:var(--muted);margin-top:4px}.gotcard.new i{color:#49d0a0}
+@keyframes deal{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.gotcard{animation:none}}
+.opt.cl{grid-template-columns:minmax(96px,auto) minmax(0,1fr)}.opt.cl input{min-height:40px;max-width:320px;border:1px solid var(--line);background:#0a0f20;color:var(--light);font:700 16px var(--body);padding:0 10px;min-width:0}#cl-short{max-width:96px;text-transform:uppercase}
+.chip.bd{width:42px;height:42px;padding:3px}.chip.bd svg{width:100%;height:100%;display:block}.chip.bd[aria-pressed="true"]{background:transparent;border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+.clubsee{display:flex;align-items:center;gap:14px}.clubsee svg{width:56px;height:56px}.clubsee canvas{width:64px;height:72px}.opt.cl{gap:5px 12px}
+@media (max-width:760px),(max-height:520px){.slot{padding:4px 6px}.slot b,.cardrow b{font-size:19px;min-width:24px}.slot .nm{font-size:12px}.slot small{font-size:10px}.lines{padding:6px;gap:5px}.line{gap:5px}.pack{padding:8px 10px;gap:3px}.pack b{font-size:18px}.pack span{font-size:12px}
+  .gotcards{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.gotcard{padding:8px 6px}.gotcard b{font-size:28px}.gotcard .nm{font-size:13px}}
+@media (max-height:470px){#scr-club .card{gap:6px;padding-block:8px}#scr-club h2{font-size:clamp(18px,3.2vw,26px)}#scr-club .btn{padding-block:8px}#cl-eleven .fine:not(#cl-bench){display:none}}
+@media (max-width:560px){.packs{grid-template-columns:minmax(0,1fr)}.gotcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .mecols{display:grid;grid-template-columns:210px minmax(0,1fr) 262px;gap:12px 16px;align-items:start;flex:1 1 auto;min-height:0;overflow:auto}
 #scr-me .card{overflow:hidden}#scr-me .card.wide{width:min(1000px,100%)}#mp-note{grid-column:1/-1;margin:0}
 .mecard{background:linear-gradient(160deg,#1b2550,#0c1228);border:1px solid var(--line);border-top:4px solid var(--amber);padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
-.mecard .ov{font:900 58px/1 var(--display);color:var(--amber)}.mecard canvas{justify-self:end}.mecard .ps{grid-column:1/-1;font:800 12px var(--body);letter-spacing:.1em;text-transform:uppercase;color:#c9d2ee}
+.mecard .ov{font:900 58px/1 var(--display);color:var(--amber)}.mecard canvas{justify-self:end;width:76px;height:auto}.mecard .ps{grid-column:1/-1;font:800 12px var(--body);letter-spacing:.1em;text-transform:uppercase;color:#c9d2ee}
 .mecard .nm{grid-column:1/-1;font:800 24px/1.05 var(--display);text-transform:uppercase;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mecard .six{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;font:800 12px var(--body);letter-spacing:.06em;color:#c9d2ee;margin-top:4px}.mecard .six b{color:var(--amber);font-size:15px;margin-right:5px}
 .opt.mp{grid-template-columns:minmax(84px,auto) minmax(0,1fr)}.opt.mp input{min-height:40px;border:1px solid var(--line);background:#0a0f20;color:var(--light);font:700 16px var(--body);padding:0 10px;min-width:0}
@@ -340,6 +368,41 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
     </div>
     <div class="row"><button class="btn primary" id="b-mp-done"><span>Done</span></button></div>
   </div>
+</section>
+
+<!-- My squad: the cards I hold, the eleven picked from them, the packs that coins buy, and the club's name and colours. -->
+<section class="screen scrim center" id="scr-club" hidden>
+  <div class="card wide">
+    <div class="clubhead"><div><span class="label" id="cl-sub">My squad</span><h2 id="cl-title">My Squad</h2></div><div class="coins" id="cl-coins"></div></div>
+    <div class="chips tabs" id="cl-tabs"></div>
+    <div class="clubbody">
+      <div class="clubpane" id="cl-eleven">
+        <div class="lines" id="cl-rows"></div>
+        <div class="opt cl"><span class="label">Shape</span><div class="chips" id="cl-form"></div></div>
+        <div class="row"><button class="btn" id="b-cl-best" type="button"><span>Best eleven</span></button></div>
+        <p class="fine" id="cl-bench"></p>
+        <p class="fine">Pick a place to change who plays there. A man out of his position is marked in amber. The best of the rest sit on the bench.</p>
+      </div>
+      <div class="clubpane" id="cl-packs" hidden>
+        <div class="packs" id="cl-packlist"></div>
+        <p class="fine" id="cl-pack-note"></p>
+      </div>
+      <div class="clubpane" id="cl-club" hidden>
+        <div class="opt cl">
+          <span class="label">Name</span><input id="cl-name" type="text" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Club name">
+          <span class="label">Letters</span><input id="cl-short" type="text" maxlength="3" autocomplete="off" spellcheck="false" aria-label="Three letters for the scoreboard">
+          <span class="label">Shirt</span><div class="chips" id="cl-shirt"></div>
+          <span class="label">Second colour</span><div class="chips" id="cl-trim"></div>
+          <span class="label">Pattern</span><div class="chips" id="cl-pattern"></div>
+          <span class="label">Badge</span><div class="chips" id="cl-shape"></div>
+          <span class="label">Badge pattern</span><div class="chips" id="cl-mark"></div>
+          <span class="label">Looks like</span><div class="clubsee"><span id="cl-crest"></span><canvas id="cl-kit" width="172" height="192"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="row"><button class="btn primary" id="b-cl-play"><span>Play a match</span></button><button class="btn" id="b-cl-back"><span>Back</span></button></div>
+  </div>
+  <div class="picker" id="cl-sheet" hidden><div class="pcard"><div class="phead"><h3 id="cl-sheet-title">Pick</h3><button class="chip" type="button" id="cl-sheet-close">Close</button></div><div class="clubs" id="cl-sheet-list"></div><div class="row" id="cl-sheet-row" hidden><button class="btn primary" id="b-cl-ok" type="button"><span>OK</span></button><button class="btn" id="b-cl-ok-best" type="button"><span>Use the best eleven</span></button></div></div></div>
 </section>
 
 <!-- Tactics: how the side sets out, and who takes the set pieces. Before a match from the team screen, during one from the pause menu. -->
@@ -525,6 +588,7 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
     <div class="stats" id="br-stats"></div>
     <p id="br-motm" hidden></p>
     <p id="br-xp" hidden></p>
+    <p id="br-coins" hidden></p>
     <div class="row"><button class="btn primary" id="b-br-go"><span>Second half</span></button><button class="btn" id="b-br-hl" hidden><span>Goals again</span></button><button class="btn" id="b-br-alt" hidden><span>Rematch</span></button></div>
   </div>
 </section>
@@ -847,7 +911,7 @@ class Match {
       A = { pace: 6.95 + 1.2 * q + (role === 'FWD' ? 0.2 : role === 'DEF' ? -0.05 : role === 'GK' ? -0.5 : 0.05) + luck() * 0.3,
         shot: clamp(q + (role === 'FWD' ? 0.12 : role === 'DEF' ? -0.22 : 0) + luck() * 0.12, 0.05, 1), pass: clamp(q + (role === 'MID' ? 0.1 : 0) + luck() * 0.12, 0.05, 1),
         tackle: clamp(q + (role === 'DEF' ? 0.14 : role === 'FWD' ? -0.2 : 0) + luck() * 0.12, 0.05, 1), ctl: clamp(q + (role === 'FWD' ? 0.06 : role === 'MID' ? 0.08 : -0.06) + luck() * 0.12, 0.05, 1), phy: 0.75, stars: rt ? (role === 'GK' ? 1 : role === 'DEF' ? 2 : 3) : 5 };
-      if (rt && !rt.est && role !== 'GK') {      // his own pace, shooting, passing, dribbling, defending and strength
+      if (rt && !rt.est && rt.pac !== undefined && role !== 'GK') {      // his own pace, shooting, passing, dribbling, defending and strength, where they are known
         A = { pace: 6.55 + 1.8 * rt.pac / 100, shot: clamp((rt.sho - 10) / 85, 0.05, 1), pass: clamp((rt.pas - 10) / 85, 0.05, 1), tackle: clamp((rt.def - 5) / 90, 0.05, 1), ctl: clamp((rt.dri - 10) / 85, 0.05, 1),
           phy: clamp((rt.phy - 10) / 85, 0.05, 1), stars: rt.dri >= 88 ? 5 : rt.dri >= 83 ? 4 : rt.dri >= 76 ? 3 : 2 };
       }
@@ -3716,6 +3780,164 @@ root.Modes = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
+/* Floodlight Cup: my squad. The players of the clubs in the game as cards; packs of five bought with coins that are won by playing
+   (there is no other way to get coins, and nothing here costs money); an eleven of my own picked from the cards I hold, which then
+   plays as a side like any other. Rules and sums only: nothing here draws. */
+(function (root) {
+'use strict';
+
+var TIERS = [{ id: 'bronze', name: 'Bronze', min: 0, dup: 25 }, { id: 'silver', name: 'Silver', min: 70, dup: 60 }, { id: 'gold', name: 'Gold', min: 78, dup: 150 }, { id: 'elite', name: 'Elite', min: 85, dup: 400 }];
+/* odds: the chance in a hundred that a card is bronze, silver, gold, elite. sure: one card of the five is at least this tier. */
+var PACKS = [
+  { id: 'bronze', name: 'Bronze pack', cost: 300, n: 5, odds: [70, 26, 4, 0], sure: 0 },
+  { id: 'silver', name: 'Silver pack', cost: 800, n: 5, odds: [22, 52, 24, 2], sure: 1 },
+  { id: 'gold', name: 'Gold pack', cost: 2000, n: 5, odds: [0, 35, 52, 13], sure: 2 }
+];
+var COLORS = [{ name: 'Red', hex: '#d0222e' }, { name: 'Maroon', hex: '#7a1730' }, { name: 'Orange', hex: '#f07d1a' }, { name: 'Yellow', hex: '#f4cf1f' }, { name: 'Green', hex: '#0f7a43' }, { name: 'Sky blue', hex: '#6ec1ee' },
+  { name: 'Blue', hex: '#1b3f9c' }, { name: 'Navy', hex: '#16284f' }, { name: 'Purple', hex: '#6a2da8' }, { name: 'White', hex: '#f4f6fb' }, { name: 'Black', hex: '#1b1c22' }, { name: 'Pink', hex: '#f04fa0' }];
+var PATTERNS = ['plain', 'stripes', 'hoops', 'halves', 'sash'], LINES = ['GK', 'DEF', 'MID', 'FWD'], START = '4-3-3';
+var PAY = { win: 300, draw: 150, loss: 75 }, LEVEL = { easy: 0.8, normal: 1, hard: 1.25, legend: 1.5 };
+
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function whole(v, a, b, or) { return typeof v === 'number' && v === v ? clamp(Math.round(v), a, b) : or; }
+function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function forms() { return (root.Sim && root.Sim.FORMATIONS) || {}; }
+function tier(ovr) { return ovr >= 85 ? 3 : ovr >= 78 ? 2 : ovr >= 70 ? 1 : 0; }
+function better(a, b) { return b.ovr - a.ovr || (a.id < b.id ? -1 : 1); }
+function lum(hex) { return (parseInt(hex.substr(1, 2), 16) * 0.299 + parseInt(hex.substr(3, 2), 16) * 0.587 + parseInt(hex.substr(5, 2), 16) * 0.114) / 255; }
+
+/* Every card there is: the eleven and the bench of each club (countries are left out: their men are mostly here already with
+   their clubs). A player whose ratings were looked up keeps them; one whose overall alone is known has just that; an invented
+   player is about as good as his club is in his line. */
+function pool(teams, formations) {
+  var out = [];
+  teams.forEach(function (t) {
+    if (t.group === 'nation' || t.group === 'mine') return;
+    var f = formations[t.formation] || [], R = t.rating || {};
+    var add = function (p, role, key, bench) {
+      var line = role === 'GK' ? R.gk : role === 'DEF' ? R.def : role === 'MID' ? R.mid : R.att, r = p.r, guess = !r || !r.ovr || !!r.est;
+      if (!r || !r.ovr) r = { ovr: clamp(Math.round((line || 70) + (bench ? -4 : 0) + hash(t.id + '/' + p.name) % (bench ? 5 : 7) - (bench ? 2 : 3)), 40, 99), est: true };
+      else if (r.pac === undefined) r = { ovr: r.ovr, est: true };      // for the match engine: his overall is all there is to go on
+      out.push({ id: t.id + ':' + key, name: p.name, role: role, ovr: r.ovr, r: r, guess: guess, club: t.short, clubId: t.id, num: p.num, look: p.look || 0 });
+    };
+    t.players.forEach(function (p, k) { add(p, f[k] ? f[k][0] : 'MID', String(k), false); });
+    (t.bench || []).forEach(function (b, k) { add(b, LINES.indexOf(b.pos) >= 0 ? b.pos : 'MID', 'b' + k, true); });
+  });
+  return out;
+}
+function index(list) { if (!list.__by) { var by = {}; list.forEach(function (c) { by[c.id] = c; }); Object.defineProperty(list, '__by', { value: by }); } return list.__by; }
+function tiersOf(list) { if (!list.__tiers) { var t = [[], [], [], []]; list.forEach(function (c) { t[tier(c.ovr)].push(c); }); Object.defineProperty(list, '__tiers', { value: t }); } return list.__tiers; }
+function mine(club, list) { var by = index(list); return club.owned.map(function (id) { return by[id]; }).filter(Boolean).sort(better); }
+
+/* The eleven mended or made: every place whose card is good keeps it; each empty place takes the best man of its own position that
+   is left, and failing that the best of the rest. A keeper keeps goal and nobody else does. False if I do not hold enough cards. */
+function fill(club, list, keep) {
+  var by = index(list), form = forms()[club.formation], own = mine(club, list), used = {}, xi = [], k, i, c;
+  if (!form) return false;
+  for (k = 0; k < 11; k++) { c = keep && club.xi ? by[club.xi[k]] : null; if (c && club.owned.indexOf(c.id) >= 0 && !used[c.id] && (c.role === 'GK') === (k === 0)) { xi[k] = c.id; used[c.id] = 1; } else xi[k] = null; }
+  for (var pass = 0; pass < 2; pass++) for (k = 0; k < 11; k++) {
+    if (xi[k]) continue;
+    for (i = 0; i < own.length; i++) { c = own[i]; if (used[c.id] || (c.role === 'GK') !== (k === 0) || (pass === 0 && c.role !== form[k][0])) continue; xi[k] = c.id; used[c.id] = 1; break; }
+  }
+  for (k = 0; k < 11; k++) if (!xi[k]) return false;
+  club.xi = xi; return true;
+}
+function best(club, list) { return fill(club, list, false); }
+function overall(club, list) { var by = index(list), s = 0, n = 0; (club.xi || []).forEach(function (id) { if (by[id]) { s += by[id].ovr; n++; } }); return n ? Math.round(s / n) : 0; }
+
+/* A club to start with: a thousand coins and sixteen modest cards (two keepers, five defenders, five midfielders, four forwards). */
+function newClub(list, rng) {
+  var club = { name: 'My Squad', short: 'MYS', coins: 1000, owned: [], xi: [], formation: START, shirt: 6, trim: 9, pattern: 'plain', crest: '', packs: 0 }, need = { GK: 2, DEF: 5, MID: 5, FWD: 4 };
+  LINES.forEach(function (role) {
+    var lo = 63, hi = 71, from; do { from = list.filter(function (c) { return c.role === role && c.ovr >= lo && c.ovr <= hi; }); lo--; hi++; } while (from.length < need[role] + 2 && lo > 59);
+    for (var n = 0; n < need[role] && from.length; n++) club.owned.push(from.splice(Math.floor(rng() * from.length), 1)[0].id);
+  });
+  best(club, list); return club;
+}
+
+function pack(id) { for (var i = 0; i < PACKS.length; i++) if (PACKS[i].id === id) return PACKS[i]; return null; }
+function canOpen(club, id) { var p = pack(id); return !!p && club.coins >= p.cost; }
+/* Open a pack: its price is taken, five different cards come out. One I do not have joins the club; one I have already comes back
+   as coins. Nothing happens, and null comes back, if I cannot pay. */
+function open(club, id, list, rng) {
+  var p = pack(id); if (!p || club.coins < p.cost) return null;
+  var T = tiersOf(list), used = {}, got = [], i;
+  var pickTier = function (odds) { var sum = 0, t; for (t = 0; t < 4; t++) sum += T[t].length ? odds[t] : 0; var x = rng() * sum; for (t = 0; t < 4; t++) { if (!T[t].length) continue; x -= odds[t]; if (x < 0) return t; } return 3; };
+  var pickCard = function (t) { var L = T[t], i = Math.min(L.length - 1, Math.floor(rng() * L.length)), n = 0; while (used[L[(i + n) % L.length].id] && n < L.length) n++; var c = L[(i + n) % L.length]; used[c.id] = 1; return c; };      // one already out: the next along
+  for (i = 0; i < p.n; i++) got.push(pickCard(pickTier(p.odds)));
+  if (!got.some(function (c) { return tier(c.ovr) >= p.sure; })) got[p.n - 1] = pickCard(pickTier(p.odds.map(function (w, t) { return t >= p.sure ? w : 0; })));
+  club.coins -= p.cost; club.packs = (club.packs || 0) + 1;
+  got.sort(function (a, b) { return a.ovr - b.ovr || (a.id < b.id ? -1 : 1); });      // the best card is turned over last
+  return { pack: p, cards: got.map(function (c) { var isNew = club.owned.indexOf(c.id) < 0, coins = isNew ? 0 : TIERS[tier(c.ovr)].dup; if (isNew) club.owned.push(c.id); else club.coins += coins; return { card: c, isNew: isNew, coins: coins }; }) };
+}
+
+/* Put a card I hold in place k of the eleven. A man already in the eleven changes places with whoever is there. */
+function setSlot(club, k, id, list) {
+  var c = index(list)[id]; if (!c || k !== Math.floor(k) || k < 0 || k > 10 || club.owned.indexOf(id) < 0 || (c.role === 'GK') !== (k === 0)) return false;
+  var at = club.xi.indexOf(id); if (at === k) return true;
+  if (at >= 0) club.xi[at] = club.xi[k];
+  club.xi[k] = id; return true;
+}
+/* Another shape: the same eleven men, each in his own position where the shape has room, the rest wherever is left. */
+function setFormation(club, f, list) {
+  var form = forms()[f], by = index(list); if (!form) return false;
+  var men = club.xi.slice(1).map(function (id) { return by[id]; }).sort(better), xi = [club.xi[0]], used = {}, k, i;
+  for (var pass = 0; pass < 2; pass++) for (k = 1; k < 11; k++) {
+    if (xi[k]) continue;
+    for (i = 0; i < men.length; i++) { if (used[men[i].id] || (pass === 0 && men[i].role !== form[k][0])) continue; xi[k] = men[i].id; used[men[i].id] = 1; break; }
+  }
+  club.formation = f; club.xi = xi; return true;
+}
+
+/* My squad as a side the game can play: the eleven, a bench of the best of the rest (a keeper and six others), colours, a rating
+   for each line. Null if the eleven is not whole. */
+function team(club, list) {
+  var by = index(list), form = forms()[club.formation], men = (club.xi || []).map(function (id) { return by[id]; });
+  if (!form || men.length !== 11 || men.some(function (c) { return !c; })) return null;
+  var taken = {}, num = function (c) { var n = c.num >= 1 && c.num <= 99 && !taken[c.num] ? c.num : 0; if (!n) { n = c.role === 'GK' ? 1 : 2; while (taken[n]) n++; } taken[n] = 1; return n; };
+  var players = men.map(function (c) { return { name: c.name, num: num(c), look: c.look, r: c.r, card: c.id }; });
+  var rest = mine(club, list).filter(function (c) { return club.xi.indexOf(c.id) < 0; }), gk = rest.filter(function (c) { return c.role === 'GK'; }).slice(0, 1), others = rest.filter(function (c) { return c.role !== 'GK'; }).slice(0, 6);
+  var bench = gk.concat(others).map(function (c) { return { id: c.id, name: c.name, num: num(c), pos: c.role, look: c.look, r: { ovr: c.ovr, est: !!c.guess } }; });
+  var sum = {}, cnt = {}; men.forEach(function (c, k) { var role = form[k][0]; sum[role] = (sum[role] || 0) + c.ovr; cnt[role] = (cnt[role] || 0) + 1; });
+  var line = function (role) { return cnt[role] ? Math.round(sum[role] / cnt[role]) : overall(club, list); };
+  var shirt = COLORS[clamp(club.shirt | 0, 0, COLORS.length - 1)].hex, trim = COLORS[clamp(club.trim | 0, 0, COLORS.length - 1)].hex, light = '#f4f6fb', dark = '#1b1c22';
+  if (trim === shirt) trim = lum(shirt) > 0.55 ? dark : light;
+  var away = lum(shirt) > 0.55 ? dark : light, pattern = PATTERNS.indexOf(club.pattern) >= 0 ? club.pattern : 'plain';
+  return { id: 'mine', name: club.name, short: club.short, lg: 'my', group: 'mine', formation: club.formation, crest: club.crest || '', cheer: [club.name + '! ' + club.name + '!'],
+    kit: { shirt: shirt, trim: trim, shorts: pattern === 'plain' ? trim : shirt, socks: shirt, pattern: pattern, sleeve: shirt },
+    alt: { shirt: away, trim: shirt, shorts: away, socks: away, pattern: 'plain', sleeve: away }, gk: '#3ee08a',
+    players: players, bench: bench, rating: { att: line('FWD'), mid: line('MID'), def: line('DEF'), gk: men[0].ovr } };
+}
+
+/* What a match pays: by the result, twenty a goal up to five goals, and more on the harder levels. */
+function reward(o) {
+  var base = PAY[o.result] || PAY.loss, goals = clamp(o.goals | 0, 0, 5), f = LEVEL[o.level] || 1;
+  return Math.round((base * f + goals * 20) / 5) * 5;
+}
+function drillReward(scored) { return 10 * clamp(scored | 0, 0, 10); }
+
+function cleanName(v) { return String(v === undefined || v === null ? '' : v).replace(/<[^>]*>/g, ' ').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 16).trim(); }
+function cleanShort(v, name) { var s = String(v || '').toUpperCase().replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '').slice(0, 3); if (s.length < 2) s = String(name || '').toUpperCase().replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '').slice(0, 3); return s.length < 2 ? 'MYS' : s; }
+/* A saved club made safe to use. Cards that no longer exist are dropped, the eleven is mended, numbers are put back in range.
+   Nothing at all, or too few cards to field a side, is no club. */
+function tidy(o, list) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.owned)) return null;
+  var by = index(list), seen = {}, club = { owned: [] };
+  o.owned.forEach(function (id) { if (typeof id === 'string' && by[id] && !seen[id]) { seen[id] = 1; club.owned.push(id); } });
+  club.name = cleanName(o.name) || 'My Squad'; club.short = cleanShort(o.short, club.name); club.coins = whole(o.coins, 0, 99999999, 0); club.packs = whole(o.packs, 0, 9999999, 0);
+  club.formation = forms()[o.formation] ? o.formation : START; club.shirt = whole(o.shirt, 0, COLORS.length - 1, 6); club.trim = whole(o.trim, 0, COLORS.length - 1, 9); club.pattern = PATTERNS.indexOf(o.pattern) >= 0 ? o.pattern : 'plain';
+  club.crest = typeof o.crest === 'string' && /^[a-z]{2,12} [a-z]{2,12}$/.test(o.crest) ? o.crest : '';      // a shape and a pattern for the badge, by name; the drawing code decides whether it knows them
+  club.xi = Array.isArray(o.xi) ? o.xi.slice(0, 11) : [];
+  return fill(club, list, true) ? club : null;
+}
+
+var api = { TIERS: TIERS, PACKS: PACKS, COLORS: COLORS, PATTERNS: PATTERNS, tier: tier, pool: pool, index: index, newClub: newClub, tidy: tidy, open: open, canOpen: canOpen, pack: pack, setSlot: setSlot, setFormation: setFormation,
+  best: best, overall: overall, mine: mine, team: team, reward: reward, drillReward: drillReward, cleanName: cleanName, cleanShort: cleanShort };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+root.Cards = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
 /* Floodlight Cup: a badge for every team, drawn for this game.
    A badge is a shape, a pattern in the team's two colours and sometimes one plain mark in a third. There are no letters and no
    pictures in them, and none is modelled on a real club's or federation's crest: real teams are in this game by name only.
@@ -3788,7 +4010,7 @@ var LIGHT = '#f5f7fb', DARK = '#16171c', GOLD = '#f6c21a';
 
 /* What a team's badge is made of: its shape, pattern and mark, and the three colours. */
 function spec(team) {
-  var p = (SPEC[team.id] || '').split(' '), k = team.kit || {}, c1 = k.shirt || '#2a6fdb', c2 = k.trim || LIGHT;
+  var own = typeof team.crest === 'string' ? team.crest.split(' ') : [], p = own.length === 2 && SHAPES[own[0]] && PATTERNS[own[1]] ? own : (SPEC[team.id] || '').split(' '), k = team.kit || {}, c1 = k.shirt || '#2a6fdb', c2 = k.trim || LIGHT;      // a side may ask for a shape and a pattern of its own
   if (!SHAPES[p[0]] || !PATTERNS[p[1]]) { var h = hash(String(team.id || team.name || '')), S = Object.keys(SHAPES), P = Object.keys(PATTERNS); p = [S[h % S.length], P[(h >>> 8) % P.length], '']; }
   if (dist(c1, c2) < 90) c2 = k.shorts && dist(c1, k.shorts) >= 90 ? k.shorts : lum(c1) > 0.5 ? DARK : LIGHT;
   var c3 = LIGHT, best = -1, cand = [LIGHT, DARK, GOLD];
@@ -6636,8 +6858,9 @@ var T = Teams.TEAMS;
 var $ = function (id) { return document.getElementById(id); };
 var KEY = 'floodlight-cup-v1', STEP = 1 / 60;
 function idx(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return i; return 0; }
+function has(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return true; return false; }      // idx gives the first side for an id it does not know: ask this first
 /* cheers and squads: words and player names the player typed, by team id. */
-var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, comm: 'voice', gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, me: null, best: { fk: 0, pensW: 0, pensP: 0 }, binds: null, cup: null, league: null, tour: null };
+var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, comm: 'voice', gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, me: null, club: null, mineAt: -1, best: { fk: 0, pensW: 0, pensP: 0 }, binds: null, cup: null, league: null, tour: null };
 var R = null, snd = new Sound(), match = null, isDemo = true, paused = false, mode = 'cup', acc = 0, last = 0, cur = 'title', helpFrom = 'title', helpTab = 'key';
 var EDGES = ['pass', 'driven', 'switchP', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'skip'], IDLE = { mx: 0, my: 0, sprint: false, sprintAmt: 0, slow: false, rush: false };
 var binds = Binds.defaults(), keyIx = Binds.index(binds.key);      // which key and button does what; the player can change them
@@ -6645,7 +6868,7 @@ var rec = null, replay = null, skipped = false, capture = null;     // the last 
 var keys = {}, edge = {}, flick = null, dev = 'key';                       // dev: what the player is using, key, pad or touch
 var touch = { mx: 0, my: 0, sx: 0, sy: 0, run: false, on: false, kind: null }, pad = IDLE, padWas = null, padGp = null, direct = null, navDir = '', navT = 0, buzzT = 0, buzzP = 0, buzzes = [];
 var fans = null, bannerT = 0, lowerT = 0, toastT = 0, fullT = -1, demoT = -1, breakLock = 0, lastOpts = null, cache = {}, lastHint = '', confetti = null, uid = 0;
-var SCREENS = ['title', 'teams', 'squad', 'train', 'drill', 'me', 'tactics', 'cup', 'comp', 'break', 'pause', 'help', 'subs'];
+var SCREENS = ['title', 'teams', 'squad', 'train', 'drill', 'me', 'club', 'tactics', 'cup', 'comp', 'break', 'pause', 'help', 'subs'];
 var ROLE = { GK: 'Goalkeeper', DEF: 'Defence', MID: 'Midfield', FWD: 'Attack' };
 var ROUNDS = ['Quarter-finals', 'Semi-finals', 'Final'], ROUND1 = ['quarter-final', 'semi-final', 'final'];
 
@@ -6663,21 +6886,26 @@ function load(extra) {
   var s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (extra && extra.settings) s = extra;
+  st.club = s ? Cards.tidy(s.club, POOL) : null; clubMade = !st.club; if (clubMade) st.club = Cards.newClub(POOL, freshRng());
+  clubSync();      // my squad is one of the sides: it has to be in the list before a saved choice of side is looked up. A club made just now is saved once everything else has been read (see boot)
   if (!s || !s.settings) return;
   var S = st.settings, k;
   for (k in S) if (s.settings[k] !== undefined && typeof s.settings[k] === typeof S[k]) S[k] = s.settings[k];
+  var was = s.mineAt, moved = typeof was === 'number' && was >= 0 && was !== st.mineAt, fix = function (i) { return moved && i === was ? st.mineAt : i; };      // a save made when my squad stood elsewhere in the list
+  S.team = fix(S.team); S.opp = fix(S.opp);
+  if (moved && s.cup && Array.isArray(s.cup.rounds)) { s.cup.me = fix(s.cup.me); s.cup.champion = fix(s.cup.champion); s.cup.rounds.forEach(function (r) { if (Array.isArray(r)) r.forEach(function (t) { if (t) { t.a = fix(t.a); t.b = fix(t.b); t.w = fix(t.w); } }); }); }
   if (!T[S.team]) S.team = idx('rma');      // a save keeps the teams it had: they never change place in the list
   if (!T[S.opp] || S.opp === S.team) S.opp = S.team === idx('fen') ? idx('gal') : idx('fen');
   for (k in s.cheers || {}) if (typeof s.cheers[k] === 'string') st.cheers[k] = s.cheers[k].slice(0, 48);
-  st.me = Modes.tidy(s.me); if (st.me && idx(st.me.team) < 0) st.me.on = false;
+  st.me = Modes.tidy(s.me); if (st.me && !has(st.me.team)) { st.me.on = false; st.me.team = ''; }
   if (s.best) ['fk', 'pensW', 'pensP'].forEach(function (b) { var v = s.best[b]; if (typeof v === 'number' && v >= 0 && v < 1e6) st.best[b] = Math.floor(v); });
-  S.tac = tidyTac(S.tac); for (k in s.takers || {}) if (s.takers[k] && idx(k) >= 0) st.takers[k] = tidyTakers(s.takers[k]);
+  S.tac = tidyTac(S.tac); for (k in s.takers || {}) if (s.takers[k] && has(k)) st.takers[k] = tidyTakers(s.takers[k]);
   for (k in s.squads || {}) if (Array.isArray(s.squads[k])) st.squads[k] = s.squads[k].slice(0, 11).map(function (n) { return typeof n === 'string' ? n.slice(0, 40) : ''; });
   if (['all', 'mine', 'off'].indexOf(S.names) < 0) S.names = 'all';
   if (S.gfx !== 'classic') S.gfx = '3d';
   if (['voice', 'text', 'off'].indexOf(S.comm) < 0) S.comm = 'voice';
   if (s.cup && s.cup.rounds && s.cup.rounds.length === 3 && T[s.cup.me]) st.cup = s.cup;
-  var known = function (id) { return typeof id === 'string' && idx(id) >= 0; };      // a saved season or cup is kept only if every side in it is still in the game
+  var known = function (id) { return typeof id === 'string' && has(id); };      // a saved season or cup is kept only if every side in it is still in the game
   if (s.league && s.league.kind === 'league' && Array.isArray(s.league.ids) && s.league.ids.every(known) && known(s.league.me) && Array.isArray(s.league.rounds)) st.league = s.league;
   if (s.tour && s.tour.kind === 'tour' && Array.isArray(s.tour.ids) && s.tour.ids.every(known) && known(s.tour.me) && Array.isArray(s.tour.groups) && s.tour.groups.length === 8) st.tour = s.tour;
   if (S.legs !== 1) S.legs = 2;
@@ -6708,6 +6936,13 @@ function setCursor(el) {
   el.classList.add('cur');
   if (document.activeElement === el || (self !== top && navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
   try { el.focus({ preventScroll: true }); } catch (e) {}
+}
+/* Put the cursor back on a button after its part of the page was drawn again. Somebody typing in a field keeps the keyboard:
+   the mark moves to the button, the focus stays in the field (taking it would end their typing after one letter). */
+function restore(el) {
+  var a = document.activeElement;
+  if (a && a !== el && a.tagName === 'INPUT') { if (cursor && cursor !== el) cursor.classList.remove('cur'); cursor = el; if (el) el.classList.add('cur'); return; }
+  setCursor(el);
 }
 function focusFirst(scr) { setCursor(scr.querySelector('.btn.primary:not([hidden])') || scr.querySelector('button:not([hidden]):not([disabled])')); }
 function showTouch() { $('touch').hidden = !(touch.on && dev === 'touch' && inPlay()); }
@@ -6743,7 +6978,16 @@ function swatches(id, cols, sel, word, on) {
   cols.forEach(function (c, i) {
     var b = document.createElement('button'); b.className = 'chip sw'; b.type = 'button'; b.id = id + '-' + i; b.style.background = c; b.title = word + ' ' + (i + 1); b.setAttribute('aria-label', word + ' ' + (i + 1) + ' of ' + cols.length);
     b.setAttribute('aria-pressed', String(i === sel)); b.onclick = function () { snd.ui(); on(i); save(); };
-    el.appendChild(b); if (at === b.id) setCursor(b);
+    el.appendChild(b); if (at === b.id) restore(b);
+  });
+}
+/* A row of badges to pick one from: each button is drawn by make(name). */
+function badges(id, names, sel, make, word, on) {
+  var el = $(id), at = cursor && el.contains(cursor) ? cursor.id : null; el.innerHTML = '';
+  names.forEach(function (n, i) {
+    var b = document.createElement('button'); b.className = 'chip bd'; b.type = 'button'; b.id = id + '-' + i; b.innerHTML = make(n); b.title = word + ' ' + (i + 1); b.setAttribute('aria-label', word + ' ' + (i + 1) + ' of ' + names.length);
+    b.setAttribute('aria-pressed', String(n === sel)); b.onclick = function () { snd.ui(); on(n); save(); };
+    el.appendChild(b); if (at === b.id) restore(b);
   });
 }
 function chips(id, items, curVal, on) {
@@ -6753,7 +6997,7 @@ function chips(id, items, curVal, on) {
     b.setAttribute('aria-pressed', String(it[0] === curVal));
     b.onclick = function () { snd.ui(); on(it[0]); if (cur === 'teams') refreshTeams(); save(); };
     el.appendChild(b);
-    if (at === it[1]) setCursor(b);   // the row was redrawn under the player's finger: keep their place
+    if (at === it[1]) restore(b);   // the row was redrawn under the player's finger: keep their place
   });
 }
 
@@ -6794,7 +7038,7 @@ function openPicker(side, what) {
   }, first = null;
   if (what === 'lg') {
     $('pk-title').textContent = side === 'a' ? 'Your league' : 'Their league';
-    Teams.LEAGUES.forEach(function (l) { var n = Teams.inLeague(l.id).length, on = T[me].lg === l.id, b = add('<span><b>' + esc(l.name) + '</b></span><small>' + n + ' teams</small>', on, ' lgrow', function () { useLeague(side, l.id); }); if (on) first = b; });
+    Teams.LEAGUES.forEach(function (l) { var n = Teams.inLeague(l.id).length, on = T[me].lg === l.id, b = add('<span><b>' + esc(l.name) + '</b></span><small>' + n + (n === 1 ? ' team' : ' teams') + '</small>', on, ' lgrow', function () { useLeague(side, l.id); }); if (on) first = b; });
   } else {
     var lg = T[me].lg; $('pk-title').textContent = Teams.LEAGUES.filter(function (l) { return l.id === lg; })[0].name;
     Teams.inLeague(lg).forEach(function (i) {
@@ -6846,7 +7090,8 @@ function refreshTeams() {
   $('teams-title').textContent = cup ? 'Pick your team' : 'Pick the teams';
   fillSide('a', t, kits[0], form); fillSide('b', o, kits[1], o.formation);
   $('side-b').hidden = cup; $('side-cup').hidden = !cup; document.querySelector('#versus .vs').hidden = cup;
-  $('pool-note').textContent = t.group === 'club' ? 'This club is made up for this game.' : 'Unofficial: plain kits, and badges drawn for this game. Line-ups as of ' + Teams.asOf + (t.group === 'nation' ? ', numbered 1 to 11.' : '.');
+  $('b-squad').textContent = t.group === 'mine' ? 'My squad' : 'Player names';
+  $('pool-note').textContent = t.group === 'mine' ? 'Your own squad, built from the cards you hold. Change it on the My squad page.' : t.group === 'club' ? 'This club is made up for this game.' : 'Unofficial: plain kits, and badges drawn for this game. Line-ups as of ' + Teams.asOf + (t.group === 'nation' ? ', numbered 1 to 11.' : '.');
   $('pad-note').hidden = !padWas; if (padWas) $('pad-note').textContent = 'Left and right change the row you are on. L1 and R1 change your league. The right stick changes the opponent: sideways for the team, up and down for the league.';
   refreshCheer();
   chips('o-form', Object.keys(Sim.FORMATIONS).map(function (f) { return [f, f]; }), form, function (v) { s.formation = v; });
@@ -6904,6 +7149,7 @@ function closeSquad() { refreshTeams(); show('teams'); setCursor($('b-squad')); 
 function newCup() {
   // eight teams: yours plus seven drawn from the same pool
   var me = st.settings.team, rest = groupIdx(T[me].group).filter(function (k) { return k !== me; }), i, j, x;
+  if (T[me].group === 'mine') { var mo = Teams.overall(T[me]); rest = groupIdx('real').concat(groupIdx('club')).sort(function (a, b) { return Math.abs(Teams.overall(T[a]) - mo) - Math.abs(Teams.overall(T[b]) - mo) || a - b; }).slice(0, 12); }      // my squad meets the clubs nearest to it in strength
   var mix = function (a) { for (var q = a.length - 1; q > 0; q--) { j = Math.floor(Math.random() * (q + 1)); x = a[q]; a[q] = a[j]; a[j] = x; } return a; };
   var order = mix([me].concat(mix(rest).slice(0, 7)));
   var blank = function () { return { a: -1, b: -1, score: null, pens: null, w: -1 }; };
@@ -6984,7 +7230,8 @@ function leagueFor(i) {
   var me = T[i], own = Teams.inLeague(me.lg), ids = function (l) { return l.map(function (k) { return T[k].id; }); };
   if (me.group === 'nation') return null;
   if (own.length >= 6) return { name: Teams.LEAGUES.filter(function (l) { return l.id === me.lg; })[0].name, ids: ids(own), mixed: false };
-  var small = []; Teams.LEAGUES.forEach(function (l) { var list = Teams.inLeague(l.id); if (list.length && list.length < 6 && T[list[0]].group !== 'nation') small = small.concat(list); });
+  var small = []; Teams.LEAGUES.forEach(function (l) { var list = Teams.inLeague(l.id); if (l.id !== 'my' && list.length && list.length < 6 && T[list[0]].group !== 'nation') small = small.concat(list); });
+  if (me.lg === 'my') { small.sort(function (a, b) { return Teams.overall(T[b]) - Teams.overall(T[a]) || a - b; }); small.pop(); small.push(i); }      // my squad takes the place of the weakest of them, so the number stays even
   return { name: 'Continental League', ids: ids(small), mixed: true };
 }
 /* The thirty-two sides of a group cup, the best first: every country, or my club and the thirty-one strongest others. */
@@ -7133,7 +7380,7 @@ function startMatch(o) {
   if (s.formation) opts['formation' + o.human] = s.formation;
   if (o.drill === 'fk') opts.halfSeconds = 3600;      // no half-time in the middle of a practice
   opts['tactics' + o.human] = tidyTac(s.tac);
-  lastOpts = o; o.kept = false; o.xp = false; drill = null; drillKick = 0; two = !!o.two; act2 = [IDLE, IDLE]; edge2 = [{}, {}]; flick2 = [null, null]; padPrev = {}; seatNow = seatsNow(devices()); keySide = seatNow[0].key ? 0 : 1; subSide = o.human;
+  lastOpts = o; o.kept = false; o.xp = false; o.paid = false; drill = null; drillKick = 0; two = !!o.two; act2 = [IDLE, IDLE]; edge2 = [{}, {}]; flick2 = [null, null]; padPrev = {}; seatNow = seatsNow(devices()); keySide = seatNow[0].key ? 0 : 1; subSide = o.human;
   document.body.classList.toggle('two', two); $('me2').hidden = !two; cache = {};
   match = new Sim.Match(opts); isDemo = false; paused = false; acc = 0; fullT = -1; demoT = -1; cache = {}; lastHint = null;
   [o.home, o.away].forEach(function (ti, k) { if (match.teams[k].isHuman && st.takers[T[ti].id]) match.setTakers(k, st.takers[T[ti].id]); });      // the men I named for set pieces
@@ -7295,6 +7542,11 @@ function showBreak() {
     var did = Modes.played(m, two ? 0 : m.human, st.me) || (two ? Modes.played(m, 1, st.me) : null);      // with two at the pad he may be in either side
     if (did) { lastOpts.xp = true; var got = Modes.earn(st.me, { goals: did.goals, assists: did.assists, motm: !!did.man && best === did.man }); save(); $('br-xp').hidden = false; $('br-xp').textContent = st.me.name + ' earned ' + got + (got > 1 ? ' points' : ' point') + ' to spend on My player.'; }
   }
+  $('br-coins').hidden = true;
+  if (kind === 'full' && lastOpts && !two && !lastOpts.drill && !lastOpts.paid) {      // playing pays, whoever I play as
+    lastOpts.paid = true; var won = m.winner < 0 ? 'draw' : m.winner === m.human ? 'win' : 'loss', pay = clubPay(Cards.reward({ result: won, goals: m.teams[m.human].score, level: st.settings.difficulty }));
+    $('br-coins').hidden = false; $('br-coins').textContent = '+' + pay + ' coins for My squad (' + coinsText(st.club.coins) + ' now).';
+  }
   go.disabled = true; breakLock = 0.8;
   if (kind === 'full' && lastOpts && lastOpts.cup) {
     var tie = myTie();
@@ -7368,17 +7620,18 @@ function endDrill() {
   var d = drill, was = st.best.fk || 0; drill = null; if (d.scored > was) st.best.fk = d.scored; save(); paused = true; hush();
   $('dr-title').textContent = d.scored + ' of ' + d.n;
   $('dr-dots').innerHTML = d.results.map(function (r) { return '<i class="' + (r === 'goal' ? 'g' : r === 'saved' ? 's' : '') + '" title="' + (r === 'goal' ? 'Scored' : r === 'saved' ? 'Saved' : 'Missed') + '"></i>'; }).join('');
-  $('dr-note').textContent = (d.scored > was ? 'A new best. ' : 'Your best is ' + was + '. ') + 'Green went in, amber was saved, the rest missed.';
+  var pay = clubPay(Cards.drillReward(d.scored));
+  $('dr-note').textContent = (d.scored > was ? 'A new best. ' : 'Your best is ' + was + '. ') + 'Green went in, amber was saved, the rest missed.' + (pay ? ' +' + pay + ' coins for My squad.' : '');
   $('banner').classList.remove('on'); show('drill');
 }
 function meNow() { if (!st.me) { st.me = Modes.newPlayer(); st.me.team = T[st.settings.team].id; st.me.swap = meSlot(st.me); } return st.me; }
 /* The place in the eleven that suits where he plays: the last one in his line. */
 function meSlot(me) { var t = T[idx(me.team)] || T[st.settings.team], f = Sim.FORMATIONS[t.formation] || [], k, best = 9; for (k = 1; k < f.length; k++) if (f[k][0] === me.pos) best = k; return best; }
-function openMe() { var me = meNow(); if (idx(me.team) < 0) { me.team = T[st.settings.team].id; me.swap = meSlot(me); } fillMe(); show('me'); }
+function openMe() { var me = meNow(); if (!has(me.team)) { me.team = T[st.settings.team].id; me.swap = meSlot(me); } fillMe(); show('me'); }
 function fillMe() {
   var me = meNow(), t = T[idx(me.team)], cur2 = T[st.settings.team], men = Teams.withNames(t, st.squads[t.id]).players, f = Sim.FORMATIONS[t.formation] || [], at = cursor && cursor.id, K = Modes.KEYS;
   $('mp-club').textContent = 'My player \u00b7 ' + t.name;
-  $('mp-card').innerHTML = '<span class="ov">' + Modes.overall(me) + '</span><canvas id="mp-kit" width="86" height="96"></canvas><span class="ps">' + POSN[me.pos] + ' \u00b7 ' + (me.foot === 'L' ? 'left' : 'right') + ' foot</span><span class="nm">' + me.num + ' ' + esc(me.name) + '</span><div class="six">' +
+  $('mp-card').innerHTML = '<span class="ov">' + Modes.overall(me) + '</span><canvas id="mp-kit" width="172" height="192"></canvas><span class="ps">' + POSN[me.pos] + ' \u00b7 ' + (me.foot === 'L' ? 'left' : 'right') + ' foot</span><span class="nm">' + me.num + ' ' + esc(me.name) + '</span><div class="six">' +
     K.map(function (k) { return '<span title="' + Modes.NAMES[k] + '"><b>' + me.a[k] + '</b>' + k.toUpperCase() + '</span>'; }).join('') + '</div>';
   drawKit($('mp-kit'), t.kit);
   if (document.activeElement !== $('mp-name')) $('mp-name').value = me.name;
@@ -7393,8 +7646,85 @@ function fillMe() {
     return '<span>' + Modes.NAMES[k] + '</span><button type="button" class="pm" id="mp-' + k + '-dn" aria-label="Less ' + Modes.NAMES[k] + '"' + (me.a[k] <= Modes.START ? ' disabled' : '') + '>\u2212</button><div class="bar"><i style="width:' + Math.round((me.a[k] - 40) / 55 * 100) + '%"></i></div><span class="v">' + me.a[k] +
       '</span><button type="button" class="pm" id="mp-' + k + '-up" aria-label="More ' + Modes.NAMES[k] + '"' + (me.pts < 1 || me.a[k] >= Modes.TOP ? ' disabled' : '') + '>+</button>'; }).join('');
   K.forEach(function (k) { [['dn', -1], ['up', 1]].forEach(function (w) { $('mp-' + k + '-' + w[0]).onclick = function () { if (Modes.spend(me, k, w[1])) { snd.ui(); save(); fillMe(); } }; }); });
-  if (at && $(at) && cur === 'me' && !$(at).disabled) setCursor($(at));
+  if (at && $(at) && cur === 'me' && !$(at).disabled) restore($(at));
   $('mp-note').textContent = 'He gets better by playing: a point for every match, one a goal, one an assist, one for man of the match. ' + (me.played ? 'So far: ' + me.played + (me.played === 1 ? ' match, ' : ' matches, ') + me.goals + (me.goals === 1 ? ' goal, ' : ' goals, ') + me.assists + (me.assists === 1 ? ' assist.' : ' assists.') : 'He has not played yet.');
+}
+
+/* ------------------------------------------------------------------ my squad
+   The cards I hold, the eleven picked from them, the packs that coins buy. The squad is a side in the list like any other (id 'mine'),
+   made again whenever the club changes. */
+var POOL = Cards.pool(T, Sim.FORMATIONS), clubMade = false, packRng = null, clubTab = 'eleven', sheetBack = null, TIER = ['t0', 't1', 't2', 't3'], PICK = { GK: 'the keeper', DEF: 'a defender', MID: 'a midfielder', FWD: 'a forward' };
+Teams.LEAGUES.push({ id: 'my', name: 'My squad' });
+function coinsText(n) { return n.toLocaleString('en-US') + (n === 1 ? ' coin' : ' coins'); }
+function clubSync() { var t = Cards.team(st.club, POOL), k = -1, i; for (i = 0; i < T.length; i++) if (T[i].id === 'mine') k = i; if (k < 0) { k = T.length; T.push(t); } else T[k] = t; t.index = k; st.mineAt = k; return k; }      // mineAt goes into the save: my squad is the last side in the list, and the list may grow
+function clubIdx() { for (var i = 0; i < T.length; i++) if (T[i].id === 'mine') return i; return clubSync(); }
+function clubChanged() { clubSync(); save(); fillClub(); }
+function clubPay(n) { if (n > 0) { st.club.coins += n; save(); } return n; }
+function openClub() { clubTab = 'eleven'; $('cl-sheet').hidden = true; sheetBack = null; fillClub(); show('club'); }
+function cardLine(c) { return c.role + ' \u00b7 ' + c.club; }
+function fillClub() {
+  var c = st.club, by = Cards.index(POOL), form = Sim.FORMATIONS[c.formation], at = cursor && cursor.id, t = T[clubIdx()], rows = { FWD: [], MID: [], DEF: [], GK: [] };
+  $('cl-title').textContent = c.name; $('cl-sub').textContent = 'My squad \u00b7 overall ' + Cards.overall(c, POOL) + ' \u00b7 ' + c.owned.length + ' of ' + POOL.length.toLocaleString('en-US') + ' cards'; $('cl-coins').textContent = coinsText(c.coins);
+  chips('cl-tabs', [['eleven', 'Eleven'], ['packs', 'Packs'], ['club', 'Club']], clubTab, function (v) { clubTab = v; fillClub(); });
+  $('cl-eleven').hidden = clubTab !== 'eleven'; $('cl-packs').hidden = clubTab !== 'packs'; $('cl-club').hidden = clubTab !== 'club';
+  // the eleven, forwards at the top and the keeper at the bottom, each line from one touchline to the other
+  form.forEach(function (f, k) { rows[f[0]].push(k); });
+  $('cl-rows').innerHTML = ['FWD', 'MID', 'DEF', 'GK'].map(function (role) {
+    return '<div class="line">' + rows[role].sort(function (a, b) { return form[a][2] - form[b][2]; }).map(function (k) {
+      var x = by[c.xi[k]], oop = x.role !== role;
+      return '<button type="button" class="slot ' + TIER[Cards.tier(x.ovr)] + (oop ? ' oop' : '') + '" id="cl-s-' + k + '" data-k="' + k + '"><b>' + (x.guess ? '~' : '') + x.ovr + '</b><span class="nm">' + esc(x.name) + '</span><small>' + cardLine(x) + (oop ? ' \u00b7 out of position' : '') + '</small></button>';
+    }).join('') + '</div>';
+  }).join('');
+  $('cl-bench').textContent = t.bench.length ? 'On the bench: ' + t.bench.map(function (b) { return b.name + ' ' + b.r.ovr; }).join(', ') + '.' : 'Nobody on the bench yet: every card you hold is in the eleven.';
+  [].forEach.call($('cl-rows').querySelectorAll('.slot'), function (b) { b.onclick = function () { snd.ui(); openCardPick(+b.getAttribute('data-k')); }; });
+  chips('cl-form', Object.keys(Sim.FORMATIONS).map(function (f) { return [f, f]; }), c.formation, function (f) { Cards.setFormation(c, f, POOL); clubChanged(); });
+  // the packs: what each costs and what is in it
+  $('cl-packlist').innerHTML = Cards.PACKS.map(function (p, i) {
+    var can = Cards.canOpen(c, p.id), odds = p.odds.map(function (w, k) { return w ? Cards.TIERS[k].name + ' ' + w + '%' : ''; }).filter(Boolean).join(' \u00b7 ');
+    return '<button type="button" class="pack ' + TIER[i] + '" id="cl-p-' + p.id + '"' + (can ? '' : ' disabled') + '><b>' + p.name + '</b><span class="cost">' + coinsText(p.cost) + '</span><span>Five cards. ' + odds + '.</span><span>' +
+      (p.sure ? 'One ' + Cards.TIERS[p.sure].name.toLowerCase() + ' or better in every pack.' : 'The cheap one: now and then a gold.') + '</span>' + (can ? '' : '<em>You need ' + (p.cost - c.coins).toLocaleString('en-US') + ' more coins</em>') + '</button>';
+  }).join('');
+  Cards.PACKS.forEach(function (p) { $('cl-p-' + p.id).onclick = function () { openPack(p.id); }; });
+  $('cl-pack-note').textContent = 'Coins come from playing, with any side: 300 for a win, 150 for a draw, 75 for a defeat, 20 for each goal you score (more on Hard and Legend, less on Easy), and 10 a goal in the free-kick challenge. A card you already hold comes back as coins. No money is involved anywhere.';
+  // the club itself
+  if (document.activeElement !== $('cl-name')) $('cl-name').value = c.name; if (document.activeElement !== $('cl-short')) $('cl-short').value = c.short;
+  var hexes = Cards.COLORS.map(function (q) { return q.hex; });
+  swatches('cl-shirt', hexes, c.shirt, 'Shirt colour', function (i) { c.shirt = i; clubChanged(); }); swatches('cl-trim', hexes, c.trim, 'Second colour', function (i) { c.trim = i; clubChanged(); });
+  chips('cl-pattern', Cards.PATTERNS.map(function (q) { return [q, q.charAt(0).toUpperCase() + q.slice(1)]; }), c.pattern, function (v) { c.pattern = v; clubChanged(); });
+  var sp = Crests.spec(t), badge = function (shape, pattern) { return Crests.svg({ id: 'mine', kit: t.kit, crest: shape + ' ' + pattern }); };
+  badges('cl-shape', Object.keys(Crests.SHAPES), sp.shape, function (n) { return badge(n, sp.pattern); }, 'Badge shape', function (n) { c.crest = n + ' ' + sp.pattern; clubChanged(); });
+  badges('cl-mark', Object.keys(Crests.PATTERNS), sp.pattern, function (n) { return badge(sp.shape, n); }, 'Badge pattern', function (n) { c.crest = sp.shape + ' ' + n; clubChanged(); });
+  $('cl-crest').innerHTML = Crests.svg(t); drawKit($('cl-kit'), t.kit);
+  if (at && $(at) && cur === 'club' && !$(at).disabled && $(at).offsetParent !== null) restore($(at));
+}
+/* The cards that can go in a place: keepers for the goal, everybody else for the rest; men of that position first, then the best. */
+function openCardPick(k) {
+  var c = st.club, role = Sim.FORMATIONS[c.formation][k][0], el = $('cl-sheet-list'), first = null;
+  var list = Cards.mine(c, POOL).filter(function (x) { return (x.role === 'GK') === (k === 0); }).sort(function (a, b) { return (a.role === role ? 0 : 1) - (b.role === role ? 0 : 1) || b.ovr - a.ovr || (a.id < b.id ? -1 : 1); });
+  el.className = 'clubs'; el.innerHTML = ''; $('cl-sheet-title').textContent = 'Pick ' + PICK[role]; $('cl-sheet-row').hidden = true; sheetBack = 'cl-s-' + k;
+  list.forEach(function (x) {
+    var at = c.xi.indexOf(x.id), b = document.createElement('button'); b.type = 'button'; b.className = 'cardrow ' + TIER[Cards.tier(x.ovr)] + (at >= 0 ? ' in' : ''); b.setAttribute('data-id', x.id); b.setAttribute('aria-pressed', String(at === k));
+    b.innerHTML = '<b>' + (x.guess ? '~' : '') + x.ovr + '</b><span class="nm">' + esc(x.name) + '</span><small>' + cardLine(x) + '</small>' + (at >= 0 ? '<i title="In the eleven">XI</i>' : '');
+    b.onclick = function () { snd.ui(); Cards.setSlot(c, k, x.id, POOL); closeSheet(); clubChanged(); setCursor($('cl-s-' + k)); };
+    el.appendChild(b); if (at === k) first = b;
+  });
+  $('cl-sheet').hidden = false; setCursor(first || el.querySelector('button')); if (first) first.scrollIntoView({ block: 'nearest' });
+}
+/* Open a pack: the five cards are laid out, the worst first. */
+function openPack(id) {
+  var c = st.club, got = Cards.open(c, id, POOL, packRng || freshRng()), el = $('cl-sheet-list'); packRng = null; if (!got) return;
+  snd.ui(); clubSync(); save();
+  el.className = 'gotcards'; $('cl-sheet-title').textContent = got.pack.name; sheetBack = 'cl-p-' + id;
+  el.innerHTML = got.cards.map(function (g, i) {
+    var x = g.card, k = Cards.tier(x.ovr);
+    return '<div class="gotcard ' + TIER[k] + (g.isNew ? ' new' : ' dup') + '" style="animation-delay:' + (i * 0.2).toFixed(1) + 's"><em>' + Cards.TIERS[k].name + '</em><b>' + (x.guess ? '~' : '') + x.ovr + '</b><span class="nm">' + esc(x.name) + '</span><small>' + cardLine(x) + '</small><i>' + (g.isNew ? 'New' : 'You have him: +' + g.coins + ' coins') + '</i></div>';
+  }).join('');
+  $('cl-sheet-row').hidden = false; $('cl-sheet').hidden = false; fillClub(); setCursor($('b-cl-ok'));
+}
+function closeSheet() {
+  if ($('cl-sheet').hidden) return false;
+  $('cl-sheet').hidden = true; var back = sheetBack && $(sheetBack); sheetBack = null; if (back && !back.disabled) setCursor(back); else focusFirst($('scr-club'));
+  return true;
 }
 
 /* ------------------------------------------------------------------ tactics
@@ -7514,6 +7844,7 @@ addEventListener('keydown', function (e) {
     else if (cur === 'subs') $('b-sub-back').click();
     else if (cur === 'tactics') $('b-tc-back').click();
     else if (cur === 'train') $('b-tr-back').click(); else if (cur === 'me') $('b-mp-done').click(); else if (cur === 'drill') $('b-dr-menu').click();
+    else if (cur === 'club') { if (!closeSheet()) $('b-cl-back').click(); }
   } else if (ARROWS[c] && cur && !(e.target && /^(SELECT|TEXTAREA)$/.test(e.target.tagName))) { e.preventDefault(); setDev('key'); moveFocus(ARROWS[c]); }
   else if (cur === 'pause' && (binds.key.pause || []).indexOf(c) >= 0) togglePause();
 });
@@ -7658,11 +7989,11 @@ function menuPad(a, b, dt) {
     if (rs !== rsDir) { rsDir = rs; if (rs && !solo()) { snd.ui(); if (rs === 'r' || rs === 'l') stepTeam('b', rs === 'r' ? 1 : -1); else stepLeague('b', rs === 'd' ? 1 : -1); } }
   }
   if (hit('cross')) { if (cursor && scr.contains(cursor) && cursor.offsetParent !== null) cursor.click(); else focusFirst(scr); }
-  else if (hit('circle')) { if (cur === 'teams') { if (!closePicker()) show('title'); } else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'comp') $('b-cp-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'subs') $('b-sub-back').click(); else if (cur === 'tactics') $('b-tc-back').click(); else if (cur === 'train') $('b-tr-back').click(); else if (cur === 'me') $('b-mp-done').click(); else if (cur === 'drill') $('b-dr-menu').click(); else if (cur === 'pause') togglePause(); }
-  else if (hit('options')) { var p = scr.querySelector('.btn.primary:not([hidden]):not([disabled])'); if (p) p.click(); }
+  else if (hit('circle')) { if (cur === 'teams') { if (!closePicker()) show('title'); } else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'comp') $('b-cp-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'subs') $('b-sub-back').click(); else if (cur === 'tactics') $('b-tc-back').click(); else if (cur === 'train') $('b-tr-back').click(); else if (cur === 'me') $('b-mp-done').click(); else if (cur === 'drill') $('b-dr-menu').click(); else if (cur === 'club') { if (!closeSheet()) $('b-cl-back').click(); } else if (cur === 'pause') togglePause(); }
+  else if (hit('options')) { var p = (scr.querySelector('.picker:not([hidden])') || scr).querySelector('.btn.primary:not([hidden]):not([disabled])'); if (p) p.click(); }      // with a list laid over the page, the list's own main button
   else if (hit('l1') || hit('r1')) {
     if (cur === 'teams') { if ($('picker').hidden) { snd.ui(); stepLeague(cursor && $('side-b').contains(cursor) && !solo() ? 'b' : 'a', hit('r1') ? 1 : -1); } return; }
-    var tabs = $('help-tabs').children, on = 0, n = tabs.length; if (cur !== 'help') return;
+    var tabs = $(cur === 'club' ? 'cl-tabs' : 'help-tabs').children, on = 0, n = tabs.length; if (cur !== 'help' && !(cur === 'club' && $('cl-sheet').hidden)) return;
     for (var i = 0; i < n; i++) if (tabs[i].getAttribute('aria-pressed') === 'true') on = i;
     tabs[(on + (hit('r1') ? 1 : n - 1)) % n].click();
   }
@@ -7670,7 +8001,7 @@ function menuPad(a, b, dt) {
 /* The nearest button in that direction, preferring ones in line with where we are. */
 function moveFocus(dir) {
   var scr = cur && $('scr-' + cur); if (!scr) return;
-  var box = cur === 'teams' && !$('picker').hidden ? $('picker') : scr, side = dir === 'left' || dir === 'right';
+  var box = scr.querySelector('.picker:not([hidden])') || scr, side = dir === 'left' || dir === 'right';      // a list laid over the page keeps the cursor to itself
   var all = [].filter.call(box.querySelectorAll('button'), function (el) { return !el.disabled && el.offsetParent !== null && !el.classList.contains('arrow'); }), at = cursor;
   if (all.indexOf(at) < 0) { setCursor(box === scr ? (scr.querySelector('.btn.primary:not([hidden])') || all[0]) : all[0]); return; }
   var spin = at.getAttribute('data-spin');
@@ -8043,7 +8374,7 @@ function frame(ts) {
 
 /* ------------------------------------------------------------------ boot */
 function boot(data) {
-  load(data);
+  load(data); if (clubMade) save();      // only now: saving earlier would write the game back without what had not been read yet
   R = R2 = new Renderer($('pitch'));
   var css = getComputedStyle(document.documentElement), fam = css.getPropertyValue('--display') || 'sans-serif', body = css.getPropertyValue('--body') || 'sans-serif';
   setFonts(fam, body); useGfx(wantGfx());
@@ -8063,6 +8394,13 @@ function boot(data) {
   click('b-tr-fk', function () { startMatch({ home: st.settings.team, away: st.settings.opp, human: 0, knockout: false, drill: 'fk' }); });
   click('b-tr-pens', function () { startMatch({ home: st.settings.team, away: st.settings.opp, human: 0, knockout: true, drill: 'pens' }); });
   click('b-dr-again', function () { startMatch(lastOpts); }); click('b-dr-menu', function () { paused = false; startDemo(); refreshTitle(); show('title'); });
+  click('b-club', openClub); click('b-cl-back', function () { refreshTitle(); show('title'); }); click('cl-sheet-close', closeSheet); click('b-cl-ok', closeSheet);
+  click('b-cl-ok-best', function () { Cards.best(st.club, POOL); clubTab = 'eleven'; $('cl-sheet').hidden = true; sheetBack = null; clubChanged(); focusFirst($('scr-club')); });
+  click('b-cl-best', function () { Cards.best(st.club, POOL); clubChanged(); });
+  click('b-cl-play', function () { var k = clubIdx(); mode = 'quick'; if (st.settings.team !== k) setTeam('a', k); refreshTeams(); show('teams'); });
+  $('cl-sheet').addEventListener('click', function (e) { if (e.target === $('cl-sheet')) closeSheet(); });
+  $('cl-name').addEventListener('input', function () { st.club.name = Cards.cleanName(this.value) || 'My Squad'; clubChanged(); });
+  $('cl-short').addEventListener('input', function () { st.club.short = Cards.cleanShort(this.value, st.club.name); clubChanged(); });
   click('b-me', openMe); click('b-mp-done', function () { var me = meNow(); me.name = Modes.tidy(me).name; save(); refreshTitle(); show('title'); });
   $('mp-name').addEventListener('input', function () { var me = meNow(); me.name = $('mp-name').value; me.name = Modes.tidy(me).name; save(); fillMe(); });
   [['mp-num', function (d) { var me = meNow(); me.num = clamp(me.num + d, 1, 99); }], ['mp-swap', function (d) { var me = meNow(); me.swap = (me.swap - 1 + d + 10) % 10 + 1; }]].forEach(function (sp) {
@@ -8083,7 +8421,7 @@ function boot(data) {
   });
   click('pk-close', closePicker);
   $('picker').addEventListener('click', function (e) { if (e.target === $('picker')) closePicker(); });
-  click('b-squad', openSquad); click('b-tactics', function () { openTactics('teams'); }); click('b-p-tactics', function () { openTactics('pause'); });
+  click('b-squad', function () { if (T[st.settings.team].group === 'mine') openClub(); else openSquad(); }); click('b-tactics', function () { openTactics('teams'); }); click('b-p-tactics', function () { openTactics('pause'); });
   click('b-tc-back', function () { if (tacFrom === 'pause') { pauseOpts(); show('pause'); setCursor($('b-p-tactics')); } else { refreshTeams(); show('teams'); setCursor($('b-tactics')); } });
   ['pen', 'fk', 'corner'].forEach(function (k) { click('tc-' + k + '-prev', function () { stepTaker(k, -1); }); click('tc-' + k + '-next', function () { stepTaker(k, 1); }); click('tc-' + k, function () { stepTaker(k, 1); }); });
   click('b-sq-ok', closeSquad);
@@ -8155,7 +8493,7 @@ window.__fc = {
   until: function (fn, maxSec) { var n = 0, lim = (maxSec || 60) * 60; while (n < lim && match && !fn(match)) { hookStep(); n++; } return n / 60; },
   get replay() { return replay; }, get binds() { return binds; }, get capture() { return capture; },
   press: function (name) { edge[name] = true; }, keys: function () { return keys; }, screen: function () { return cur; },
-  get fans() { return fans; }, sound: snd,
+  get fans() { return fans; }, sound: snd, teams: T, pool: POOL, luck: function (seed) { packRng = Sim.makeRng(seed); },
   showComp: function (k) { showComp(k); }, cycleTactic: cycleTactic, get drill() { return drill; }, get highlights() { return highlights; }, get booth() { return booth; }, get two() { return two; }, seats: function () { return seatNow; },
   /* put a team on each side, by name or scoreboard code */
   pick: function (home, away) {

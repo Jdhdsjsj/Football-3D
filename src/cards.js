@@ -65,7 +65,7 @@ function overall(club, list) { var by = index(list), s = 0, n = 0; (club.xi || [
 
 /* A club to start with: a thousand coins and sixteen modest cards (two keepers, five defenders, five midfielders, four forwards). */
 function newClub(list, rng) {
-  var club = { name: 'My Squad', short: 'MYS', coins: 1000, owned: [], xi: [], formation: START, shirt: 6, trim: 9, pattern: 'plain', packs: 0 }, need = { GK: 2, DEF: 5, MID: 5, FWD: 4 };
+  var club = { name: 'My Squad', short: 'MYS', coins: 1000, owned: [], xi: [], formation: START, shirt: 6, trim: 9, pattern: 'plain', crest: '', packs: 0 }, need = { GK: 2, DEF: 5, MID: 5, FWD: 4 };
   LINES.forEach(function (role) {
     var lo = 63, hi = 71, from; do { from = list.filter(function (c) { return c.role === role && c.ovr >= lo && c.ovr <= hi; }); lo--; hi++; } while (from.length < need[role] + 2 && lo > 59);
     for (var n = 0; n < need[role] && from.length; n++) club.owned.push(from.splice(Math.floor(rng() * from.length), 1)[0].id);
@@ -121,7 +121,7 @@ function team(club, list) {
   var shirt = COLORS[clamp(club.shirt | 0, 0, COLORS.length - 1)].hex, trim = COLORS[clamp(club.trim | 0, 0, COLORS.length - 1)].hex, light = '#f4f6fb', dark = '#1b1c22';
   if (trim === shirt) trim = lum(shirt) > 0.55 ? dark : light;
   var away = lum(shirt) > 0.55 ? dark : light, pattern = PATTERNS.indexOf(club.pattern) >= 0 ? club.pattern : 'plain';
-  return { id: 'mine', name: club.name, short: club.short, lg: 'my', group: 'mine', formation: club.formation, cheer: [club.name + '! ' + club.name + '!'],
+  return { id: 'mine', name: club.name, short: club.short, lg: 'my', group: 'mine', formation: club.formation, crest: club.crest || '', cheer: [club.name + '! ' + club.name + '!'],
     kit: { shirt: shirt, trim: trim, shorts: pattern === 'plain' ? trim : shirt, socks: shirt, pattern: pattern, sleeve: shirt },
     alt: { shirt: away, trim: shirt, shorts: away, socks: away, pattern: 'plain', sleeve: away }, gk: '#3ee08a',
     players: players, bench: bench, rating: { att: line('FWD'), mid: line('MID'), def: line('DEF'), gk: men[0].ovr } };
@@ -144,6 +144,7 @@ function tidy(o, list) {
   o.owned.forEach(function (id) { if (typeof id === 'string' && by[id] && !seen[id]) { seen[id] = 1; club.owned.push(id); } });
   club.name = cleanName(o.name) || 'My Squad'; club.short = cleanShort(o.short, club.name); club.coins = whole(o.coins, 0, 99999999, 0); club.packs = whole(o.packs, 0, 9999999, 0);
   club.formation = forms()[o.formation] ? o.formation : START; club.shirt = whole(o.shirt, 0, COLORS.length - 1, 6); club.trim = whole(o.trim, 0, COLORS.length - 1, 9); club.pattern = PATTERNS.indexOf(o.pattern) >= 0 ? o.pattern : 'plain';
+  club.crest = typeof o.crest === 'string' && /^[a-z]{2,12} [a-z]{2,12}$/.test(o.crest) ? o.crest : '';      // a shape and a pattern for the badge, by name; the drawing code decides whether it knows them
   club.xi = Array.isArray(o.xi) ? o.xi.slice(0, 11) : [];
   return fill(club, list, true) ? club : null;
 }

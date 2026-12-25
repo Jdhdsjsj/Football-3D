@@ -141,5 +141,8 @@ test('a saved club is made safe: cards that no longer exist are dropped and the 
   assert.ok(t.shirt >= 0 && t.shirt < Cards.COLORS.length); assert.equal(t.pattern, 'plain'); assert.ok(Sim.FORMATIONS[t.formation]);
   assert.equal(t.xi.length, 11); assert.equal(new Set(t.xi).size, 11); assert.ok(t.xi.every(id => t.owned.includes(id))); assert.equal(BY[t.xi[0]].role, 'GK'); assert.ok(Cards.team(t, POOL));
   assert.equal(Cards.tidy(null, POOL), null); assert.equal(Cards.tidy({ owned: [] }, POOL), null, 'too few cards to field a side is no club at all');
+  const badge = JSON.parse(JSON.stringify(c)); badge.crest = 'kite waves'; assert.equal(Cards.tidy(badge, POOL).crest, 'kite waves'); assert.equal(Cards.team(Cards.tidy(badge, POOL), POOL).crest, 'kite waves');
+  for (const bad of ['<svg onload=1>', 'kite', 42, 'a b c d e f g h i j k l m n o p']) { badge.crest = bad; assert.equal(Cards.tidy(badge, POOL).crest, '', 'a badge that is not two plain words is dropped: ' + bad); }
+  assert.equal(Cards.team(fresh(12), POOL).crest, '', 'a new club takes the badge the game gives it');
   const same = Cards.tidy(JSON.parse(JSON.stringify(c)), POOL); assert.deepEqual(same.xi, c.xi); assert.deepEqual(same.owned, c.owned); assert.equal(same.coins, 1000);
 });

@@ -70,7 +70,7 @@ var LIGHT = '#f5f7fb', DARK = '#16171c', GOLD = '#f6c21a';
 
 /* What a team's badge is made of: its shape, pattern and mark, and the three colours. */
 function spec(team) {
-  var p = (SPEC[team.id] || '').split(' '), k = team.kit || {}, c1 = k.shirt || '#2a6fdb', c2 = k.trim || LIGHT;
+  var own = typeof team.crest === 'string' ? team.crest.split(' ') : [], p = own.length === 2 && SHAPES[own[0]] && PATTERNS[own[1]] ? own : (SPEC[team.id] || '').split(' '), k = team.kit || {}, c1 = k.shirt || '#2a6fdb', c2 = k.trim || LIGHT;      // a side may ask for a shape and a pattern of its own
   if (!SHAPES[p[0]] || !PATTERNS[p[1]]) { var h = hash(String(team.id || team.name || '')), S = Object.keys(SHAPES), P = Object.keys(PATTERNS); p = [S[h % S.length], P[(h >>> 8) % P.length], '']; }
   if (dist(c1, c2) < 90) c2 = k.shorts && dist(c1, k.shorts) >= 90 ? k.shorts : lum(c1) > 0.5 ? DARK : LIGHT;
   var c3 = LIGHT, best = -1, cand = [LIGHT, DARK, GOLD];
