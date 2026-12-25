@@ -33,7 +33,8 @@ function load(extra) {
   var s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (extra && extra.settings) s = extra;
-  st.club = s ? Cards.tidy(s.club, POOL) : null; clubMade = !st.club; if (clubMade) st.club = Cards.newClub(POOL, freshRng());
+  st.club = s ? Cards.tidy(s.club, POOL, freshRng()) : null;      // a club that has lost cards (should the game's players ever change) is topped up, never emptied
+  clubMade = !st.club; if (clubMade) st.club = Cards.newClub(POOL, freshRng());
   clubSync();      // my squad is one of the sides: it has to be in the list before a saved choice of side is looked up. A club made just now is saved once everything else has been read (see boot)
   if (!s || !s.settings) return;
   var S = st.settings, k;
@@ -1537,8 +1538,18 @@ function frame(ts) {
 }
 
 /* ------------------------------------------------------------------ boot */
+/* Something going wrong while the save is read must not stop the game from starting. What was stored is put aside under another
+   name (it is not thrown away), the game starts as new, and the error is reported so that it does not go unnoticed. */
+function loadFailed(e) {
+  try { var raw = localStorage.getItem(KEY); if (raw) localStorage.setItem(KEY + '-unread', raw); } catch (x) {}
+  if (!st.club) st.club = Cards.newClub(POOL, freshRng());
+  clubMade = true; clubSync();
+  if (!T[st.settings.team]) st.settings.team = idx('rma'); if (!T[st.settings.opp] || st.settings.opp === st.settings.team) st.settings.opp = st.settings.team === idx('fen') ? idx('gal') : idx('fen');
+  try { console.error('Floodlight Cup: the saved game could not be read and has been put aside. ' + (e && e.message ? e.message : e)); } catch (x) {}
+}
 function boot(data) {
-  load(data); if (clubMade) save();      // only now: saving earlier would write the game back without what had not been read yet
+  try { load(data); } catch (e) { loadFailed(e); }
+  if (clubMade) save();      // only now: saving earlier would write the game back without what had not been read yet
   R = R2 = new Renderer($('pitch'));
   var css = getComputedStyle(document.documentElement), fam = css.getPropertyValue('--display') || 'sans-serif', body = css.getPropertyValue('--body') || 'sans-serif';
   setFonts(fam, body); useGfx(wantGfx());

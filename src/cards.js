@@ -141,8 +141,9 @@ function cleanShort(v, name, tr) {
   if (s.length < 2) s = up(name); return s.length < 2 ? 'MYS' : s;
 }
 /* A saved club made safe to use. Cards that no longer exist are dropped, the eleven is mended, numbers are put back in range.
-   Nothing at all, or too few cards to field a side, is no club. */
-function tidy(o, list) {
+   Nothing at all is no club. Too few cards to field a side is no club either, unless rng is given: then the club is topped up with
+   a draw of starter cards and keeps its coins, its name and the cards that are still good. */
+function tidy(o, list, rng) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.owned)) return null;
   var by = index(list), seen = {}, club = { owned: [] };
   o.owned.forEach(function (id) { if (typeof id === 'string' && by[id] && !seen[id]) { seen[id] = 1; club.owned.push(id); } });
@@ -150,6 +151,9 @@ function tidy(o, list) {
   club.formation = forms()[o.formation] ? o.formation : START; club.shirt = whole(o.shirt, 0, COLORS.length - 1, 6); club.trim = whole(o.trim, 0, COLORS.length - 1, 9); club.pattern = PATTERNS.indexOf(o.pattern) >= 0 ? o.pattern : 'plain';
   club.crest = typeof o.crest === 'string' && /^[a-z]{2,12} [a-z]{2,12}$/.test(o.crest) ? o.crest : '';      // a shape and a pattern for the badge, by name; the drawing code decides whether it knows them
   club.xi = Array.isArray(o.xi) ? o.xi.slice(0, 11) : [];
+  if (fill(club, list, true)) return club;
+  if (!rng) return null;
+  newClub(list, rng).owned.forEach(function (id) { if (!seen[id]) { seen[id] = 1; club.owned.push(id); } });
   return fill(club, list, true) ? club : null;
 }
 

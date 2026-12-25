@@ -3928,8 +3928,9 @@ function cleanShort(v, name, tr) {
   if (s.length < 2) s = up(name); return s.length < 2 ? 'MYS' : s;
 }
 /* A saved club made safe to use. Cards that no longer exist are dropped, the eleven is mended, numbers are put back in range.
-   Nothing at all, or too few cards to field a side, is no club. */
-function tidy(o, list) {
+   Nothing at all is no club. Too few cards to field a side is no club either, unless rng is given: then the club is topped up with
+   a draw of starter cards and keeps its coins, its name and the cards that are still good. */
+function tidy(o, list, rng) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.owned)) return null;
   var by = index(list), seen = {}, club = { owned: [] };
   o.owned.forEach(function (id) { if (typeof id === 'string' && by[id] && !seen[id]) { seen[id] = 1; club.owned.push(id); } });
@@ -3937,6 +3938,9 @@ function tidy(o, list) {
   club.formation = forms()[o.formation] ? o.formation : START; club.shirt = whole(o.shirt, 0, COLORS.length - 1, 6); club.trim = whole(o.trim, 0, COLORS.length - 1, 9); club.pattern = PATTERNS.indexOf(o.pattern) >= 0 ? o.pattern : 'plain';
   club.crest = typeof o.crest === 'string' && /^[a-z]{2,12} [a-z]{2,12}$/.test(o.crest) ? o.crest : '';      // a shape and a pattern for the badge, by name; the drawing code decides whether it knows them
   club.xi = Array.isArray(o.xi) ? o.xi.slice(0, 11) : [];
+  if (fill(club, list, true)) return club;
+  if (!rng) return null;
+  newClub(list, rng).owned.forEach(function (id) { if (!seen[id]) { seen[id] = 1; club.owned.push(id); } });
   return fill(club, list, true) ? club : null;
 }
 
@@ -6895,7 +6899,8 @@ function load(extra) {
   var s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (extra && extra.settings) s = extra;
-  st.club = s ? Cards.tidy(s.club, POOL) : null; clubMade = !st.club; if (clubMade) st.club = Cards.newClub(POOL, freshRng());
+  st.club = s ? Cards.tidy(s.club, POOL, freshRng()) : null;      // a club that has lost cards (should the game's players ever change) is topped up, never emptied
+  clubMade = !st.club; if (clubMade) st.club = Cards.newClub(POOL, freshRng());
   clubSync();      // my squad is one of the sides: it has to be in the list before a saved choice of side is looked up. A club made just now is saved once everything else has been read (see boot)
   if (!s || !s.settings) return;
   var S = st.settings, k;
@@ -8399,8 +8404,18 @@ function frame(ts) {
 }
 
 /* ------------------------------------------------------------------ boot */
+/* Something going wrong while the save is read must not stop the game from starting. What was stored is put aside under another
+   name (it is not thrown away), the game starts as new, and the error is reported so that it does not go unnoticed. */
+function loadFailed(e) {
+  try { var raw = localStorage.getItem(KEY); if (raw) localStorage.setItem(KEY + '-unread', raw); } catch (x) {}
+  if (!st.club) st.club = Cards.newClub(POOL, freshRng());
+  clubMade = true; clubSync();
+  if (!T[st.settings.team]) st.settings.team = idx('rma'); if (!T[st.settings.opp] || st.settings.opp === st.settings.team) st.settings.opp = st.settings.team === idx('fen') ? idx('gal') : idx('fen');
+  try { console.error('Floodlight Cup: the saved game could not be read and has been put aside. ' + (e && e.message ? e.message : e)); } catch (x) {}
+}
 function boot(data) {
-  load(data); if (clubMade) save();      // only now: saving earlier would write the game back without what had not been read yet
+  try { load(data); } catch (e) { loadFailed(e); }
+  if (clubMade) save();      // only now: saving earlier would write the game back without what had not been read yet
   R = R2 = new Renderer($('pitch'));
   var css = getComputedStyle(document.documentElement), fam = css.getPropertyValue('--display') || 'sans-serif', body = css.getPropertyValue('--body') || 'sans-serif';
   setFonts(fam, body); useGfx(wantGfx());

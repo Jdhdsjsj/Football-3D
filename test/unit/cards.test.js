@@ -160,3 +160,15 @@ test('a kit of one colour twice is given a second colour that can be seen on it'
   const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), far = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
   for (let k = 0; k < Cards.COLORS.length; k++) { const c = fresh(2); c.shirt = k; c.trim = k; const t = Cards.team(c, POOL); assert.equal(t.kit.shirt, Cards.COLORS[k].hex); assert.ok(far(t.kit.shirt, t.kit.trim) > 150, Cards.COLORS[k].name + ' on ' + Cards.COLORS[k].name + ' became ' + t.kit.trim); assert.ok(far(t.kit.shirt, t.alt.shirt) > 150, 'and the change kit is unlike the first: ' + Cards.COLORS[k].name); }
 });
+
+test('a saved club that can no longer field a side is topped up, not thrown away: its coins, name and cards are kept', () => {
+  const c = fresh(13), keep = c.owned.filter(id => BY[id].role === 'FWD').slice(0, 3);
+  const raw = { name: 'Ege FK', short: 'EGE', coins: 5300, packs: 9, owned: keep.concat(['gone:1', 'gone:2', 'gone:b4']), xi: ['gone:0'].concat(keep), formation: '3-5-2', shirt: 2, trim: 10, pattern: 'hoops', crest: 'kite waves' };
+  assert.equal(Cards.tidy(JSON.parse(JSON.stringify(raw)), POOL), null, 'without anything to top it up with, it is no club');
+  const t = Cards.tidy(JSON.parse(JSON.stringify(raw)), POOL, Sim.makeRng(4));
+  assert.ok(t, 'with a draw of starter cards it is mended'); assert.equal(t.coins, 5300); assert.equal(t.name, 'Ege FK'); assert.equal(t.short, 'EGE'); assert.equal(t.packs, 9); assert.equal(t.formation, '3-5-2'); assert.deepEqual([t.shirt, t.trim, t.pattern, t.crest], [2, 10, 'hoops', 'kite waves']);
+  for (const id of keep) assert.ok(t.owned.includes(id), 'a card that still exists is kept'); assert.ok(t.owned.length >= 16 && new Set(t.owned).size === t.owned.length, t.owned.length + ' cards'); assert.ok(t.owned.every(id => BY[id]));
+  assert.equal(t.xi.length, 11); assert.equal(new Set(t.xi).size, 11); assert.equal(BY[t.xi[0]].role, 'GK'); assert.ok(Cards.team(t, POOL));
+  const fine = Cards.tidy(JSON.parse(JSON.stringify(c)), POOL, Sim.makeRng(4)); assert.deepEqual(fine.owned, c.owned, 'a club that is whole is given nothing it did not have');
+  assert.equal(Cards.tidy(null, POOL, Sim.makeRng(4)), null); assert.equal(Cards.tidy({ name: 'x' }, POOL, Sim.makeRng(4)), null, 'something that never was a club is still nothing');
+});
