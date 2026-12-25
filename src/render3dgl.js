@@ -20,7 +20,7 @@ var SHADOW_LIGHTS = [[-(HX + 16), HY + 22, 60], [HX + 16, HY + 22, 60], [-(HX + 
 /* ------------------------------------------------------------------ shaders */
 var VS_GROUND = '#version 300 es\nlayout(location=0) in vec2 aP; uniform mat4 uVP; out vec2 vP; void main(){ vP = aP; gl_Position = uVP * vec4(aP, 0., 1.); }';
 var FS_GROUND = '#version 300 es\nprecision highp float;\n' + DIMS + [
-  'in vec2 vP; out vec4 o; uniform vec4 uMark;',
+  'in vec2 vP; out vec4 o; uniform vec4 uMark; uniform vec4 uMark2;',
   'float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }',
   'float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }',
   'float cov(float d, float aa){ aa = clamp(aa, 1e-4, 4.); float w = max(0.06, aa * 0.55); return (1. - smoothstep(w - aa * 0.6, w + aa * 0.6, d)) * min(1., 0.11 / aa + 0.28); }',
@@ -51,6 +51,8 @@ var FS_GROUND = '#version 300 es\nprecision highp float;\n' + DIMS + [
   // the ring at the feet of the player you control
   '  float mark = 1. - smoothstep(0.05, 0.05 + px * 1.5, abs(length(p - uMark.xy) - uMark.z));',
   '  col = mix(col, vec3(1., 0.745, 0.23), mark * uMark.w);',
+  '  float mark2 = 1. - smoothstep(0.05, 0.05 + px * 1.5, abs(length(p - uMark2.xy) - uMark2.z));',
+  '  col = mix(col, vec3(0.31, 0.847, 1.), mark2 * uMark2.w);',      // the second player's ring
   // the lights pool in the middle and fall away toward the stands
   '  vec2 lp = p / vec2(66., 46.); col *= 0.84 + 0.22 * exp(-dot(lp, lp)); col *= 1. - 0.45 * smoothstep(5.2, 8.6, outD);',
   '  o = vec4(col, 1.);',
@@ -445,6 +447,7 @@ class Renderer3D extends Base {
     // the ground, between the stands
     u = pg.ground.u; gl.useProgram(pg.ground.p); gl.uniformMatrix4fv(u.uVP, false, vp);
     var ctrl = o.ctrl && m.state !== 'goal' && !m.behind ? o.ctrl : null; gl.uniform4f(u.uMark, ctrl ? ctrl.x : 0, ctrl ? ctrl.y : 0, 0.62, ctrl ? 0.95 : 0);
+    var ctrl2 = o.ctrl2 && m.state !== 'goal' && !m.behind ? o.ctrl2 : null; gl.uniform4f(u.uMark2, ctrl2 ? ctrl2.x : 0, ctrl2 ? ctrl2.y : 0, 0.62, ctrl2 ? 0.95 : 0);
     gl.bindVertexArray(this.vaoGround); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // players, ball, posts: first their shadows from four lights, each darkening a spot of grass once, then themselves
     u = pg.mesh.u; gl.useProgram(pg.mesh.p); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, this.eye);
@@ -503,7 +506,8 @@ class Renderer3D extends Base {
     var ctrl = o.ctrl || null;
     if (o.hint && o.hint !== ctrl && !bh) this._chevron(o.hint, 'rgba(255,255,255,0.85)', 0.75);
     if (ctrl && m.state !== 'goal') this._marker(ctrl, m, o);
-    this._paper(m, dt); this._aim(o.aim); this._names(m, o, dt); this._pops(dt);
+    if (o.ctrl2 && m.state !== 'goal' && !bh) this._marker(o.ctrl2, m, o, Renderer.P2);
+    this._paper(m, dt); this._aim(o.aim); if (o.aim2) this._aim(o.aim2, true); this._names(m, o, dt); this._pops(dt);
     if (this.calm) this.shake = 0;
     if (this.vig) { ctx.globalAlpha = 0.7; ctx.drawImage(this.vig, 0, 0, W, H); ctx.globalAlpha = 1; }
     if (this.flash > 0) { ctx.fillStyle = 'rgba(255,244,214,' + (this.flash * 0.22).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }

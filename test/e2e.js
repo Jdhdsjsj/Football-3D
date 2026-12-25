@@ -8,15 +8,17 @@ const check = (name, ok, extra) => { ok ? passes++ : fails++; console.log((ok ? 
 /* Runs inside the page before the game: a controller that can be plugged in, pressed and unplugged. */
 function fakePads() {
   const NAMES = ['cross', 'circle', 'square', 'triangle', 'l1', 'r1', 'l2', 'r2', 'create', 'options', 'l3', 'r3', 'up', 'down', 'left', 'right', 'ps', 'touch'];
-  let pad = null; window.rumbles = [];
-  navigator.getGamepads = () => [pad, null, null, null];
-  window.plug = (id = 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)') => {
-    pad = { id, index: 0, connected: true, mapping: 'standard', timestamp: 1, axes: [0, 0, 0, 0], buttons: NAMES.map(() => ({ pressed: false, touched: false, value: 0 })),
-      vibrationActuator: { type: 'dual-rumble', effects: ['dual-rumble'], playEffect: (t, o) => { window.rumbles.push(Object.assign({ t }, o)); return Promise.resolve('complete'); } } };
-  };
-  window.unplug = () => { pad = null; };
-  window.btn = (n, v = 1) => { pad.buttons[NAMES.indexOf(n)] = { pressed: v > 0.1, touched: v > 0, value: v }; pad.timestamp++; };
+  let pad = null, pad2 = null; window.rumbles = [];
+  navigator.getGamepads = () => [pad, pad2, null, null];
+  const make = (id, index) => ({ id, index, connected: true, mapping: 'standard', timestamp: 1, axes: [0, 0, 0, 0], buttons: NAMES.map(() => ({ pressed: false, touched: false, value: 0 })),
+    vibrationActuator: { type: 'dual-rumble', effects: ['dual-rumble'], playEffect: (t, o) => { window.rumbles.push(Object.assign({ t }, o)); return Promise.resolve('complete'); } } });
+  const press = (g, n, v) => { g.buttons[NAMES.indexOf(n)] = { pressed: v > 0.1, touched: v > 0, value: v }; g.timestamp++; };
+  window.plug = (id = 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)') => { pad = make(id, 0); };
+  window.plug2 = (id = 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)') => { pad2 = make(id, 1); };      // a second controller, for the second player
+  window.unplug = () => { pad = null; }; window.unplug2 = () => { pad2 = null; };
+  window.btn = (n, v = 1) => press(pad, n, v); window.btn2 = (n, v = 1) => press(pad2, n, v);
   window.stick = (x, y, rx = 0, ry = 0) => { pad.axes = [x, -y, rx, -ry]; pad.timestamp++; };
+  window.stick2 = (x, y, rx = 0, ry = 0) => { pad2.axes = [x, -y, rx, -ry]; pad2.timestamp++; };
 }
 const browserP = chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu', '--autoplay-policy=no-user-gesture-required'] });
 async function open(opts = {}) {
@@ -228,6 +230,60 @@ const tests = {
     check('the rest is played out and somebody else lifts it', / win it$/.test(await c.txt('#cp-title')) && (await c.txt('#b-cp-play')) === 'New cup' && await c.ev(() => { const x = __fc.st.tour; return x.stage === 'done' && x.champion !== x.me && [...document.querySelectorAll('#cp-body .bracket.four .side em')].every(e => e.textContent !== ''); }), await c.txt('#cp-title'));
     await c.click('#b-cp-quit'); check('the menu button goes back to the title, where a finished cup is no longer "continue"', (await c.ev(() => __fc.screen())) === 'title' && (await c.txt('#b-tour')) === 'Group cup');
     await c.done('season: continental cup');
+  },
+  async versus() {
+    const fullTime = async pg => { await pg.ev(() => { const m = __fc.match; __fc.until(m => m.state === 'play', 40); m.half = 2; m.clock = m.halfSeconds + 9; m.ball.x = 0; m.ball.owner = null; __fc.until(m => m.state === 'full', 12); }); await pg.waitForFunction(() => __fc.screen() === 'break', null, { timeout: 6000 }).catch(() => {}); };
+    const inputs = pg => pg.ev(() => { __fc.advance(0.05); const i = __fc.match.inputs; return [i[0].mx, i[0].my, i[1].mx, i[1].my].map(v => Math.round(v * 10) / 10); });
+    const p = await open();
+    check('the title offers a match for two', (await p.txt('#b-two')) === 'Two players'); await p.click('#b-two');
+    check('both sides are picked, as in a quick match', (await p.ev(() => __fc.screen())) === 'teams' && (await p.vis('#side-b')) && (await p.txt('#teams-mode')) === 'Two players, one computer');
+    check('with no controller there is nobody for the second side: the page says so and will not start', (await p.ev(() => document.getElementById('b-start').disabled)) && /needs a controller/.test(await p.txt('#seat-note')) && !(await p.vis('#o-seats')), await p.txt('#seat-note'));
+    await p.ev(() => plug()); await p.waitForTimeout(250); await pick(p, 'Fenerbahçe', 'GAL');
+    check('one controller: the keyboard takes one side and the controller the other', (await p.txt('#seat-note')) === 'FEN: keyboard · GAL: DualSense' && !(await p.ev(() => document.getElementById('b-start').disabled)) && (await p.txt('#b-start')) === 'Kick off', await p.txt('#seat-note'));
+    check('and the sides can be turned round', (await p.ev(() => [...document.querySelectorAll('#o-seats .chip')].map(c => c.textContent + ':' + c.getAttribute('aria-pressed')).join(' | '))) === 'FEN: keyboard:true | FEN: DualSense:false', await p.ev(() => [...document.querySelectorAll('#o-seats .chip')].map(c => c.textContent + ':' + c.getAttribute('aria-pressed')).join(' | ')));
+    check('each side\'s panel says who plays it', (await p.txt('#who-a')) === 'Home · keyboard' && (await p.txt('#who-b')) === 'Away · DualSense', (await p.txt('#who-a')) + ' | ' + (await p.txt('#who-b')));
+    await chip(p, '#o-seats', 'FEN: DualSense'); check('turned round, the controller is the home side\'s', (await p.txt('#seat-note')) === 'FEN: DualSense · GAL: keyboard', await p.txt('#seat-note')); await chip(p, '#o-seats', 'FEN: keyboard');
+    await p.click('#b-start'); await p.waitForTimeout(300);
+    check('the match is between two people: no side is the computer\'s', await p.ev(() => { const m = __fc.match; return __fc.two && m.two && m.teams[0].isHuman && m.teams[1].isHuman && document.body.classList.contains('two'); }));
+    check('the opening banner says who holds what', /FEN: keyboard · GAL: DualSense/.test(await p.txt('#banner')), await p.txt('#banner'));
+    await kickOff(p); await p.waitForTimeout(120);
+    check('each player\'s man is named, one on each side of the screen, and the key hints are put away', await p.ev(() => { const m = __fc.match, a = m.teams[0].ctrl, b = m.teams[1].ctrl, t = id => document.getElementById(id).textContent; return !!a && !!b && t('me-name') === a.num + ' ' + a.name && t('me2-name') === b.num + ' ' + b.name && !document.getElementById('me2').hidden && getComputedStyle(document.getElementById('hint')).display === 'none'; }), await p.ev(() => document.getElementById('me-name').textContent + ' | ' + document.getElementById('me2-name').textContent));
+    const up = await p.ev(() => __fc.binds.key.up[0]);
+    await p.ev(() => stick(0, 1)); await p.waitForTimeout(120); let io = await inputs(p);
+    check('the controller\'s stick drives the away side only', io.join() === '0,0,0,1', io); await p.ev(() => stick(0, 0)); await p.waitForTimeout(120);
+    await p.keyboard.down(up); await p.waitForTimeout(80); io = await inputs(p); await p.keyboard.up(up);
+    check('and the keyboard the home side only', io.join() === '0,1,0,0', io);
+    const passed = await p.ev(() => { const m = __fc.match, q = m.teams[1].players[8], mate = m.teams[1].players[9], b = m.ball; for (const o of m.players) { o.x = (o.team ? 30 : -30) + o.idx % 4; o.y = -25 + o.idx * 5; o.vx = o.vy = 0; } q.x = 5; q.y = 0; mate.x = -3; mate.y = 0; q.face = Math.PI; Object.assign(b, { owner: q, held: false, x: 4.4, y: 0, z: 0, vx: 0, vy: 0, vz: 0, lastTeam: 1, lastTouch: q }); m.setCtrl(m.teams[1], q); __fc.advance(0.05); return m.ball.owner === q; });
+    await p.tap('cross'); const after = await p.ev(() => { __fc.advance(0.4); const m = __fc.match; return [m.ball.owner !== m.teams[1].players[8], m.ball.lastTeam]; });
+    check('the second player passes with his own button', passed && after[0] && after[1] === 1, [passed, after]);
+    await p.ev(() => { const m = __fc.match, q = m.teams[1].players[8]; Object.assign(m.ball, { owner: q, held: false, x: q.x - 0.6, y: q.y, vx: 0, vy: 0, lastTeam: 1, lastTouch: q }); m.setCtrl(m.teams[1], q); __fc.press('pass'); __fc.advance(0.3); });
+    check('the keyboard\'s pass key does nothing for the controller\'s side', await p.ev(() => __fc.match.ball.owner === __fc.match.teams[1].players[8]));
+    await p.ev(() => { const m = __fc.match, q = m.teams[1].players[9], d = m.teams[1].dir; q.x = 34 * d; q.y = 0; q.face = d > 0 ? 0 : Math.PI; Object.assign(m.ball, { owner: q, held: false, x: q.x + 0.6 * d, y: 0, z: 0, vx: 0, vy: 0, vz: 0, lastTeam: 1, lastTouch: q }); m.setCtrl(m.teams[1], q); __fc.advance(0.05); btn('circle', 1); });
+    await p.waitForTimeout(260); check('the second player\'s shot has an aim marker of its own', await p.ev(() => !!__fc.match.aimNow(1) && !__fc.match.aimNow(0) && !__fc.R.aim), await p.ev(() => JSON.stringify([__fc.match.aimNow(1), __fc.match.teams[1].ctrl.charging])));
+    await p.ev(() => btn('circle', 0)); await p.waitForTimeout(150);
+    await p.tap('options'); check('either player can stop the match', (await p.ev(() => __fc.screen())) === 'pause');
+    await p.click('#b-subs'); await p.waitForTimeout(80);
+    check('changes can be made for either side', (await p.vis('#sub-side')) && (await p.ev(() => [...document.querySelectorAll('#sub-side .chip')].map(c => c.textContent).join('|'))) === 'Fenerbahçe|Galatasaray' && await p.ev(() => document.querySelector('#sub-out .subrow span').textContent === __fc.match.teams[0].players[0].name));
+    await chip(p, '#sub-side', 'Galatasaray'); check('the away side has its own men and its own bench', await p.ev(() => document.querySelector('#sub-out .subrow span').textContent === __fc.match.teams[1].players[0].name && document.querySelectorAll('#sub-in .subrow').length >= 5));
+    await p.ev(() => { const r = k => [...document.querySelectorAll('#sub-' + k + ' .subrow')]; r('out')[9].click(); r('in').find(b => !/GK/.test(b.textContent)).click(); }); await p.waitForTimeout(60); await p.click('#b-sub-ok');
+    check('and the change is queued for that side', await p.ev(() => __fc.match.teams[1].subQueue.length === 1 && __fc.match.teams[0].subQueue.length === 0));
+    await p.click('#b-sub-back'); await p.tap('options'); check('and start it again', (await p.ev(() => __fc.screen())) === '');
+    await p.ev(() => unplug()); await p.waitForTimeout(200);
+    check('if the controller goes, the match waits', (await p.ev(() => __fc.screen())) === 'pause' && /controller was disconnected/.test(await p.txt('#pause-note')), await p.txt('#pause-note'));
+    await p.ev(() => { plug(); plug2(); }); await p.waitForTimeout(200); await p.keyboard.press('Escape'); await p.waitForTimeout(80);
+    check('two controllers: one each, the first with the home side', (await p.ev(() => __fc.screen())) === '' && await p.ev(() => { const s = __fc.seats(); return s[0].pad === 0 && s[0].key && s[1].pad === 1 && !s[1].key; }), await p.ev(() => JSON.stringify(__fc.seats())));
+    await p.ev(() => { stick(1, 0); stick2(0, -1); }); await p.waitForTimeout(120); io = await inputs(p); await p.ev(() => { stick(0, 0); stick2(0, 0); }); await p.waitForTimeout(100);
+    check('each stick drives its own side', io.join() === '1,0,0,-1', io);
+    await p.ev(() => btn2('circle', 1)); await p.waitForTimeout(100); await p.ev(() => btn('options', 1)); await p.waitForTimeout(100); await p.ev(() => btn('options', 0)); await p.waitForTimeout(250);
+    check('a button the other player is holding does not close the pause menu', (await p.ev(() => __fc.screen())) === 'pause'); await p.ev(() => btn2('circle', 0)); await p.waitForTimeout(80); await p.keyboard.press('Escape'); await p.waitForTimeout(80);
+    await score(p, 'me'); await fullTime(p);
+    const want = await p.ev(() => { const m = __fc.match, a = m.teams[0], b = m.teams[1]; return a.score === b.score ? 'Full-time: a draw' : 'Full-time: ' + (a.score > b.score ? a : b).data.name + ' win'; });
+    check('full time names the winner rather than "you"', (await p.txt('#br-title')) === want && !/you|beaten/i.test(want) && (await p.txt('#b-br-go')) === 'Menu' && (await p.vis('#b-br-alt')), (await p.txt('#br-title')) + ' / ' + want);
+    await p.waitForTimeout(900); await p.click('#b-br-go'); await p.waitForTimeout(200);
+    check('back at the menu the game is one player\'s again', (await p.ev(() => __fc.screen())) === 'title' && !(await p.ev(() => __fc.two)) && !(await p.ev(() => document.body.classList.contains('two'))));
+    await p.click('#b-quick'); await p.click('#b-start'); await p.waitForTimeout(300);
+    check('and a quick match is against the computer as before', await p.ev(() => { const m = __fc.match; return !m.two && m.teams[0].isHuman && !m.teams[1].isHuman && document.getElementById('me2').hidden; }));
+    await p.done('versus');
   },
   async laws() {
     const p = await derby(); await chip(p, '#o-diff', 'Legend'); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p);

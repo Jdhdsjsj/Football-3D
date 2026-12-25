@@ -9,6 +9,7 @@ var TV_Z = 26;      // how high the TV camera sits, in metres
 var SKIN = ['#f3cfae', '#e6b48a', '#cf9567', '#a9744a', '#7d5233', '#573823'];
 var HAIR = ['#17120f', '#34231a', '#5f3d22', '#a97c42', '#d8bd77', '#7d828c', '#0d0d0f'];
 var BOOTS = ['#0d0f16', '#0d0f16', '#f2f4fb', '#0d0f16', '#ffbe3b', '#ff5a4d', '#0d0f16', '#49d0a0', '#f2f4fb'];
+var P2 = '#4fd8ff';      // the second player's marker, when two people play
 var SPONSORS = ['FLOODLIGHT CUP', 'KICKOFF COLA', 'TURF & CO', 'ELEVEN ENERGY', 'HALF-TIME PIES', 'CORNER FLAG AIR', 'NIGHT LEAGUE', 'TOUCHLINE BANK'];
 var BOARD_COL = ['#ffbe3b', '#e8eefc', '#ff5a4d', '#49d0a0', '#e8eefc', '#6fb7ff', '#ffbe3b', '#e8eefc'];
 
@@ -87,19 +88,19 @@ class Renderer {
 
   /* Names above heads. show: 'all', 'mine' or 'off'. The man you control, the ball carrier and whoever a pass is aimed at always get theirs first. */
   _names(m, o, dt) {
-    var show = o.names || 'all', list = [], b = m.ball, dpr = this.dpr, ctx = this.ctx, star = m.state === 'goal' && m.party ? m.party.star : null, i, p, l, sel = o.ctrl || null, now = this.cutNow;
+    var show = o.names || 'all', list = [], b = m.ball, dpr = this.dpr, ctx = this.ctx, star = m.state === 'goal' && m.party ? m.party.star : null, i, p, l, sel = o.ctrl || null, sel2 = o.ctrl2 || null, now = this.cutNow;
     if (show !== 'off') for (i = 0; i < 22; i++) {
-      p = m.players[i]; if (p.off) continue; if (p.state === 'dive' || (show === 'mine' && p.team !== m.human && p !== star) || (star && p !== star && m.stateT > 0.5)) continue;
+      p = m.players[i]; if (p.off) continue; if (p.state === 'dive' || (show === 'mine' && !(m.teams[p.team] && m.teams[p.team].isHuman) && p !== star) || (star && p !== star && m.stateT > 0.5)) continue;
       if (m.state === 'shootout' && p !== m.so.taker && p !== m.so.gk) continue;
       if (this.bv && !this.is3d && p.y < this.cam.y + 2) continue;      // behind the camera
       var low = p.state === 'down' || p.state === 'slide', top = this.at(p.x, p.y, low ? 1.05 : 1.98 + (p.act === 'cheer' || p.act === 'pump' ? 0.5 : p.act === 'flip' ? 0.9 : 0)), u = top[2]; if (u <= 0) continue;
-      var kind = p === star ? 2 : p === sel ? 1 : 0, cv = this._tag(p, kind), y = top[1] - 2 * dpr;
-      if (p === sel && !star) y -= Math.max(5 * dpr, 0.3 * u) * 1.1 + 6 * dpr;      // clear of the arrow
+      var mineNow = p === sel || p === sel2, kind = p === star ? 2 : mineNow ? 1 : 0, cv = this._tag(p, kind), y = top[1] - 2 * dpr;
+      if (mineNow && !star) y -= Math.max(5 * dpr, 0.3 * u) * 1.1 + 6 * dpr;      // clear of the arrow
       var d = Math.sqrt((p.x - b.x) * (p.x - b.x) + (p.y - b.y) * (p.y - b.y));
-      list.push({ p: p, cv: cv, x: top[0], y: y, w: cv.width - 4 * dpr, h: cv.height - 2 * dpr, pri: (p === sel || p === star ? 1000 : p === b.owner ? 500 : p === b.passTarget || p === o.hint ? 400 : 0) + (p.team === m.human ? 12 : 0) + (this.tagA[i] > 0.5 ? 4 : 0) - d * 0.3 });
+      list.push({ p: p, cv: cv, x: top[0], y: y, w: cv.width - 4 * dpr, h: cv.height - 2 * dpr, pri: (mineNow || p === star ? 1000 : p === b.owner ? 500 : p === b.passTarget || p === o.hint ? 400 : 0) + (p.team === m.human ? 12 : 0) + (this.tagA[i] > 0.5 ? 4 : 0) - d * 0.3 });
     }
     // nothing may cover the power bar
-    if (sel && sel.charging && m.state !== 'goal') { var sb = this.at(sel.x, sel.y, 2.15); list.push({ p: null, x: sb[0], y: this._barY(sel, show) + 9 * dpr, w: Math.max(44 * dpr, 1.5 * sb[2]) + 6 * dpr, h: 12 * dpr, pri: 3000 }); }
+    for (i = 0; i < 2; i++) { var who = i ? sel2 : sel; if (who && who.charging && m.state !== 'goal') { var sb = this.at(who.x, who.y, 2.15); list.push({ p: null, x: sb[0], y: this._barY(who, show) + 9 * dpr, w: Math.max(44 * dpr, 1.5 * sb[2]) + 6 * dpr, h: 12 * dpr, pri: 3000 }); } }
     Labels.place(list, this.W, this.H); this.labels = list = list.filter(function (l) { return l.p; });
     var seen = {}, k = now ? 1 : 1 - Math.exp(-dt * 14);
     for (i = list.length - 1; i >= 0; i--) {
@@ -124,11 +125,11 @@ class Renderer {
   }
 
   /* Where an assisted shot is heading, while the power builds. */
-  _aim(a) {
-    this.aim = a || null; if (!a) return;
+  _aim(a, second) {      // second: the other player's marker, in his colour; it is not the one the first player's hints go by
+    if (!second) this.aim = a || null; if (!a) return; var col = second ? P2 : '#ffbe3b';
     var ctx = this.ctx, q = this.at(a.x, a.y, a.z), X = q[0], Y = q[1], u = q[2], r = Math.max(6 * this.dpr, 0.34 * u) * (1 + 0.12 * Math.sin(this.t * 14));
     ctx.lineWidth = 4 * this.dpr; ctx.strokeStyle = 'rgba(6,10,24,0.75)'; ctx.beginPath(); ctx.ellipse(X, Y, r * 0.8, r, 0, 0, 6.2832); ctx.stroke();
-    ctx.lineWidth = 2 * this.dpr; ctx.strokeStyle = '#ffbe3b'; ctx.stroke(); ctx.fillStyle = '#ffbe3b'; ctx.beginPath(); ctx.arc(X, Y, 2.2 * this.dpr, 0, 6.2832); ctx.fill();
+    ctx.lineWidth = 2 * this.dpr; ctx.strokeStyle = col; ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X, Y, 2.2 * this.dpr, 0, 6.2832); ctx.fill();
   }
 
   /* The name of a skill move, rising from the player who has just done it. */
@@ -269,7 +270,7 @@ class Renderer {
     else if (this.trail.length && dt > 0) this.trail.splice(0, 2);
     this._shadows(m);
     this._sprites(m, o);
-    this._paper(m, dt); this._aim(o.aim); this._names(m, o, dt); this._pops(dt);
+    this._paper(m, dt); this._aim(o.aim); if (o.aim2) this._aim(o.aim2, true); this._names(m, o, dt); this._pops(dt);
     if (this.calm) this.shake = 0;
     if (this.vig) { ctx.globalAlpha = 1; ctx.drawImage(this.vig, 0, 0, W, H); }
     if (this.flash > 0) { ctx.fillStyle = 'rgba(255,244,214,' + (this.flash * 0.22).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
@@ -532,16 +533,17 @@ class Renderer {
       L.push({ y: HY, k: 5, r: e }); L.push({ y: -HY, k: 5, r: e });
     }
     L.sort(function (a, b) { return b.y - a.y; });
-    var ctrl = o.ctrl || null;
+    var ctrl = o.ctrl || null, ctrl2 = o.ctrl2 || null;
     for (i = 0; i < L.length; i++) {
       var d = L[i];
-      if (d.k === 0) this._player(d.r, m, d.r === ctrl, o);
+      if (d.k === 0) this._player(d.r, m, d.r === ctrl || d.r === ctrl2, o);
       else if (d.k === 1) this._ball(d.r, m);
       else if (d.k === 5) this._flag(d.r * HX, d.y);
       else this._goal(d.r, d.k);
     }
     if (o.hint && o.hint !== ctrl) this._chevron(o.hint, 'rgba(255,255,255,0.85)', 0.75);
     if (ctrl && m.state !== 'goal') this._marker(ctrl, m, o);
+    if (ctrl2 && m.state !== 'goal') this._marker(ctrl2, m, o, P2);
   }
 
   _flag(x, y) {
@@ -771,13 +773,13 @@ class Renderer {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(X - s, Y - s * 1.1 + bob); ctx.lineTo(X + s, Y - s * 1.1 + bob); ctx.lineTo(X, Y + bob); ctx.closePath(); ctx.fill();
   }
 
-  _marker(p, m, o) {
-    var ctx = this.ctx, c = this.cam, g0 = this.at(p.x, p.y, 0), u = g0[2], X = g0[0], Y = g0[1], dpr = this.dpr;
+  _marker(p, m, o, col) {      // col: the second player's colour; the first player's amber if left out
+    col = col || '#ffbe3b'; var ctx = this.ctx, c = this.cam, g0 = this.at(p.x, p.y, 0), u = g0[2], X = g0[0], Y = g0[1], dpr = this.dpr;
     if (!this.is3d) {      // the ring at his feet (the 3D pitch paints its own)
-      ctx.strokeStyle = '#ffbe3b'; ctx.lineWidth = Math.max(1.6 * dpr, 0.07 * u);
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.6 * dpr, 0.07 * u);
       ctx.beginPath(); ctx.ellipse(X, Y, 0.62 * u, 0.62 * u * c.z / (p.y - c.y), 0, 0, 6.2832); ctx.stroke();
     }
-    this._chevron(p, '#ffbe3b', 1);
+    this._chevron(p, col, 1);
     // aim arrow on set pieces
     var r = m.restart, so = m.state === 'shootout' ? m.so : null;
     if (m.state === 'restart' && r && r.ready && r.taker === p && r.type !== 'kickoff' && !r.pen) {
@@ -1030,17 +1032,17 @@ class Renderer {
     var mx = function (x) { return x0 + (x + HX) / (2 * HX) * w; }, my = function (y) { return y0 + (HY - y) / (2 * HY) * h; };
     for (var i = 0; i < 22; i++) {
       var p = m.players[i], kit = this.kits[p.team], col = p.role === 'GK' ? kit.gk : kit.shirt; if (p.off) continue;
-      var r = (p === o.ctrl ? 4.2 : 3) * dpr;
+      var mark = p === o.ctrl ? '#ffbe3b' : p === o.ctrl2 ? P2 : null, r = (mark ? 4.2 : 3) * dpr;
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(mx(p.x), my(p.y), r, 0, 6.2832); ctx.fill();
-      ctx.strokeStyle = p === o.ctrl ? '#ffbe3b' : (lum(col) < 0.35 ? 'rgba(255,255,255,0.75)' : 'rgba(8,12,26,0.8)');
-      ctx.lineWidth = (p === o.ctrl ? 1.8 : 1) * dpr; ctx.stroke();
+      ctx.strokeStyle = mark || (lum(col) < 0.35 ? 'rgba(255,255,255,0.75)' : 'rgba(8,12,26,0.8)');
+      ctx.lineWidth = (mark ? 1.8 : 1) * dpr; ctx.stroke();
     }
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(mx(m.ball.x), my(m.ball.y), 2.3 * dpr, 0, 6.2832); ctx.fill();
     ctx.strokeStyle = '#0a0f22'; ctx.lineWidth = dpr; ctx.stroke();
   }
 }
 
-Renderer.SPONSORS = SPONSORS;      // the made-up names on the boards; the 3D shirts carry them too
+Renderer.P2 = P2; Renderer.SPONSORS = SPONSORS;      // the made-up names on the boards; the 3D shirts carry them too
 root.Renderer = Renderer; root.Labels = Labels;
 if (typeof module !== 'undefined' && module.exports) module.exports = { Renderer: Renderer, Labels: Labels };
 })(typeof window !== 'undefined' ? window : globalThis);

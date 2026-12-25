@@ -74,6 +74,7 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
       <button class="btn" id="b-league"><span>League season</span></button>
       <button class="btn" id="b-tour"><span>Group cup</span></button>
       <button class="btn" id="b-quick"><span>Quick match</span></button>
+      <button class="btn" id="b-two"><span>Two players</span></button>
       <button class="btn" id="b-help"><span>Controls</span></button>
     </div>
     <p class="fine" id="pad-line">Got a DualSense? Connect it by USB or Bluetooth, then press any button.</p>
@@ -170,14 +171,14 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
   <div class="tscroll">
   <div class="versus" id="versus">
     <div class="tside" id="side-a">
-      <div class="who"><span class="label">You</span><span class="label" id="p-form">4-3-3</span></div>
+      <div class="who"><span class="label" id="who-a">You</span><span class="label" id="p-form">4-3-3</span></div>
       <div class="spin"><button class="arrow" type="button" id="a-lg-prev" aria-label="Previous league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid lg" type="button" id="a-lg" data-spin="a-lg">League</button><button class="arrow" type="button" id="a-lg-next" aria-label="Next league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
       <div class="spin"><button class="arrow" type="button" id="a-tm-prev" aria-label="Previous team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid tm" type="button" id="a-tm" data-spin="a-tm"><span class="badge" id="a-crest"></span><span class="nm"><b id="p-name">Club</b><span class="stars" id="a-stars"></span></span></button><button class="arrow" type="button" id="a-tm-next" aria-label="Next team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
       <div class="foot"><div class="amd" id="p-bars"></div><canvas id="kit" width="172" height="192"></canvas><button class="chip" type="button" id="b-squad">Player names</button></div>
     </div>
     <div class="vs" aria-hidden="true">v</div>
     <div class="tside" id="side-b">
-      <div class="who"><span class="label">Opponent</span><span class="label" id="b-form">4-3-3</span></div>
+      <div class="who"><span class="label" id="who-b">Opponent</span><span class="label" id="b-form">4-3-3</span></div>
       <div class="spin"><button class="arrow" type="button" id="b-lg-prev" aria-label="Previous league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid lg" type="button" id="b-lg" data-spin="b-lg">League</button><button class="arrow" type="button" id="b-lg-next" aria-label="Next league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
       <div class="spin"><button class="arrow" type="button" id="b-tm-prev" aria-label="Previous team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid tm" type="button" id="b-tm" data-spin="b-tm"><span class="badge" id="b-crest"></span><span class="nm"><b id="b-name">Club</b><span class="stars" id="b-stars"></span></span></button><button class="arrow" type="button" id="b-tm-next" aria-label="Next team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
       <div class="foot"><div class="amd" id="b-bars"></div><canvas id="kit-b" width="172" height="192"></canvas></div>
@@ -186,6 +187,7 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
   </div>
   <span class="fine" id="pool-note"></span>
   <span class="fine" id="pad-note" hidden></span>
+  <span class="fine" id="seat-note" hidden></span>
   <div class="panel setup">
     <div class="cheer">
       <label class="label" for="cheer-in">Fans sing</label>
@@ -198,6 +200,7 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
       <span class="label">Each half</span><div class="chips" id="o-half"></div><span class="label">Offside</span><div class="chips" id="o-off"></div>
       <span class="label">Graphics</span><div class="chips all" id="o-gfx"></div>
       <span class="label" id="l-legs" hidden>Fixtures</span><div class="chips all" id="o-legs" hidden></div>
+      <span class="label" id="l-seats" hidden>Controls</span><div class="chips all" id="o-seats" hidden></div>
     </div>
   </div>
   </div>
@@ -288,6 +291,11 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 #pens i{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted);display:block}
 #pens i.y{background:#49d0a0;border-color:#49d0a0}#pens i.n{background:var(--red);border-color:var(--red)}
 #corner{position:absolute;right:clamp(10px,2vw,26px);bottom:clamp(10px,2vw,22px);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+/* Two players: the second one's man is named on the right, in his own colour; the key hints make way for it. */
+#me2{position:absolute;right:clamp(10px,2vw,26px);bottom:clamp(10px,2vw,22px);background:rgba(9,14,32,.88);padding:7px 11px 8px;min-width:150px;text-align:right;border-right:4px solid #4fd8ff}
+#me2 b{font:800 21px/1 var(--display);letter-spacing:.04em;display:block}#me2 .st{height:4px;background:#1d2850;margin-top:6px}#me2 .st i{display:block;height:100%;background:#49d0a0;width:100%;margin-left:auto}
+body.two #me{border-left:4px solid #ffbe3b}body.two #hint{display:none}body.two #corner{bottom:calc(clamp(10px,2vw,22px) + 70px)}
+@media (max-width:620px){#me2{min-width:0}}
 #sung{display:flex;max-width:min(420px,60vw);background:rgba(9,14,32,.88);opacity:0;transition:opacity .25s;font:600 15px/1.25 var(--body)}
 #sung.on{opacity:1}
 #sung i{flex:none;width:7px;background:var(--amber)}#sung span{padding:6px 11px}
@@ -334,6 +342,7 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
   <div id="banner" role="status"></div>
   <div id="lower"><div class="tag" id="lw-tag">Goal</div><div class="who"><b id="lw-name"></b><span id="lw-sub"></span></div></div>
   <div id="me"><span class="label" id="me-pos">Midfield</span><b id="me-name"></b><div class="st"><i id="me-st"></i></div></div>
+  <div id="me2" hidden><span class="label" id="me2-pos"></span><b id="me2-name"></b><div class="st"><i id="me2-st"></i></div></div>
   <div id="corner"><div id="sung"><i></i><span></span></div><div id="hint"></div></div>
   <div id="replay" hidden><i></i><b>Replay</b><span id="replay-skip">Any key skips</span><u id="replay-bar"></u></div>
 </div>
@@ -459,7 +468,7 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
 </style>
 <section class="screen scrim center" id="scr-subs" hidden>
   <div class="card wide">
-    <div><span class="label">Substitutions</span><h2>Make a change</h2></div>
+    <div><span class="label">Substitutions</span><h2>Make a change</h2><div class="chips" id="sub-side" hidden></div></div>
     <div class="subcols"><div><span class="label">On the pitch</span><div class="sublist" id="sub-out"></div></div><div><span class="label">On the bench</span><div class="sublist" id="sub-in"></div></div></div>
     <p class="fine" id="sub-note"></p>
     <div class="row"><button class="btn primary" id="b-sub-ok"><span>Pick one from each list</span></button><button class="btn" id="b-sub-back"><span>Back</span></button></div>
