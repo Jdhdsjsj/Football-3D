@@ -66,7 +66,7 @@ function play(a, b, map) {
   var rm = Math.sqrt(b.rx * b.rx + b.ry * b.ry), wasR = a ? Math.sqrt(a.rx * a.rx + a.ry * a.ry) : 0;
   return {
     mx: mv[0], my: mv[1], sx: spin[0], sy: spin[1], sprint: push > 0, sprintAmt: push, slow: down('slow'),
-    pass: hit('pass'), switchP: hit('switch'),
+    pass: hit('pass'), driven: hit('driven'), switchP: hit('switch'),
     shootDown: hit('shoot'), tackleDown: hit('tackle'), shootUp: (was('shoot') && !down('shoot')) || (was('tackle') && !down('tackle')),
     through: hit('through'), rush: down('keeper'), lob: hit('lob'), slide: hit('slide'),
     flick: rm > 0.7 && wasR <= 0.7 ? [b.rx / rm, b.ry / rm] : null,      // a skill move with the ball, a change of player without it

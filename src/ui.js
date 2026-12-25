@@ -8,7 +8,7 @@ function idx(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return
 /* cheers and squads: words and player names the player typed, by team id. */
 var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, binds: null, cup: null, league: null, tour: null };
 var R = null, snd = new Sound(), match = null, isDemo = true, paused = false, mode = 'cup', acc = 0, last = 0, cur = 'title', helpFrom = 'title', helpTab = 'key';
-var EDGES = ['pass', 'switchP', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'skip'], IDLE = { mx: 0, my: 0, sprint: false, sprintAmt: 0, slow: false, rush: false };
+var EDGES = ['pass', 'driven', 'switchP', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'skip'], IDLE = { mx: 0, my: 0, sprint: false, sprintAmt: 0, slow: false, rush: false };
 var binds = Binds.defaults(), keyIx = Binds.index(binds.key);      // which key and button does what; the player can change them
 var rec = null, replay = null, skipped = false, capture = null;     // the last seconds of this match; the clip on screen; a key being chosen
 var keys = {}, edge = {}, flick = null, dev = 'key';                       // dev: what the player is using, key, pad or touch
@@ -541,6 +541,9 @@ function drain() {
         if (e.kind === 'power') { R.shake = Math.max(R.shake, 0.45); if (e.mine) buzz(1, 0.9, 240, 3); }
         else if (e.mine) { if (e.shot) buzz(0.35 + 0.55 * e.power, 0.5, 130, 2); else buzz(0, 0.25 + 0.3 * e.power, 45, 1); }
         break;
+      case 'timed': if (e.mine) { R.pop(e.kind === 'header' ? 'Perfect header' : 'Sweet volley', m.teams[e.team].ctrl); snd.kick(0.5); buzz(0.5, 0.3, 90, 2); } break;
+      case 'heavy': if (e.mine) R.pop('Heavy touch', m.teams[e.team].ctrl); break;
+      case 'shield': if (e.mine) R.pop('Held off', m.teams[e.team].ctrl); break;
       case 'skill': if (e.mine) { R.pop(e.label, m.teams[e.team].ctrl); snd.kick(0.12); buzz(0, 0.35, 50, 1); } break;
       case 'beat': if (e.mine) buzz(0.3, 0.45, 90, 2); break;
       case 'tackle': snd.kick(0.4); if (e.mine) buzz(0.55, 0.3, 110, 2); else if (e.onMe) buzz(0.8, 0.5, 170, 3); break;
@@ -773,7 +776,7 @@ function setDev(d) {
 function ballIs(side) { var o = match.ball.owner, me = side === 0 || side === 1 ? side : two ? keySide : match.human; return !o ? 0 : o.team === me ? 1 : -1; }      // 1: we have it, -1: they do
 function fire(a) {
   var who = ballIs();
-  if (a === 'pass') edge.pass = true; else if (a === 'switch') edge.switchP = true;
+  if (a === 'pass') edge.pass = true; else if (a === 'driven') edge.driven = true; else if (a === 'switch') edge.switchP = true;
   else if (a === 'shoot') { if (who >= 0) edge.shootDown = true; }
   else if (a === 'tackle') { if (who <= 0) edge.shootDown = true; }
   else if (a === 'finesse') { if (who >= 0) edge.shootDown = edge.finesse = true; }      // a finesse shot has a key of its own
@@ -1164,11 +1167,13 @@ function applyCapture(code) {
 function skillTable() {
   var g = function (a) { return a === 'ls' || a === 'rs' ? glyph(a) : padOf(a) ? glyph(padOf(a)) : ''; }, k = function (a) { return '<kbd>' + (a === 'move' ? moveKeys() : keyOf(a)) + '</kbd>'; }, rs = g('rs'), O = k('skill');
   var rows = [['Step-over', g('skill'), O], ['Side-step', rs + 'left or right', O + '+ left or right'], ['Drag-back', rs + 'backwards', O + '+ backwards'], ['Knock and run', rs + 'forwards', O + 'while sprinting'],
-    ['Roulette', g('slow') + '+ ' + rs + 'left or right', k('slow') + '+ ' + O + '+ left or right'], ['Rainbow flick', g('slow') + '+ ' + rs + 'forwards', k('slow') + '+ ' + O + '+ forwards'], ['Fake shot', g('shoot') + 'then ' + g('pass'), k('shoot') + 'then ' + k('pass')]];
+    ['Roulette \u2605\u2605\u2605', g('slow') + '+ ' + rs + 'left or right', k('slow') + '+ ' + O + '+ left or right'], ['Rainbow flick \u2605\u2605\u2605\u2605', g('slow') + '+ ' + rs + 'forwards', k('slow') + '+ ' + O + '+ forwards'], ['Fake shot', g('shoot') + 'then ' + g('pass'), k('shoot') + 'then ' + k('pass')]];
   var acts = [['Knee slide', g('pass'), k('pass')], ['Fist pump', g('shoot'), k('shoot')], ['Backflip', g('through'), k('through')], ['Plane', g('lob'), k('lob')], ['Run to the fans', g('ls'), k('move')], ['Get on with the game', g('skip'), k('skip')]];
   var body = function (r) { return '<span>' + r[0] + '</span><span>' + r[1] + '</span><span>' + r[2] + '</span>'; };
   var part = function (head, list) { return '<div class="keys"><span class="label">' + head + '</span><span class="label">Controller</span><span class="label">Keyboard</span>' + list.map(body).join('') + '</div>'; };
-  return '<div class="moves">' + part('With the ball', rows) + part('After you score', acts) + '</div>' +
+  var more = [['Driven pass', g('finesse') + '+ ' + g('pass'), k('driven')], ['Shield the ball', g('slow') + 'held, with a man at your back', k('slow') + 'held'], ['Header or volley, first time', g('shoot') + 'let go just before the ball arrives', k('shoot') + 'the same']];
+  return '<div class="moves">' + part('With the ball', rows) + part('After you score', acts) + part('More with the ball', more) + '</div>' +
+    '<p class="fine">A roulette needs a three-star dribbler and a rainbow flick a four-star one; anybody else does a simpler move instead. A driven pass is hard and flat, and a clumsy first touch lets it run on. A shot or pass on a player\'s weaker foot is less sure: his better foot and his stars are shown under his name during a match.</p>' +
     '<p class="fine">Directions are from where your player is facing. A tackle during a move usually misses. Each move costs a little energy and needs half a second before the next. On touch, push the stick and tap Skill.</p>';
 }
 function table(rows) {
@@ -1209,6 +1214,8 @@ function tickTester() {
 }
 function openHelp(from) { helpFrom = from; helpTab = dev === 'pad' || dev === 'touch' ? dev : 'key'; cache['pad-status'] = null; refreshHelp(); show('help'); }
 
+function footLine(p) { return p.role === 'GK' ? '' : (p.foot === 'L' ? 'Left' : 'Right') + ' foot \u00b7 weak ' + STARS.slice(0, p.wf || 2) + ' \u00b7 skills ' + STARS.slice(0, p.stars || 1); }
+var STARS = '\u2605\u2605\u2605\u2605\u2605';
 function hud(dt, ctrl, ctrl2) {
   var m = match;
   setText('s-clock', m.state === 'shootout' || m.pens ? 'PENS' : m.clockText());
@@ -1217,8 +1224,10 @@ function hud(dt, ctrl, ctrl2) {
   if (ctrl) {
     setText('me-name', ctrl.num + ' ' + ctrl.name); setText('me-pos', ROLE[ctrl.role] + (match.teams[ctrl.team].data.players[ctrl.idx].r ? ' \u00b7 ' + ctrl.ovr : ''));
     var w = Math.round(ctrl.stamina * 20) * 5 + '%'; if (cache.st !== w) { cache.st = w; $('me-st').style.width = w; }
+    setText('me-foot', footLine(ctrl));
   }
   if (ctrl2) {
+    setText('me2-foot', footLine(ctrl2));
     setText('me2-name', ctrl2.num + ' ' + ctrl2.name); setText('me2-pos', ROLE[ctrl2.role] + (match.teams[ctrl2.team].data.players[ctrl2.idx].r ? ' \u00b7 ' + ctrl2.ovr : ''));
     var w2 = Math.round(ctrl2.stamina * 20) * 5 + '%'; if (cache.st2 !== w2) { cache.st2 = w2; $('me2-st').style.width = w2; }
   }

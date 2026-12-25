@@ -336,6 +336,7 @@ body.two #me{border-left:4px solid #ffbe3b}body.two #hint{display:none}body.two 
 #lower span{color:#d3daf2;font-size:14px}
 #me{position:absolute;left:clamp(10px,2vw,26px);bottom:clamp(10px,2vw,22px);background:rgba(9,14,32,.88);padding:7px 11px 8px;min-width:150px}
 #me b{font:800 21px/1 var(--display);letter-spacing:.04em;display:block}
+#me .foot,#me2 .foot{display:block;font:600 11px var(--body);color:#aeb8d8;margin-top:3px;white-space:nowrap}      /* his better foot, and how many stars the other one and his skills have */
 #me .st{height:4px;background:#1d2850;margin-top:6px}#me .st i{display:block;height:100%;background:#49d0a0;width:100%}
 #hint{background:rgba(9,14,32,.82);padding:8px 11px;font-size:13px;color:#d3daf2;display:flex;gap:6px 12px;flex-wrap:wrap;justify-content:flex-end;max-width:min(34vw,420px)}
 #hint kbd{font:700 12px/1 var(--body);background:var(--light);color:#0a1024;padding:2px 5px;margin-right:5px}
@@ -363,8 +364,8 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
   </div>
   <div id="banner" role="status"></div>
   <div id="lower"><div class="tag" id="lw-tag">Goal</div><div class="who"><b id="lw-name"></b><span id="lw-sub"></span></div></div>
-  <div id="me"><span class="label" id="me-pos">Midfield</span><b id="me-name"></b><div class="st"><i id="me-st"></i></div></div>
-  <div id="me2" hidden><span class="label" id="me2-pos"></span><b id="me2-name"></b><div class="st"><i id="me2-st"></i></div></div>
+  <div id="me"><span class="label" id="me-pos">Midfield</span><b id="me-name"></b><span class="foot" id="me-foot"></span><div class="st"><i id="me-st"></i></div></div>
+  <div id="me2" hidden><span class="label" id="me2-pos"></span><b id="me2-name"></b><span class="foot" id="me2-foot"></span><div class="st"><i id="me2-st"></i></div></div>
   <div id="corner"><div id="sung"><i></i><span></span></div><div id="hint"></div></div>
   <div id="replay" hidden><i></i><b>Replay</b><span id="replay-skip">Any key skips</span><u id="replay-bar"></u></div>
 </div>

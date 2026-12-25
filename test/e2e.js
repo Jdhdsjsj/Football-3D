@@ -323,6 +323,34 @@ const tests = {
     check('on a phone held sideways the page fits, Done included', await q.ev(() => { const b = document.getElementById('b-tc-back').getBoundingClientRect(), c = document.querySelector('#scr-tactics .card'); return b.bottom <= innerHeight && b.top >= 0 && c.scrollWidth <= c.clientWidth + 1; }), await q.ev(() => { const b = document.getElementById('b-tc-back').getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom), innerHeight]; }));
     await q.done('tactics for two');
   },
+  async depth() {
+    const p = await derby(); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p); await p.waitForTimeout(120);
+    check('under my player\'s name: his better foot, his weak-foot stars and his skill stars', /^(Left|Right) foot · weak ★{2,5} · skills ★{1,5}$/.test(await p.txt('#me-foot')), await p.txt('#me-foot'));
+    const set = () => p.ev(() => { const m = __fc.match, t = m.teams[m.human], d = t.dir, c = t.players[8], mate = t.players[9]; for (const o of m.players) { o.x = (o.team === m.human ? -30 : 34) * d + o.idx % 4; o.y = -25 + o.idx * 5; o.vx = o.vy = 0; o.stun = 0; o.skill = null; o.charging = false; o.kickCd = 0; o.skillCd = 0; o.buffer = null; } c.x = 0; c.y = 0; c.face = d > 0 ? 0 : Math.PI; mate.x = 18 * d; mate.y = 0; Object.assign(m.ball, { owner: c, held: false, x: 0.6 * d, y: 0, z: 0, vx: 0, vy: 0, vz: 0, lastTeam: m.human, lastTouch: c, passTarget: null, offside: [] }); m.setCtrl(t, c); __fc.advance(0.05); return d; });
+    const d = await set(), drive = await p.ev(() => __fc.binds.key.driven[0]), pass = await p.ev(() => __fc.binds.key.pass[0]);
+    await p.keyboard.down(drive); await p.waitForTimeout(80);
+    const drv = await p.ev(() => { __fc.advance(0.05); const b = __fc.match.ball; return [b.driven, Math.round(Math.hypot(b.vx, b.vy)), b.passTarget ? b.passTarget.idx : -1, Math.abs(b.vz) < 0.5]; });
+    await p.keyboard.up(drive);
+    check('the driven-pass key sends the ball hard along the ground to the man I aimed at', drive === 'KeyN' && drv[0] === true && drv[1] >= 24 && drv[2] === 9 && drv[3], drv);
+    await set(); await p.ev(() => { plug(); }); await p.waitForTimeout(150); await p.ev(() => { btn('r1', 1); }); await p.waitForTimeout(80); await p.ev(() => { btn('cross', 1); }); await p.waitForTimeout(90);
+    const padDrv = await p.ev(() => { __fc.advance(0.05); const b = __fc.match.ball; btn('cross', 0); btn('r1', 0); return [b.driven, Math.round(Math.hypot(b.vx, b.vy))]; }); await p.waitForTimeout(80); await p.ev(() => unplug()); await p.waitForTimeout(120); if ((await p.ev(() => __fc.screen())) === 'pause') await p.keyboard.press('Escape');
+    check('on a controller it is finesse and pass together', padDrv[0] === true && padDrv[1] >= 24, padDrv);
+    await set(); await p.keyboard.down(pass); await p.waitForTimeout(80); const soft = await p.ev(() => { __fc.advance(0.05); const b = __fc.match.ball; return [b.driven, Math.round(Math.hypot(b.vx, b.vy))]; }); await p.keyboard.up(pass);
+    check('pass alone is the ordinary pass', soft[0] === false && soft[1] < drv[1] - 4, soft);
+    await set(); await p.ev(() => { const m = __fc.match, t = m.teams[m.human], c = t.players[8], mate = t.players[9]; m.rng = () => 0.999; mate.ctl = 0.3; m.passTo(c, mate, 'driven', 0.01); __fc.until(mm => mm.events.length > 900 || mm.ball.lastTouch === mate, 2); __fc.advance(0.05); });
+    await p.waitForTimeout(150); check('a clumsy first touch on a driven pass is called out', await p.ev(() => __fc.R.pops.some(q => q.text === 'Heavy touch')), await p.ev(() => __fc.R.pops.map(q => q.text)));
+    await p.ev(() => { const m = __fc.match, t = m.teams[m.human], d = t.dir, c = t.players[9]; m.rng = Sim.makeRng(4); __fc.R.pops.length = 0; for (const o of m.teams[1 - m.human].out) { o.x = -30 * d; o.y = 25; } c.x = 42 * d; c.y = 2; c.face = d > 0 ? 0 : Math.PI; m.setCtrl(t, c);
+      Object.assign(m.ball, { owner: null, held: false, x: c.x, y: c.y + 0.3, z: 1.7, vx: 0, vy: -1, vz: 0, lastTeam: m.human, lastTouch: t.players[7], passTarget: c, shot: false, offside: [], driven: false }); c.buffer = { type: 'shoot', ux: 0, uy: 0, t: m.time - 0.15, charge: 0.6, kind: null }; __fc.advance(0.1); });
+    await p.waitForTimeout(150); check('a header met at the right moment is called a perfect header', await p.ev(() => __fc.R.pops.some(q => q.text === 'Perfect header')), await p.ev(() => __fc.R.pops.map(q => q.text)));
+    await p.ev(() => { __fc.until(m => m.state === 'play' || (m.state === 'restart' && m.restart.ready), 30); const m = __fc.match; if (m.state === 'restart') { __fc.press('pass'); __fc.until(mm => mm.state === 'play', 8); } });
+    const slow = await p.ev(() => __fc.binds.key.slow[0]); await set(); await p.keyboard.down(slow); await p.waitForTimeout(100);
+    const held = await p.ev(() => { __fc.advance(0.05); const m = __fc.match, t = m.teams[m.human], c = t.ctrl, q = m.teams[1 - m.human].players[4], d = t.dir; const was = c.shield; m.rng = () => 0.99; __fc.R.pops.length = 0; q.x = c.x - 0.8 * d; q.y = c.y; q.stun = 0; m._tackleAttempt(q, c, m.teams[1 - m.human], 0, 0.8); __fc.advance(0.03); return [was, m.ball.owner === c, q.stun >= 0.3]; });
+    await p.waitForTimeout(120); await p.keyboard.up(slow);
+    check('with close control held he shields the ball: a challenge from behind bounces off', held.join() === 'true,true,true' && await p.ev(() => __fc.R.pops.some(q => q.text === 'Held off')), JSON.stringify(held) + ' ' + (await p.ev(() => __fc.R.pops.map(q => q.text))));
+    await p.keyboard.press('Escape'); await p.click('#b-p-help'); await p.waitForTimeout(100); await chip(p, '#help-tabs', 'Skills'); await p.waitForTimeout(60);
+    check('the skills page explains the new ways to play and which moves need stars', /Driven pass/.test(await p.txt('#help-body')) && /Shield the ball/.test(await p.txt('#help-body')) && /Roulette ★★★/.test(await p.txt('#help-body')) && /Rainbow flick ★★★★/.test(await p.txt('#help-body')) && /weaker foot/.test(await p.txt('#help-body')));
+    await p.done('depth');
+  },
   async laws() {
     const p = await derby(); await chip(p, '#o-diff', 'Legend'); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p);
     check('Legend is a level you can pick, and the computer plays at it', await p.ev(() => __fc.match.teams[1 - __fc.match.human].diff === Sim.DIFF.legend && __fc.st.settings.difficulty === 'legend'));

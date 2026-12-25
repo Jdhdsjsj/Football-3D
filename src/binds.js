@@ -15,6 +15,7 @@ var ACTIONS = [
   { id: 'shoot', label: 'Shoot', text: 'Hold for power', when: 'ball', group: 'With the ball', key: ['KeyK', 'KeyX'], pad: ['circle'] },
   { id: 'finesse', label: 'Finesse shot', text: 'Curls inside the post', padText: 'Hold while shooting', when: 'ball', group: 'With the ball', key: ['KeyH', 'KeyB'], pad: ['r1'] },
   { id: 'power', label: 'Power shot', text: 'A wind-up, then far harder', padText: 'Hold while shooting', when: 'ball', group: 'With the ball', key: ['KeyY', 'KeyG'], pad: ['l1'] },
+  { id: 'driven', label: 'Driven pass', text: 'Hard and flat. On a controller: finesse and pass together', when: 'ball', group: 'With the ball', key: ['KeyN'] },
   { id: 'through', label: 'Through ball', text: 'Into space', when: 'ball', group: 'With the ball', key: ['KeyL', 'KeyC'], pad: ['triangle'] },
   { id: 'lob', label: 'Lob or cross', when: 'ball', group: 'With the ball', key: ['KeyI', 'KeyV'], pad: ['square'] },
   { id: 'skill', label: 'Skill move', text: 'See Skills', when: 'ball', group: 'With the ball', key: ['KeyO', 'KeyF'], pad: ['r3'] },
