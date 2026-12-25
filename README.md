@@ -9,6 +9,7 @@ Tarayıcıda oynanan, 11'e 11 arcade futbol oyunu. Kurulum yok: linki aç, oyna.
 - Kupa, hızlı maç, yetenek hareketleri, plase ve sert şutlar.
 - 94 takım: Süper Lig'in 18 kulübünün tamamı dahil 54 gerçek kulüp, 32 milli takım ve bu oyun için uydurulmuş 8 kulüp. Takım seçme ekranında iki taraf yan yana durur; lig ve takım oklarla değişir, her takımın yıldızı ve hücum / orta saha / savunma puanı görünür.
 - Her takımın bu oyun için çizilmiş kendi arması vardır: bir şekil, takım renklerinde bir desen. İçlerinde yazı yoktur ve hiçbiri gerçek bir kulüp armasından alınmamıştır.
+- Gerçek 3D grafikler (WebGL 2): iki katlı tribünler, ışık direkleri, dört yönlü gölgeler, sallanan bayraklar ve pankartlar; gol sevincinde yakın çekim, tekrarlar saha kenarından. Duraklatma menüsünde ve takım ekranında **Graphics → 3D / Classic** ile eski 2D görünüme dönülür. WebGL 2 olmayan ya da 3D'yi akıcı çalıştıramayan cihazlarda oyun kendiliğinden Classic'e geçer.
 - Gol tekrarları, topun arkasından atılan penaltı ve serbest vuruşlar (halka zamanlaması, baraj, falso, uçuş çizgisi).
 - Her oyuncunun kendi puanı var: hız, şut, pas, dripling, savunma ve fizik sahada fark yaratır.
 - Controls sayfasından klavye tuşları ve kol düğmeleri tek tek değiştirilebilir.
@@ -20,7 +21,7 @@ Oyuncu puanları, EA SPORTS FC 27'nin herkese açık puan sayfalarında Aralık 
 
 ## Geliştirme
 
-Tek bir HTML sayfası; kütüphane ve ses dosyası yok. Kaynak `src/` içinde, `node build.js` hepsini `index.html` içine yerleştirir.
+Tek bir HTML sayfası; kütüphane ve ses dosyası yok. Kaynak `src/` içinde, `node build.js` hepsini `index.html` içine yerleştirir. 3D çizim `src/render3d.js` (kameralar, iskelet; saf hesap, testli) ve `src/render3dgl.js` (WebGL) dosyalarındadır; 2D çizim `src/render.js` içinde durur ve isimler, göstergeler gibi üst katmanı iki görünüm de ondan alır.
 
 ```
 node build.js                      # index.html üretir

@@ -38,8 +38,8 @@ var Labels = {
 };
 
 class Renderer {
-  constructor(canvas) {
-    this.cv = canvas; this.ctx = canvas.getContext('2d', { alpha: false });
+  constructor(canvas, opt) {
+    this.cv = canvas; this.ctx = canvas.getContext('2d', { alpha: !!(opt && opt.overlay) }); this.is3d = false;
     this.cam = { x: 0, y: -66, z: TV_Z, f: 1000, hz: 0, fx: 0, fy: 0, zoom: 1 };
     this.W = 0; this.H = 0; this.dpr = 1; this.t = 0; this.flash = 0; this.shake = 0; this.roar = 0; this.cutNext = true;
     this.kits = null; this.list = []; this.font = 'sans-serif'; this.nameFont = 'sans-serif';
@@ -82,7 +82,7 @@ class Renderer {
   }
 
   /* Top of the power bar: above the player's arrow, and above his name when names are on. */
-  _barY(p, names) { return this.py(p.y, 2.15) - (names === 'off' ? 24 : 41) * this.dpr; }
+  _barY(p, names) { return this.at(p.x, p.y, 2.15)[1] - (names === 'off' ? 24 : 41) * this.dpr; }
 
   /* Names above heads. show: 'all', 'mine' or 'off'. The man you control, the ball carrier and whoever a pass is aimed at always get theirs first. */
   _names(m, o, dt) {
@@ -90,14 +90,15 @@ class Renderer {
     if (show !== 'off') for (i = 0; i < 22; i++) {
       p = m.players[i]; if (p.state === 'dive' || (show === 'mine' && p.team !== m.human && p !== star) || (star && p !== star && m.stateT > 0.5)) continue;
       if (m.state === 'shootout' && p !== m.so.taker && p !== m.so.gk) continue;
-      if (this.bv && p.y < this.cam.y + 2) continue;      // behind the camera
-      var u = this.ps(p.y), kind = p === star ? 2 : p === sel ? 1 : 0, cv = this._tag(p, kind), low = p.state === 'down' || p.state === 'slide', y = this.py(p.y, low ? 1.05 : 1.98 + (p.act === 'cheer' || p.act === 'pump' ? 0.5 : p.act === 'flip' ? 0.9 : 0)) - 2 * dpr;
+      if (this.bv && !this.is3d && p.y < this.cam.y + 2) continue;      // behind the camera
+      var low = p.state === 'down' || p.state === 'slide', top = this.at(p.x, p.y, low ? 1.05 : 1.98 + (p.act === 'cheer' || p.act === 'pump' ? 0.5 : p.act === 'flip' ? 0.9 : 0)), u = top[2]; if (u <= 0) continue;
+      var kind = p === star ? 2 : p === sel ? 1 : 0, cv = this._tag(p, kind), y = top[1] - 2 * dpr;
       if (p === sel && !star) y -= Math.max(5 * dpr, 0.3 * u) * 1.1 + 6 * dpr;      // clear of the arrow
       var d = Math.sqrt((p.x - b.x) * (p.x - b.x) + (p.y - b.y) * (p.y - b.y));
-      list.push({ p: p, cv: cv, x: this.px(p.x, p.y), y: y, w: cv.width - 4 * dpr, h: cv.height - 2 * dpr, pri: (p === sel || p === star ? 1000 : p === b.owner ? 500 : p === b.passTarget || p === o.hint ? 400 : 0) + (p.team === m.human ? 12 : 0) + (this.tagA[i] > 0.5 ? 4 : 0) - d * 0.3 });
+      list.push({ p: p, cv: cv, x: top[0], y: y, w: cv.width - 4 * dpr, h: cv.height - 2 * dpr, pri: (p === sel || p === star ? 1000 : p === b.owner ? 500 : p === b.passTarget || p === o.hint ? 400 : 0) + (p.team === m.human ? 12 : 0) + (this.tagA[i] > 0.5 ? 4 : 0) - d * 0.3 });
     }
     // nothing may cover the power bar
-    if (sel && sel.charging && m.state !== 'goal') list.push({ p: null, x: this.px(sel.x, sel.y), y: this._barY(sel, show) + 9 * dpr, w: Math.max(44 * dpr, 1.5 * this.ps(sel.y)) + 6 * dpr, h: 12 * dpr, pri: 3000 });
+    if (sel && sel.charging && m.state !== 'goal') { var sb = this.at(sel.x, sel.y, 2.15); list.push({ p: null, x: sb[0], y: this._barY(sel, show) + 9 * dpr, w: Math.max(44 * dpr, 1.5 * sb[2]) + 6 * dpr, h: 12 * dpr, pri: 3000 }); }
     Labels.place(list, this.W, this.H); this.labels = list = list.filter(function (l) { return l.p; });
     var seen = {}, k = now ? 1 : 1 - Math.exp(-dt * 14);
     for (i = list.length - 1; i >= 0; i--) {
@@ -124,7 +125,7 @@ class Renderer {
   /* Where an assisted shot is heading, while the power builds. */
   _aim(a) {
     this.aim = a || null; if (!a) return;
-    var ctx = this.ctx, X = this.px(a.x, a.y), Y = this.py(a.y, a.z), u = this.ps(a.y), r = Math.max(6 * this.dpr, 0.34 * u) * (1 + 0.12 * Math.sin(this.t * 14));
+    var ctx = this.ctx, q = this.at(a.x, a.y, a.z), X = q[0], Y = q[1], u = q[2], r = Math.max(6 * this.dpr, 0.34 * u) * (1 + 0.12 * Math.sin(this.t * 14));
     ctx.lineWidth = 4 * this.dpr; ctx.strokeStyle = 'rgba(6,10,24,0.75)'; ctx.beginPath(); ctx.ellipse(X, Y, r * 0.8, r, 0, 0, 6.2832); ctx.stroke();
     ctx.lineWidth = 2 * this.dpr; ctx.strokeStyle = '#ffbe3b'; ctx.stroke(); ctx.fillStyle = '#ffbe3b'; ctx.beginPath(); ctx.arc(X, Y, 2.2 * this.dpr, 0, 6.2832); ctx.fill();
   }
@@ -136,7 +137,7 @@ class Renderer {
     this.pops = this.pops.filter(function (q) { q.t += dt; return q.t < 1.1; });
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round'; ctx.font = '900 ' + Math.round(19 * dpr) + 'px ' + this.font;
     this.pops.forEach(function (q) {
-      var X = self.px(q.p.x, q.p.y), Y = self.py(q.p.y, 0) + 22 * dpr - Math.min(1, q.t * 5) * 4 * dpr; ctx.globalAlpha = Math.min(1, (1.1 - q.t) * 4);
+      var g0 = self.at(q.p.x, q.p.y, 0), X = g0[0], Y = g0[1] + 22 * dpr - Math.min(1, q.t * 5) * 4 * dpr; ctx.globalAlpha = Math.min(1, (1.1 - q.t) * 4);
       ctx.strokeStyle = 'rgba(6,10,24,0.9)'; ctx.lineWidth = 5 * dpr; ctx.strokeText(q.text.toUpperCase(), X, Y); ctx.fillStyle = '#ffbe3b'; ctx.fillText(q.text.toUpperCase(), X, Y);
     });
     ctx.globalAlpha = 1;
@@ -214,6 +215,9 @@ class Renderer {
   px(x, y) { return this.W * 0.5 + (x - this.cam.x) * this.cam.f / (y - this.cam.y); }
   py(y, z) { return this.cam.hz + (this.cam.z - z) * this.cam.f / (y - this.cam.y); }
   ps(y) { return this.cam.f / (y - this.cam.y); }
+  /* Where a point of the world is on the screen: [x, y, pixels to a metre there]. Everything drawn over the pitch goes through this,
+     so that the same names, arrows and bars work for the 3D camera too. */
+  at(x, y, z) { return [this.px(x, y), this.py(y, z), this.ps(y)]; }
 
   _camera(m, dt, o) {
     var c = this.cam, b = m.ball, W = this.W, H = this.H;
@@ -743,26 +747,29 @@ class Renderer {
   }
 
   _chevron(p, col, size) {
-    var ctx = this.ctx, u = this.ps(p.y), X = this.px(p.x, p.y), Y = this.py(p.y, 2.15) - 3 * this.dpr;
+    var ctx = this.ctx, q = this.at(p.x, p.y, 2.15), u = q[2], X = q[0], Y = q[1] - 3 * this.dpr;
     var s = Math.max(5 * this.dpr, 0.3 * u) * size, bob = Math.sin(this.t * 6) * 1.5 * this.dpr;
     ctx.fillStyle = 'rgba(8,12,26,0.7)'; ctx.beginPath(); ctx.moveTo(X - s - 1.5, Y - s * 1.1 + bob - 1.5); ctx.lineTo(X + s + 1.5, Y - s * 1.1 + bob - 1.5); ctx.lineTo(X, Y + bob + 2.5); ctx.closePath(); ctx.fill();
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(X - s, Y - s * 1.1 + bob); ctx.lineTo(X + s, Y - s * 1.1 + bob); ctx.lineTo(X, Y + bob); ctx.closePath(); ctx.fill();
   }
 
   _marker(p, m, o) {
-    var ctx = this.ctx, c = this.cam, D = p.y - c.y, u = c.f / D, X = this.px(p.x, p.y), Y = this.py(p.y, 0), K = c.z / D, dpr = this.dpr;
-    ctx.strokeStyle = '#ffbe3b'; ctx.lineWidth = Math.max(1.6 * dpr, 0.07 * u);
-    ctx.beginPath(); ctx.ellipse(X, Y, 0.62 * u, 0.62 * u * K, 0, 0, 6.2832); ctx.stroke();
+    var ctx = this.ctx, c = this.cam, g0 = this.at(p.x, p.y, 0), u = g0[2], X = g0[0], Y = g0[1], dpr = this.dpr;
+    if (!this.is3d) {      // the ring at his feet (the 3D pitch paints its own)
+      ctx.strokeStyle = '#ffbe3b'; ctx.lineWidth = Math.max(1.6 * dpr, 0.07 * u);
+      ctx.beginPath(); ctx.ellipse(X, Y, 0.62 * u, 0.62 * u * c.z / (p.y - c.y), 0, 0, 6.2832); ctx.stroke();
+    }
     this._chevron(p, '#ffbe3b', 1);
     // aim arrow on set pieces
     var r = m.restart, so = m.state === 'shootout' ? m.so : null;
     if (m.state === 'restart' && r && r.ready && r.taker === p && r.type !== 'kickoff' && !r.pen) {
       var ax = Math.cos(p.face), ay = Math.sin(p.face), b = m.ball;
       ctx.strokeStyle = 'rgba(255,190,59,0.85)'; ctx.lineWidth = Math.max(2 * dpr, 0.12 * u); ctx.setLineDash([6 * dpr, 6 * dpr]);
-      ctx.beginPath(); ctx.moveTo(this.px(b.x + ax * 1.2, b.y + ay * 1.2), this.py(b.y + ay * 1.2, 0)); ctx.lineTo(this.px(b.x + ax * 7, b.y + ay * 7), this.py(b.y + ay * 7, 0)); ctx.stroke();
+      var l0 = this.at(b.x + ax * 1.2, b.y + ay * 1.2, 0), l1 = this.at(b.x + ax * 7, b.y + ay * 7, 0); ctx.beginPath(); ctx.moveTo(l0[0], l0[1]); ctx.lineTo(l1[0], l1[1]); ctx.stroke();
       ctx.setLineDash([]);
     }
     if (p.charging || (so && so.taker === p && p.charging)) {
+      if (this.is3d) X = this.at(p.x, p.y, 2.15)[0];
       var w = Math.max(44 * dpr, 1.5 * u), h = 6 * dpr, bx = X - w / 2, by = this._barY(p, o.names || 'all');
       ctx.fillStyle = 'rgba(8,12,26,0.8)'; ctx.fillRect(bx - 2, by - 2, w + 4, h + 4);
       // the bar takes the colour of the shot being loaded, and says which it is

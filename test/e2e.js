@@ -1,7 +1,7 @@
 // The built page in a real browser, driven by a simulated DualSense, the keyboard and the mouse.
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const http = require('http'), fs = require('fs');
-const FILE = 'file://' + require('path').resolve(__dirname, '../index.html') + '', only = process.argv[2];
+const FILE = 'file://' + require('path').resolve(__dirname, '../index.html') + '', only = process.argv.slice(2);      // name one or more groups to run just those
 let fails = 0, passes = 0;
 const check = (name, ok, extra) => { ok ? passes++ : fails++; console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra !== undefined && !ok ? '   got: ' + JSON.stringify(extra) : '')); };
 
@@ -22,6 +22,9 @@ const browserP = chromium.launch({ executablePath: '/usr/bin/google-chrome', arg
 async function open(opts = {}) {
   const b = await browserP, ctx = await b.newContext({ viewport: opts.size || { width: 1280, height: 720 }, hasTouch: !!opts.touch, isMobile: !!opts.touch }), page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await page.addInitScript(g => { if (g !== 'auto') window.__gfx = g; }, opts.gfx || 'classic');      // the classic picture unless a test asks for 3D; 'auto' leaves the choice to the game
+  if (opts.slow) await page.addInitScript(ms => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const end = performance.now() + ms; while (performance.now() < end); cb(t); }); }, opts.slow);      // a device that cannot keep up
+  if (opts.noGL) await page.addInitScript(() => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, o) { return kind === 'webgl2' ? null : real.call(this, kind, o); }; });
   await page.addInitScript(fakePads); if (opts.save) await page.addInitScript(s => { if (!localStorage.getItem('floodlight-cup-v1')) localStorage.setItem('floodlight-cup-v1', s); }, JSON.stringify(opts.save));
   await page.goto(opts.url || FILE); await page.waitForTimeout(250);
   page.errors = errors; page.tap = async (n, ms = 60) => { await page.evaluate(n => btn(n, 1), n); await page.waitForTimeout(ms); await page.evaluate(n => btn(n, 0), n); await page.waitForTimeout(60); };
@@ -38,11 +41,87 @@ const place = (page, side, x, y) => page.ev(([side, x, y]) => { const m = __fc.m
 const press = async (page, key, ms = 60) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
 const skillOf = page => page.ev(() => { const c = __fc.match.teams[__fc.match.human].ctrl; return c.skill && c.skill.type; });
 /* put the ball in the net for one side, off their number 9 */
-const score = (page, side) => page.ev(side => { const m = __fc.match, t = m.teams[side === 'me' ? m.human : 1 - m.human], q = t.players[9], b = m.ball; q.x = 44 * t.dir; q.y = 2; q.state = 'run'; m.teams[1 - t.i].players[0].y = 3.4; Object.assign(b, { owner: null, held: false, x: 49 * t.dir, y: 0.3, z: 0.3, vx: 25 * t.dir, vy: 0, vz: 0, lastTouch: q, lastTeam: t.i, shot: true, shooter: q, shotTime: m.time, offside: [], passTarget: null }); __fc.until(m => m.state === 'goal', 2); return m.state; }, side);
+/* If a throw-in, free kick or the like is waiting, it is taken first: the ball can only be scored from open play. */
+const score = (page, side) => page.ev(side => { const m = __fc.match; if (m.state === 'restart') { __fc.until(m => m.state !== 'restart' || m.restart.ready, 8); __fc.press('pass'); __fc.until(m => m.state === 'play', 8); }
+  const t = m.teams[side === 'me' ? m.human : 1 - m.human], q = t.players[9], b = m.ball; q.x = 44 * t.dir; q.y = 2; q.state = 'run'; m.teams[1 - t.i].players[0].y = 3.4; Object.assign(b, { owner: null, held: false, x: 49 * t.dir, y: 0.3, z: 0.3, vx: 25 * t.dir, vy: 0, vz: 0, lastTouch: q, lastTeam: t.i, shot: true, shooter: q, shotTime: m.time, offside: [], passTarget: null }); __fc.until(m => m.state === 'goal', 2); return m.state; }, side);
 const chip = (page, box, text) => page.ev(([box, text]) => [...document.querySelectorAll(box + ' .chip')].find(c => c.textContent === text).click(), [box, text]);
 const derby = async (opts = {}) => { const p = await open(opts); await p.click('#b-quick'); await pick(p, 'Fenerbahçe', 'GAL'); return p; };
 
 const tests = {
+  /* The 3D picture. It runs here on a software renderer, so these check what is drawn and where, not how fast. */
+  async gfx3d() {
+    const p = await derby({ gfx: '3d' }), green = c => c[1] > c[0] * 1.4 && c[1] > c[2] * 1.4, state = () => p.ev(() => [__fc.R.is3d === true, document.getElementById('pitch3d').hidden, document.getElementById('over3d').hidden]);
+    check('where WebGL 2 works the match is drawn in 3D', (await state()).join() === 'true,false,false', await state());
+    check('the 3D layers let clicks and touches through to the game', await p.ev(() => ['pitch3d', 'over3d'].every(id => getComputedStyle(document.getElementById(id)).pointerEvents === 'none')));
+    check('the team screen offers 3D or Classic, with 3D chosen', (await p.ev(() => [...document.querySelectorAll('#o-gfx .chip')].map(c => c.textContent + ':' + c.getAttribute('aria-pressed')).join())) === '3D:true,Classic:false');
+    await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p); await p.ev(() => __fc.advance(2));
+    // draw one frame and read the colour of the picture at points of the world
+    const look = () => p.ev(() => {
+      const R = __fc.R, m = __fc.match, gl = R.gl, px = new Uint8Array(4), me = m.players.slice().sort((a, b) => a.y - b.y)[0], away = { x: me.x, y: me.y };
+      const shot = () => { R.cut(); R.draw(m, 0, { names: 'all', ctrl: m.teams[m.human].ctrl, hud: true }); };
+      const at = (x, y, z, dx) => { const q = R.at(x, y, z); gl.readPixels(Math.round(q[0]) + (dx || 0), Math.round(R.H - q[1]), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [px[0], px[1], px[2]]; };
+      shot(); const o = { size: [R.glcv.width, R.glcv.height, R.W, R.H], kind: R.shotKind, eye: R.eye.slice() };
+      o.grass = [[R.cam.fx + 7, -27], [R.cam.fx - 9, -24], [R.cam.fx + 13, 21], [R.cam.fx - 15, 26]].map(g => at(g[0], g[1], 0));
+      o.lines = [-26, -21, 27].map(y => at(0, y, 0)); o.crowd = []; for (let x = -24; x <= 24; x += 3) o.crowd.push(at(R.cam.fx + x + 0.4, 34 + 13, 4.6));
+      o.shirt = at(me.x, me.y, 1.42); o.name = me.name; const lab = R.labels.find(l => l.p === me), head = R.at(me.x, me.y, 2.15); o.label = lab ? [lab.x - head[0], lab.show] : null;
+      const c = m.teams[m.human].ctrl, r = R.at(c.x + 0.62, c.y, 0); o.ring = 0;
+      for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) { gl.readPixels(Math.round(r[0]) + dx, Math.round(R.H - r[1]) + dy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (px[0] > 170 && px[2] < 120 && px[0] > px[1] * 1.12) o.ring++; }
+      me.x += 9; shot(); const q0 = R.at(away.x, away.y, 1.42); gl.readPixels(Math.round(q0[0]), Math.round(R.H - q0[1]), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); o.gone = [px[0], px[1], px[2]]; me.x -= 9;
+      return o;
+    });
+    const v = await look();
+    check('the 3D canvas is the size of the screen', v.size[0] === v.size[2] && v.size[1] === v.size[3] && v.size[0] >= 1280, v.size);
+    check('the TV camera is high in the near stand', v.kind === 'tv' && v.eye[2] > 20 && v.eye[1] < -55, [v.kind, v.eye]);
+    check('the pitch is grass', v.grass.filter(green).length >= 3, v.grass); check('with white lines on it', v.lines.filter(c => c[0] > 150 && c[1] > 150 && c[2] > 150).length >= 2, v.lines);
+    check('there is a crowd in the far stand', v.crowd.filter(c => !green(c) && Math.max(...c) > 70).length >= 6 && new Set(v.crowd.map(c => c.map(n => n >> 5).join())).size >= 5, v.crowd);
+    check('a player stands where the game says he is: his shirt is there, and grass once he has moved', !green(v.shirt) && green(v.gone), [v.name, v.shirt, v.gone]);
+    check('his name is over his head', !!v.label && Math.abs(v.label[0]) < 40, v.label); check('the man you control has a ring at his feet', v.ring >= 2, v.ring);
+    // the pause menu switches between the two pictures, mid-match
+    await p.click('#t-pause'); const pressed = () => p.ev(() => [...document.querySelectorAll('#o-pgfx .chip')].filter(c => c.getAttribute('aria-pressed') === 'true').map(c => c.textContent).join());
+    check('the pause menu shows 3D is on', (await pressed()) === '3D', await pressed()); await chip(p, '#o-pgfx', 'Classic'); await p.waitForTimeout(80);
+    check('Classic brings back the 2D picture', (await state()).join() === 'false,true,true' && (await pressed()) === 'Classic' && (await p.ev(() => __fc.st.settings.gfx)) === 'classic', await state());
+    check('and it knows the match', await p.ev(() => __fc.R.kits.length === 2 && !!__fc.R.crowds[0]));
+    await chip(p, '#o-pgfx', '3D'); await p.waitForTimeout(80); check('3D comes back', (await state()).join() === 'true,false,false' && (await p.ev(() => __fc.st.settings.gfx)) === '3d', await state());
+    await p.click('#b-resume'); await p.setViewportSize({ width: 900, height: 620 }); await p.waitForTimeout(250);
+    check('the picture follows the size of the window', await p.ev(() => __fc.R.glcv.width === __fc.R.W && __fc.R.glcv.height === __fc.R.H && Math.abs(__fc.R.W / __fc.R.H - 900 / 620) < 0.02), await p.ev(() => [__fc.R.glcv.width, __fc.R.W, __fc.R.H]));
+    await p.setViewportSize({ width: 1280, height: 720 }); await p.waitForTimeout(150);
+    // set pieces, goals and replays each have their own camera
+    await p.ev(() => { const m = __fc.match; m.startRestart('penalty', m.human, m.teams[m.human].dir * 41.5, 0); __fc.until(m => !!m.pen(), 10); __fc.R.draw(m, 0, {}); });
+    const pen = await p.ev(() => { const R = __fc.R, m = __fc.match, g = R.at(m.teams[m.human].dir * 52.5, 0, 1.2), b = R.at(m.ball.x, m.ball.y, 0.1); return { kind: R.shotKind, bv: !!R.bv, z: R.cam.z, goal: [g[0] / R.W, g[1] / R.H], ball: [b[0] / R.W, b[1] / R.H] }; });
+    check('a penalty is seen from behind the ball, low down', pen.kind === 'behind' && pen.bv && pen.z < 8, pen);
+    check('with the goal ahead and the ball below it', pen.goal[0] > 0.3 && pen.goal[0] < 0.7 && pen.goal[1] > 0.2 && pen.ball[1] > pen.goal[1] + 0.1 && pen.ball[1] < 1, pen);
+    await p.keyboard.down('KeyK'); await p.waitForTimeout(700); await p.keyboard.up('KeyK');
+    const after = await p.ev(() => { const R = __fc.R; __fc.until(m => !m.behind && m.state !== 'goal', 14); R.draw(__fc.match, 0, {}); return [R.shotKind, !!R.bv, R.cam.z]; });      // drawn and read in one go: if the penalty went in, a replay may be about to start
+    check('afterwards the TV camera is back up in the stand', after[0] === 'tv' && !after[1] && after[2] > 20, after);
+    if (await p.ev(() => !!__fc.replay)) { await p.keyboard.press('Space'); await p.waitForFunction(() => !__fc.replay, null, { timeout: 5000 }).catch(() => {}); }
+    await p.ev(() => { __fc.until(m => m.state === 'play', 20); __fc.advance(1); }); check('a goal goes in', (await score(p, 'me')) === 'goal');
+    const hero = await p.ev(() => { const R = __fc.R, m = __fc.match; __fc.advance(0.7); R.draw(m, 0.2, {}); const k0 = R.close; R.cut(); R.draw(m, 0, {}); const s = m.party.star, f = R.at(s.x, s.y, 0), h = R.at(s.x, s.y, 2); return { k0, k1: R.close, x: f[0] / R.W, feet: f[1] / R.H, head: h[1] / R.H, z: R.cam.z }; });
+    check('the camera travels down to the scorer', hero.k0 > 0 && hero.k0 < 1 && hero.k1 === 1 && hero.z < 6, hero); check('and holds him in the middle of the picture, large', hero.x > 0.3 && hero.x < 0.7 && hero.feet - hero.head > 0.25 && hero.head > 0.05 && hero.feet < 0.95, hero);
+    await p.ev(() => __fc.until(m => m.state !== 'goal' || !!__fc.replay, 12)); await p.waitForFunction(() => !!__fc.replay && __fc.R.shotKind === 'replay', null, { timeout: 8000 }).catch(() => {});
+    check('the replay is watched from the touchline', await p.ev(() => !!__fc.replay && __fc.R.shotKind === 'replay' && __fc.R.cam.z < 8), await p.ev(() => [!!__fc.replay, __fc.R.shotKind, __fc.R.cam.z]));
+    await p.keyboard.press('Space'); await p.waitForFunction(() => !__fc.replay, null, { timeout: 5000 }).catch(() => {}); await p.ev(() => __fc.R.draw(__fc.match, 0, {}));
+    check('and then it is back to the TV camera', await p.ev(() => !__fc.replay && __fc.R.shotKind === 'tv'), await p.ev(() => __fc.R.shotKind));
+    // the graphics card can take the picture away; the match must go on
+    await p.ev(() => { window.__lose = __fc.R.gl.getExtension('WEBGL_lose_context'); window.__lose.loseContext(); }); await p.waitForFunction(() => __fc.R.is3d === false, null, { timeout: 6000 }).catch(() => {});
+    check('if the 3D context is lost the classic picture takes over, and says so', (await state()).join() === 'false,true,true' && /3D stopped/.test(await p.txt('#toast')), [await state(), await p.txt('#toast')]);
+    await p.ev(() => window.__lose.restoreContext()); await p.waitForTimeout(400); await p.click('#t-pause'); await chip(p, '#o-pgfx', '3D'); await p.waitForTimeout(150); await p.click('#b-resume');
+    const back = await p.ev(() => { const R = __fc.R; if (!R.is3d) return null; const gl = R.gl, px = new Uint8Array(4); R.cut(); R.draw(__fc.match, 0, {}); const q = R.at(R.cam.fx + 7, -27, 0); gl.readPixels(Math.round(q[0]), Math.round(R.H - q[1]), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [px[0], px[1], px[2]]; });
+    check('once the context is back, 3D can be chosen again and draws', !!back && green(back), back); await p.done('gfx3d');
+
+    // a browser with no WebGL 2 gets the classic picture, and is told why 3D will not switch on
+    const n = await open({ gfx: 'auto', noGL: true }); await n.click('#b-quick'); const flat = () => n.ev(() => [__fc.R.is3d === true, document.getElementById('pitch3d').hidden, [...document.querySelectorAll('#o-gfx .chip')].filter(c => c.getAttribute('aria-pressed') === 'true').map(c => c.textContent).join()]);
+    check('with no WebGL 2 the game opens in the classic picture', (await flat()).join() === 'false,true,Classic', await flat());
+    await chip(n, '#o-gfx', '3D'); await n.waitForTimeout(80); check('asking for 3D there explains, and stays classic', (await flat()).join() === 'false,true,Classic' && /3D is not available/.test(await n.txt('#toast')), [await flat(), await n.txt('#toast')]);
+    await n.click('#b-start'); await n.waitForTimeout(300); await kickOff(n); check('and the match plays', (await n.ev(() => __fc.match.state)) === 'play'); await n.done('no WebGL');
+
+    // 3D is the default; on a device that cannot keep up, the game goes back to the classic picture by itself, once
+    const w = await open({ gfx: 'auto', slow: 70 }); check('3D is what a new player gets', await w.ev(() => __fc.R.is3d === true && __fc.st.settings.gfx === '3d'));
+    await w.click('#b-quick'); await w.click('#b-start'); await w.waitForTimeout(300); await kickOff(w);
+    await w.waitForFunction(() => __fc.R.is3d === false, null, { timeout: 15000 }).catch(() => {});
+    check('when 3D is too slow the classic picture takes over, says so and is remembered', (await w.ev(() => [__fc.R.is3d === true, __fc.st.settings.gfx].join())) === 'false,classic' && /too slow/.test(await w.txt('#toast')), [await w.ev(() => [__fc.R.is3d, __fc.st.settings.gfx]), await w.txt('#toast')]);
+    await w.click('#t-pause'); await chip(w, '#o-pgfx', '3D'); await w.waitForTimeout(100); await w.click('#b-resume'); await w.waitForTimeout(7000);
+    check('but a player who asks for 3D again keeps it', await w.ev(() => __fc.R.is3d === true && __fc.st.settings.gfx === '3d'), await w.ev(() => [__fc.R.is3d, __fc.st.settings.gfx])); await w.done('slow device');
+  },
   async replays() {
     const p = await derby(); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p); await p.ev(() => __fc.advance(6));
     const hidden = sel => p.ev(sel => getComputedStyle(document.querySelector(sel)).visibility === 'hidden', sel);
@@ -404,6 +483,6 @@ const tests = {
   }
 };
 (async () => {
-  for (const k in tests) { if (only && only !== k) continue; try { await tests[k](); } catch (e) { check(k + ' ran to the end', false, e.message.split('\n')[0]); } }
+  for (const k in tests) { if (only.length && !only.includes(k)) continue; try { await tests[k](); } catch (e) { check(k + ' ran to the end', false, e.message.split('\n')[0]); } }
   console.log(`${passes} passed, ${fails} failed`); await (await browserP).close(); process.exit(fails ? 1 : 0);
 })();

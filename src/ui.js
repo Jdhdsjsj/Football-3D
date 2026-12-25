@@ -6,7 +6,7 @@ var $ = function (id) { return document.getElementById(id); };
 var KEY = 'floodlight-cup-v1', STEP = 1 / 60;
 function idx(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return i; return 0; }
 /* cheers and squads: words and player names the player typed, by team id. */
-var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, team: idx('rma'), opp: idx('fen'), formation: '' }, cheers: {}, squads: {}, binds: null, cup: null };
+var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '' }, cheers: {}, squads: {}, binds: null, cup: null };
 var R = null, snd = new Sound(), match = null, isDemo = true, paused = false, mode = 'cup', acc = 0, last = 0, cur = 'title', helpFrom = 'title', helpTab = 'key';
 var EDGES = ['pass', 'switchP', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'skip'], IDLE = { mx: 0, my: 0, sprint: false, sprintAmt: 0, slow: false, rush: false };
 var binds = Binds.defaults(), keyIx = Binds.index(binds.key);      // which key and button does what; the player can change them
@@ -40,6 +40,7 @@ function load(extra) {
   for (k in s.cheers || {}) if (typeof s.cheers[k] === 'string') st.cheers[k] = s.cheers[k].slice(0, 48);
   for (k in s.squads || {}) if (Array.isArray(s.squads[k])) st.squads[k] = s.squads[k].slice(0, 11).map(function (n) { return typeof n === 'string' ? n.slice(0, 40) : ''; });
   if (['all', 'mine', 'off'].indexOf(S.names) < 0) S.names = 'all';
+  if (S.gfx !== 'classic') S.gfx = '3d';
   if (s.cup && s.cup.rounds && s.cup.rounds.length === 3 && T[s.cup.me]) st.cup = s.cup;
   if (s.binds) { binds = Binds.merge(s.binds); keyIx = Binds.index(binds.key); st.binds = binds; }
 }
@@ -200,6 +201,7 @@ function refreshTeams() {
   chips('o-half', [[120, '2 min'], [180, '3 min'], [300, '5 min']], s.half, function (v) { s.half = v; });
   chips('o-off', [[true, 'On'], [false, 'Off']], s.offside, function (v) { s.offside = v; });
   chips('o-assist', [[true, 'On'], [false, 'Off']], s.assist, function (v) { s.assist = v; });
+  chips('o-gfx', GFX, R === R3 ? '3d' : 'classic', pickGfx);
   $('b-start').firstChild.textContent = cup ? 'Make the draw' : 'Kick off v ' + o.short;
 }
 
@@ -320,6 +322,37 @@ function tickConfetti(dt) {
   }
 }
 
+/* ------------------------------------------------------------------ graphics
+   The match is drawn in 3D where the browser has WebGL 2, and by the classic 2D picture otherwise, or when the player prefers it.
+   Both renderers are driven the same way, so R is simply whichever is in use. */
+var R2 = null, R3 = null, fontNow = null, wordsNow = null, no3d = false, keep3d = false, slowT = 0, warmT = 0, lastAt = 0;
+var GFX = [['3d', '3D'], ['classic', 'Classic']];
+function wantGfx() { return (window.__gfx || st.settings.gfx) === 'classic' ? 'classic' : '3d'; }
+function useGfx(kind) {
+  if (kind === '3d' && !R3 && !no3d) { try { R3 = new Renderer3D($('over3d'), $('pitch3d')); } catch (e) { R3 = null; no3d = true; } }
+  var on = kind === '3d' && !!R3 && !R3.lost, next = on ? R3 : R2;
+  $('pitch3d').hidden = $('over3d').hidden = !on; slowT = warmT = lastAt = 0;
+  if (next !== R) { R = next; R.resize(); if (fontNow) R.setFont(fontNow[0], fontNow[1]); if (match) R.setMatch(match, wordsNow); R.cut(); }
+  return on ? '3d' : 'classic';
+}
+/* The player asks for one or the other. If 3D cannot be had, say so and stay with the classic picture. */
+function pickGfx(v) {
+  var got = useGfx(v); st.settings.gfx = got; keep3d = got === '3d'; save();      // having asked for 3D by hand, the player keeps it however it runs
+  if (v === '3d' && got !== '3d') toast('3D is not available here', R3 && R3.lost ? 'The graphics card has taken it away for now, so the classic picture stays' : 'This browser has no WebGL 2, so the classic picture stays');
+}
+function setFonts(fam, body) { fontNow = [fam, body || (fontNow && fontNow[1])]; R.setFont(fontNow[0], fontNow[1]); }
+/* Called every frame. 3D that crawls is worse than 2D that flows: after about four seconds under 22 frames a second the game goes
+   back to the classic picture by itself and remembers that. It also steps in at once if the browser takes the 3D context away. */
+function watchGfx() {
+  if (R !== R3) return;
+  if (R3.lost) { useGfx('classic'); toast('3D stopped working', 'The classic picture is back. You can switch again in the pause menu'); return; }
+  var now = performance.now(), real = lastAt ? Math.min(0.25, (now - lastAt) / 1000) : 0; lastAt = now;
+  if (window.__gfx || keep3d || paused) return;
+  if (warmT < 1.5) { warmT += real; return; }      // the first moments are spent loading pictures onto the graphics card
+  slowT = Math.max(0, slowT + (real > 0.045 ? real : -real * 0.6));
+  if (slowT > 4) { useGfx('classic'); st.settings.gfx = 'classic'; save(); toast('3D was too slow here', 'The classic picture is back. You can switch again in the pause menu'); }
+}
+
 /* ------------------------------------------------------------------ matches */
 function startDemo() {
   stopSinging(); fans = null;
@@ -327,7 +360,7 @@ function startDemo() {
   var a = pool[ai], b = pool[(ai + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length];
   match = new Sim.Match({ home: teamOf(a), away: teamOf(b), halfSeconds: 300, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   isDemo = true; paused = false; acc = 0; demoT = -1; fullT = -1; rec = null; replay = null; document.body.classList.remove('replaying'); $('replay').hidden = true;
-  R.setMatch(match, wordsFor(T[a], T[b]));
+  wordsNow = wordsFor(T[a], T[b]); R.setMatch(match, wordsNow);
   $('demo-teams').innerHTML = nm(T[a]) + ' v ' + nm(T[b]);
   $('hud').hidden = true; $('touch').hidden = true;
   snd.crowd(0.05);
@@ -342,7 +375,7 @@ function startMatch(o) {
   rec = new Replay.Recorder(match, { seconds: 16 }); replay = null; skipped = false; document.body.classList.remove('replaying'); $('replay').hidden = true;
   keys = {}; edge = {}; flick = null; buzzes = [];
   stopSinging(); var defs = [cheerOf(T[o.home]), cheerOf(T[o.away])];
-  R.setMatch(match, wordsFor(T[o.home], T[o.away]));
+  wordsNow = wordsFor(T[o.home], T[o.away]); R.setMatch(match, wordsNow);
   var k = R.kits;
   $('s-k0').style.background = k[0].shirt; $('s-k1').style.background = k[1].shirt;
   $('s-b0').innerHTML = Crests.svg(T[o.home]); $('s-b1').innerHTML = Crests.svg(T[o.away]);
@@ -513,6 +546,7 @@ function pauseOpts() {
   chips('o-passist', [[true, 'On'], [false, 'Off']], s.assist, function (v) { s.assist = v; if (match && !isDemo) match.assist = v; pauseOpts(); });
   chips('o-pnames', [['all', 'All'], ['mine', 'My team'], ['off', 'Off']], s.names, function (v) { s.names = v; pauseOpts(); });
   chips('o-preplay', [[true, 'On'], [false, 'Off']], s.replays, function (v) { s.replays = v; save(); pauseOpts(); });
+  chips('o-pgfx', GFX, R === R3 ? '3d' : 'classic', function (v) { pickGfx(v); pauseOpts(); });
 }
 function toggleSound() {
   st.settings.sound = !st.settings.sound; snd.init(); snd.setMuted(!st.settings.sound);
@@ -920,7 +954,7 @@ function frame(ts) {
   requestAnimationFrame(frame);
   var dt = Math.min(0.05, ((ts - last) / 1000) || 0); last = ts;
   if (document.hidden || !match) return;
-  pollPad(dt); tickBuzz(dt); tickDirect(); tickTester();
+  pollPad(dt); tickBuzz(dt); tickDirect(); tickTester(); watchGfx();
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
   if (capture) { capture.t -= dt; if (capture.t <= 0) stopCapture(); }
   if (!paused) {
@@ -957,13 +991,13 @@ function frame(ts) {
 /* ------------------------------------------------------------------ boot */
 function boot(data) {
   load(data);
-  R = new Renderer($('pitch'));
+  R = R2 = new Renderer($('pitch'));
   var css = getComputedStyle(document.documentElement), fam = css.getPropertyValue('--display') || 'sans-serif', body = css.getPropertyValue('--body') || 'sans-serif';
-  R.setFont(fam, body);
+  setFonts(fam, body); useGfx(wantGfx());
   if (document.fonts && document.fonts.load) {
     // Turkish capitals live in a separate part of the font: ask for them by name before painting the banners again
-    Promise.all([document.fonts.load('900 40px ' + fam, 'ABC'), document.fonts.load('900 40px ' + fam, 'İŞĞı'), document.fonts.load('600 13px ' + body, 'Aş'), document.fonts.load('700 13px ' + body, 'Aş')]).then(function () { R.setFont(fam); }, function () {});
-    document.fonts.ready.then(function () { R.setFont(fam); });
+    Promise.all([document.fonts.load('900 40px ' + fam, 'ABC'), document.fonts.load('900 40px ' + fam, 'İŞĞı'), document.fonts.load('600 13px ' + body, 'Aş'), document.fonts.load('700 13px ' + body, 'Aş')]).then(function () { setFonts(fam); }, function () {});
+    document.fonts.ready.then(function () { setFonts(fam); });
   }
   snd.muted = !st.settings.sound; $('t-sound').textContent = st.settings.sound ? 'SND' : 'OFF';
   refreshTeams(); refreshTitle(); setupTouch();
