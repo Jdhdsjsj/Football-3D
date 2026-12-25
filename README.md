@@ -35,7 +35,7 @@ Oyuncu puanları, EA SPORTS FC 27'nin herkese açık puan sayfalarında Aralık 
 
 ## Geliştirme
 
-Tek bir HTML sayfası; kütüphane ve ses dosyası yok. Kaynak `src/` içinde, `node build.js` hepsini `index.html` içine yerleştirir. 3D çizim `src/render3d.js` (kameralar, iskelet; saf hesap, testli) ve `src/render3dgl.js` (WebGL) dosyalarındadır; 2D çizim `src/render.js` içinde durur ve isimler, göstergeler gibi üst katmanı iki görünüm de ondan alır.
+Tek bir HTML sayfası; kütüphane ve ses dosyası yok. Kaynak `src/` içinde, `node build.js` hepsini `index.html` içine yerleştirir. 3D çizim `src/render3d.js` (kameralar, iskelet; saf hesap, testli) ve `src/render3dgl.js` (WebGL) dosyalarındadır; 2D çizim `src/render.js` içinde durur ve isimler, göstergeler gibi üst katmanı iki görünüm de ondan alır. Maç motoru `src/sim.js`; sezon ve kupa `src/season.js`; spiker `src/commentary.js`; antrenman ve kendi oyuncun `src/modes.js`; kartlar, paketler ve kendi kadron `src/cards.js` (hepsi saf hesap, testli); menüler ve ekranlar `src/ui.js`.
 
 ```
 node build.js                      # index.html üretir
