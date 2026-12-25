@@ -6,7 +6,7 @@ var $ = function (id) { return document.getElementById(id); };
 var KEY = 'floodlight-cup-v1', STEP = 1 / 60;
 function idx(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return i; return 0; }
 /* cheers and squads: words and player names the player typed, by team id. */
-var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false }, cheers: {}, squads: {}, binds: null, cup: null, league: null, tour: null };
+var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, binds: null, cup: null, league: null, tour: null };
 var R = null, snd = new Sound(), match = null, isDemo = true, paused = false, mode = 'cup', acc = 0, last = 0, cur = 'title', helpFrom = 'title', helpTab = 'key';
 var EDGES = ['pass', 'switchP', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'skip'], IDLE = { mx: 0, my: 0, sprint: false, sprintAmt: 0, slow: false, rush: false };
 var binds = Binds.defaults(), keyIx = Binds.index(binds.key);      // which key and button does what; the player can change them
@@ -14,7 +14,7 @@ var rec = null, replay = null, skipped = false, capture = null;     // the last 
 var keys = {}, edge = {}, flick = null, dev = 'key';                       // dev: what the player is using, key, pad or touch
 var touch = { mx: 0, my: 0, sx: 0, sy: 0, run: false, on: false, kind: null }, pad = IDLE, padWas = null, padGp = null, direct = null, navDir = '', navT = 0, buzzT = 0, buzzP = 0, buzzes = [];
 var fans = null, bannerT = 0, lowerT = 0, toastT = 0, fullT = -1, demoT = -1, breakLock = 0, lastOpts = null, cache = {}, lastHint = '', confetti = null, uid = 0;
-var SCREENS = ['title', 'teams', 'squad', 'cup', 'comp', 'break', 'pause', 'help', 'subs'];
+var SCREENS = ['title', 'teams', 'squad', 'tactics', 'cup', 'comp', 'break', 'pause', 'help', 'subs'];
 var ROLE = { GK: 'Goalkeeper', DEF: 'Defence', MID: 'Midfield', FWD: 'Attack' };
 var ROUNDS = ['Quarter-finals', 'Semi-finals', 'Final'], ROUND1 = ['quarter-final', 'semi-final', 'final'];
 
@@ -38,6 +38,7 @@ function load(extra) {
   if (!T[S.team]) S.team = idx('rma');      // a save keeps the teams it had: they never change place in the list
   if (!T[S.opp] || S.opp === S.team) S.opp = S.team === idx('fen') ? idx('gal') : idx('fen');
   for (k in s.cheers || {}) if (typeof s.cheers[k] === 'string') st.cheers[k] = s.cheers[k].slice(0, 48);
+  S.tac = tidyTac(S.tac); for (k in s.takers || {}) if (s.takers[k] && idx(k) >= 0) st.takers[k] = tidyTakers(s.takers[k]);
   for (k in s.squads || {}) if (Array.isArray(s.squads[k])) st.squads[k] = s.squads[k].slice(0, 11).map(function (n) { return typeof n === 'string' ? n.slice(0, 40) : ''; });
   if (['all', 'mine', 'off'].indexOf(S.names) < 0) S.names = 'all';
   if (S.gfx !== 'classic') S.gfx = '3d';
@@ -487,9 +488,11 @@ function startMatch(o) {
   var s = st.settings;
   var opts = { home: teamOf(o.home), away: teamOf(o.away), human: o.human, halfSeconds: s.half, difficulty: s.difficulty, offside: s.offside, assist: s.assist, knockout: !!o.knockout, two: !!o.two, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 };
   if (s.formation) opts['formation' + o.human] = s.formation;
+  opts['tactics' + o.human] = tidyTac(s.tac);
   lastOpts = o; o.kept = false; two = !!o.two; act2 = [IDLE, IDLE]; edge2 = [{}, {}]; flick2 = [null, null]; padPrev = {}; seatNow = seatsNow(devices()); keySide = seatNow[0].key ? 0 : 1; subSide = o.human;
   document.body.classList.toggle('two', two); $('me2').hidden = !two; cache = {};
   match = new Sim.Match(opts); isDemo = false; paused = false; acc = 0; fullT = -1; demoT = -1; cache = {}; lastHint = null;
+  [o.home, o.away].forEach(function (ti, k) { if (match.teams[k].isHuman && st.takers[T[ti].id]) match.setTakers(k, st.takers[T[ti].id]); });      // the men I named for set pieces
   rec = new Replay.Recorder(match, { seconds: 16 }); replay = null; skipped = false; document.body.classList.remove('replaying'); $('replay').hidden = true;
   keys = {}; edge = {}; flick = null; buzzes = [];
   stopSinging(); var defs = [cheerOf(T[o.home]), cheerOf(T[o.away])];
@@ -694,6 +697,50 @@ function makeSub() {
   if (m.sub(subSide, o, n)) { snd.ui(); toast(n.name + ' is ready', 'He comes on for ' + o.name + ' the next time play stops'); subPick = { out: null, in: null }; }
   fillSubs();
 }
+/* ------------------------------------------------------------------ tactics
+   How the side sets out and who takes the set pieces. From the team screen it is the plan for my next matches; from the pause menu it
+   changes the match that is on (and, for my own side, the plan as well). */
+var MENT = ['Park the bus', 'Defensive', 'Balanced', 'Attacking', 'All out attack'], tacFrom = 'teams', tacSide = 0;
+function tidyTac(o) { var out = {}, lim = { mentality: 2, press: 1, line: 1, width: 1 }; for (var k in lim) { var v = o && typeof o[k] === 'number' && o[k] === o[k] ? Math.round(o[k]) : 0; out[k] = clamp(v, -lim[k], lim[k]); } return out; }
+function tidyTakers(o) { var out = {}; ['pen', 'fk', 'corner'].forEach(function (k) { var v = o ? o[k] : -1; out[k] = typeof v === 'number' && v >= 0 && v <= 10 && v === Math.floor(v) ? v : -1; }); return out; }
+/* What the tactics screen is showing: the match that is on (one of its sides), or my plan for the next one. */
+function tacNow() {
+  if (tacFrom === 'pause') { var t = match.teams[tacSide]; return { live: t, name: t.data.name, tac: t.tac, takers: t.takers, men: t.players.map(function (p) { return { i: p.idx, name: p.name, num: p.num }; }), mine: !two && tacSide === match.human }; }
+  var me = T[st.settings.team], names = teamOf(st.settings.team).players;
+  return { live: null, name: me.name, tac: st.settings.tac, takers: st.takers[me.id] || { pen: -1, fk: -1, corner: -1 }, men: names.map(function (p, i) { return { i: i, name: p.name, num: p.num }; }), mine: true, id: me.id };
+}
+function setTac(key, v) {
+  var n = tacNow(), o = {}; o[key] = v;
+  if (n.live) match.setTactics(tacSide, o);
+  if (n.mine) { st.settings.tac[key] = v; st.settings.tac = tidyTac(st.settings.tac); }
+  save(); fillTactics();
+}
+function stepTaker(kind, d) {
+  var n = tacNow(), order = [-1].concat(n.men.map(function (q) { return q.i; })), at = order.indexOf(n.takers[kind]); if (at < 0) at = 0;
+  var v = order[(at + d + order.length) % order.length], o = {}; o[kind] = v; snd.ui();
+  if (n.live) match.setTakers(tacSide, o);
+  var id = n.live ? n.live.data.id : n.id; if (n.mine || (n.live && n.live.isHuman)) { st.takers[id] = tidyTakers(Object.assign({}, st.takers[id] || {}, o)); }
+  save(); fillTactics();
+}
+function openTactics(from) { tacFrom = from; if (from === 'pause' && !two) tacSide = match.human; fillTactics(); show('tactics'); }
+function fillTactics() {
+  var n = tacNow(), t = n.tac;
+  $('tc-team').textContent = 'Tactics \u00b7 ' + n.name;
+  $('tc-side').hidden = !(tacFrom === 'pause' && two); if (tacFrom === 'pause' && two) chips('tc-side', [[0, match.teams[0].data.name], [1, match.teams[1].data.name]], tacSide, function (v) { tacSide = v; fillTactics(); });
+  chips('tc-ment', MENT.map(function (w, i) { return [i - 2, w]; }), t.mentality, function (v) { setTac('mentality', v); });
+  chips('tc-press', [[-1, 'Low block'], [0, 'Medium'], [1, 'High press']], t.press, function (v) { setTac('press', v); });
+  chips('tc-line', [[-1, 'Deep'], [0, 'Normal'], [1, 'High']], t.line, function (v) { setTac('line', v); });
+  chips('tc-width', [[-1, 'Narrow'], [0, 'Normal'], [1, 'Wide']], t.width, function (v) { setTac('width', v); });
+  ['pen', 'fk', 'corner'].forEach(function (k) { var who = null; n.men.forEach(function (q) { if (q.i === n.takers[k]) who = q; }); $('tc-' + k).textContent = who ? who.num + ' ' + who.name : 'Whoever is best'; });
+  $('tc-note').textContent = tacFrom === 'pause' ? 'Changes take effect at once. ' + (n.mine ? 'They are kept for your next matches too.' : '') : 'This is how ' + n.name + ' set out in every match you play with them, until you change it. In a match, ' + (dev === 'pad' ? 'L3' : 'E') + ' steps through the mentalities.';
+}
+/* The quick change in the middle of play: one step up the mentalities, round to the bottom after the top. */
+function cycleTactic(side) {
+  if (!match || isDemo || !match.teams[side] || !match.teams[side].isHuman) return;
+  var t = match.teams[side], v = t.tac.mentality + 1; if (v > 2) v = -2;
+  match.setTactics(side, { mentality: v }); if (!two && side === match.human) { st.settings.tac.mentality = v; save(); }
+  snd.ui(); toast(MENT[v + 2], two ? t.data.name : 'Mentality');
+}
 /* Things worth changing in the middle of a match. */
 function pauseOpts() {
   var s = st.settings;
@@ -733,7 +780,7 @@ function fire(a) {
   else if (a === 'power') { if (who >= 0) edge.shootDown = edge.power = true; }          // and so has a power shot
   else if (a === 'through') edge.through = true; else if (a === 'slide') edge.slide = true;
   else if (a === 'lob') edge.lob = true; else if (a === 'skill') edge.skill = true; else if (a === 'skip') edge.skip = true;
-  else if (a === 'cheer') cheerNow(); else if (a === 'pause') togglePause();
+  else if (a === 'cheer') cheerNow(); else if (a === 'tactic') cycleTactic(two ? keySide : match.human); else if (a === 'pause') togglePause();
 }
 function held(a) { var l = binds.key[a] || []; for (var i = 0; i < l.length; i++) if (keys[l[i]]) return true; return false; }
 var CHARGES = { shoot: 1, tackle: 1, finesse: 1, power: 1 };
@@ -764,6 +811,7 @@ addEventListener('keydown', function (e) {
     else if (cur === 'teams') { if (!closePicker()) show('title'); }
     else if (cur === 'squad') closeSquad();
     else if (cur === 'subs') $('b-sub-back').click();
+    else if (cur === 'tactics') $('b-tc-back').click();
   } else if (ARROWS[c] && cur && !(e.target && /^(SELECT|TEXTAREA)$/.test(e.target.tagName))) { e.preventDefault(); setDev('key'); moveFocus(ARROWS[c]); }
   else if (cur === 'pause' && (binds.key.pause || []).indexOf(c) >= 0) togglePause();
 });
@@ -834,7 +882,7 @@ function pollTwo(dt) {
     if (di < 0) { act2[k] = IDLE; continue; }
     a = acts[di]; var who = ballIs(k); a.shootDown = (a.shootDown && who >= 0) || (a.tackleDown && who <= 0);      // each button at its own moment
     act2[k] = a; EDGES.forEach(function (n) { if (a[n]) edge2[k][n] = true; });
-    if (a.flick) flick2[k] = a.flick; if (a.cheer) cheerNow(k);
+    if (a.flick) flick2[k] = a.flick; if (a.cheer) cheerNow(k); if (a.tactic) cycleTactic(k);
   }
 }
 /* What each side asks of its men this step: the keyboard's side reads the keys (and the touch buttons), a controller's side its controller. */
@@ -886,7 +934,7 @@ function pollPad(dt) {
   if (inPlay()) {
     var who = ballIs(); a.shootDown = (a.shootDown && who >= 0) || (a.tackleDown && who <= 0);      // each button at its own moment
     pad = a; EDGES.forEach(function (n) { if (a[n]) edge[n] = true; });
-    if (a.flick) flick = a.flick; if (a.cheer) cheerNow();
+    if (a.flick) flick = a.flick; if (a.cheer) cheerNow(); if (a.tactic) cycleTactic(match.human);
   } else { pad = IDLE; menuPad(was, f.s, dt); }
 }
 function lostPad(was) {
@@ -908,7 +956,7 @@ function menuPad(a, b, dt) {
     if (rs !== rsDir) { rsDir = rs; if (rs && !solo()) { snd.ui(); if (rs === 'r' || rs === 'l') stepTeam('b', rs === 'r' ? 1 : -1); else stepLeague('b', rs === 'd' ? 1 : -1); } }
   }
   if (hit('cross')) { if (cursor && scr.contains(cursor) && cursor.offsetParent !== null) cursor.click(); else focusFirst(scr); }
-  else if (hit('circle')) { if (cur === 'teams') { if (!closePicker()) show('title'); } else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'comp') $('b-cp-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'subs') $('b-sub-back').click(); else if (cur === 'pause') togglePause(); }
+  else if (hit('circle')) { if (cur === 'teams') { if (!closePicker()) show('title'); } else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'comp') $('b-cp-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'subs') $('b-sub-back').click(); else if (cur === 'tactics') $('b-tc-back').click(); else if (cur === 'pause') togglePause(); }
   else if (hit('options')) { var p = scr.querySelector('.btn.primary:not([hidden]):not([disabled])'); if (p) p.click(); }
   else if (hit('l1') || hit('r1')) {
     if (cur === 'teams') { if ($('picker').hidden) { snd.ui(); stepLeague(cursor && $('side-b').contains(cursor) && !solo() ? 'b' : 'a', hit('r1') ? 1 : -1); } return; }
@@ -1269,7 +1317,9 @@ function boot(data) {
   });
   click('pk-close', closePicker);
   $('picker').addEventListener('click', function (e) { if (e.target === $('picker')) closePicker(); });
-  click('b-squad', openSquad);
+  click('b-squad', openSquad); click('b-tactics', function () { openTactics('teams'); }); click('b-p-tactics', function () { openTactics('pause'); });
+  click('b-tc-back', function () { if (tacFrom === 'pause') { pauseOpts(); show('pause'); setCursor($('b-p-tactics')); } else { refreshTeams(); show('teams'); setCursor($('b-tactics')); } });
+  ['pen', 'fk', 'corner'].forEach(function (k) { click('tc-' + k + '-prev', function () { stepTaker(k, -1); }); click('tc-' + k + '-next', function () { stepTaker(k, 1); }); click('tc-' + k, function () { stepTaker(k, 1); }); });
   click('b-sq-ok', closeSquad);
   click('b-sq-reset', function () { delete st.squads[T[st.settings.team].id]; save(); openSquad(); });
   click('b-start', function () {
@@ -1340,7 +1390,7 @@ window.__fc = {
   get replay() { return replay; }, get binds() { return binds; }, get capture() { return capture; },
   press: function (name) { edge[name] = true; }, keys: function () { return keys; }, screen: function () { return cur; },
   get fans() { return fans; }, sound: snd,
-  showComp: function (k) { showComp(k); }, get two() { return two; }, seats: function () { return seatNow; },
+  showComp: function (k) { showComp(k); }, cycleTactic: cycleTactic, get two() { return two; }, seats: function () { return seatNow; },
   /* put a team on each side, by name or scoreboard code */
   pick: function (home, away) {
     var find = function (q) { var i; for (i = 0; i < T.length; i++) if (T[i].name === q || T[i].short === q) return i; for (i = 0; i < T.length; i++) if (T[i].name.indexOf(q) >= 0) return i; return -1; };

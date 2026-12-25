@@ -25,6 +25,7 @@ var ACTIONS = [
   { id: 'sprint', label: 'Sprint', text: 'Free kick: hold and move for spin', padText: 'Press harder to run faster', when: 'any', group: 'Any time', key: ['ShiftLeft', 'ShiftRight'], pad: ['r2'] },
   { id: 'slow', label: 'Close control', text: 'Hold', when: 'any', group: 'Any time', key: ['KeyU'], pad: ['l2'] },
   { id: 'cheer', label: 'Fans sing', when: 'any', group: 'Any time', key: ['KeyT'], pad: ['touch', 'create'] },
+  { id: 'tactic', label: 'Change mentality', text: 'Balanced, attacking, all out, park the bus, defensive', padText: 'Steps through the five', when: 'any', group: 'Any time', key: ['KeyE'], pad: ['l3'] },
   { id: 'pause', label: 'Pause', text: 'Esc always pauses', padText: '', when: 'any', group: 'Any time', key: ['KeyP'], pad: ['options'] },
   { id: 'skip', label: 'Play on', text: 'After a goal', when: 'goal', group: 'Any time', key: ['Enter'], pad: ['l1'] }
 ];

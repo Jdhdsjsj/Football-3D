@@ -285,6 +285,44 @@ const tests = {
     check('and a quick match is against the computer as before', await p.ev(() => { const m = __fc.match; return !m.two && m.teams[0].isHuman && !m.teams[1].isHuman && document.getElementById('me2').hidden; }));
     await p.done('versus');
   },
+  async tactics() {
+    const pressed = (pg, id) => pg.ev(id => { const c = [...document.querySelectorAll('#' + id + ' .chip')].find(c => c.getAttribute('aria-pressed') === 'true'); return c ? c.textContent : null; }, id);
+    const saved = pg => pg.ev(() => JSON.parse(localStorage.getItem('floodlight-cup-v1')));
+    const p = await derby(); await p.click('#b-tactics'); await p.waitForTimeout(60);
+    check('the team screen opens the tactics of my side', (await p.ev(() => __fc.screen())) === 'tactics' && (await p.txt('#tc-team')) === 'Tactics · Fenerbahçe' && (await p.ev(() => document.querySelectorAll('#tc-ment .chip').length)) === 5);
+    check('a side starts balanced, with nobody named for set pieces', (await pressed(p, 'tc-ment')) === 'Balanced' && (await pressed(p, 'tc-press')) === 'Medium' && (await pressed(p, 'tc-line')) === 'Normal' && (await pressed(p, 'tc-width')) === 'Normal' && (await p.txt('#tc-pen')) === 'Whoever is best');
+    await chip(p, '#tc-ment', 'Attacking'); await chip(p, '#tc-press', 'High press'); await chip(p, '#tc-line', 'High'); await chip(p, '#tc-width', 'Wide');
+    await p.click('#tc-pen-next'); await p.click('#tc-pen-next'); await p.click('#tc-pen-next'); await p.click('#tc-corner-prev'); await p.waitForTimeout(60);
+    const names = await p.ev(() => [document.getElementById('tc-pen').textContent, document.getElementById('tc-corner').textContent]);
+    let sv = await saved(p);
+    check('what I choose is shown and kept', (await pressed(p, 'tc-ment')) === 'Attacking' && (await pressed(p, 'tc-width')) === 'Wide' && JSON.stringify(sv.settings.tac) === '{"mentality":1,"press":1,"line":1,"width":1}' && sv.takers.fen.pen === 2 && sv.takers.fen.corner === 10 && sv.takers.fen.fk === -1 && /^\d+ \S/.test(names[0]) && /^\d+ \S/.test(names[1]), JSON.stringify([sv.settings.tac, sv.takers, names]));
+    await p.click('#b-tc-back'); check('Done goes back to the teams', (await p.ev(() => __fc.screen())) === 'teams');
+    await p.click('#b-start'); await p.waitForTimeout(300);
+    check('my side kicks off the way I set it, with my penalty taker; the computer\'s side has its own plan', await p.ev(() => { const m = __fc.match, t = m.teams[0], o = m.teams[1]; return JSON.stringify(t.tac) === '{"mentality":1,"press":1,"line":1,"width":1}' && t.takers.pen === 2 && t.takers.corner === 10 && JSON.stringify(o.tac) === JSON.stringify(Object.assign(Sim.styleFor(o.data), { press: Math.min(Sim.styleFor(o.data).press, 0) })) && o.takers.pen === -1; }), await p.ev(() => JSON.stringify([__fc.match.teams[0].tac, __fc.match.teams[1].tac])));
+    await kickOff(p); await p.keyboard.press('KeyE'); await p.waitForTimeout(80);
+    check('E steps the mentality up, and the screen says what it is now', (await p.ev(() => __fc.match.teams[0].tac.mentality)) === 2 && /All out attack/.test(await p.txt('#toast')), await p.txt('#toast'));
+    await p.keyboard.press('KeyE'); await p.waitForTimeout(80);
+    check('after all out it comes round to parking the bus', (await p.ev(() => __fc.match.teams[0].tac.mentality)) === -2 && /Park the bus/.test(await p.txt('#toast')) && (await saved(p)).settings.tac.mentality === -2, await p.txt('#toast'));
+    await p.ev(() => plug()); await p.waitForTimeout(150); await p.tap('l3'); await p.waitForTimeout(80);
+    check('L3 does the same on a controller', (await p.ev(() => __fc.match.teams[0].tac.mentality)) === -1 && /Defensive/.test(await p.txt('#toast')), await p.txt('#toast'));
+    check('the computer\'s side is not mine to change', await p.ev(() => { const o = __fc.match.teams[1], was = o.tac.mentality; __fc.cycleTactic(1); return o.tac.mentality === was; }));
+    await p.keyboard.press('Escape'); await p.click('#b-p-tactics'); await p.waitForTimeout(60);
+    check('the pause menu opens the same page for the match that is on', (await p.ev(() => __fc.screen())) === 'tactics' && (await pressed(p, 'tc-ment')) === 'Defensive' && (await pressed(p, 'tc-press')) === 'High press' && !(await p.vis('#tc-side')) && /at once/.test(await p.txt('#tc-note')), await p.txt('#tc-note'));
+    await chip(p, '#tc-ment', 'Balanced'); await chip(p, '#tc-press', 'Low block'); await p.click('#tc-fk-next'); await p.waitForTimeout(60);
+    check('a change there is in force at once', await p.ev(() => { const t = __fc.match.teams[0]; return t.tac.mentality === 0 && t.tac.press === -1 && t.takers.fk === t.players[0].idx; }), await p.ev(() => JSON.stringify([__fc.match.teams[0].tac, __fc.match.teams[0].takers])));
+    await p.keyboard.press('Escape'); check('Esc goes back to the pause menu', (await p.ev(() => __fc.screen())) === 'pause');
+    await p.click('#b-p-help'); await p.waitForTimeout(100); check('the controls page lists the mentality key', /Change mentality/.test(await p.txt('#scr-help')));
+    await p.done('tactics');
+    // two players: each side has its own tactics, and the second player's are not kept as mine
+    const q = await open({ size: { width: 740, height: 360 } }); await q.ev(() => plug()); await q.waitForTimeout(200); await q.click('#b-two'); await pick(q, 'Fenerbahçe', 'GAL'); await q.click('#b-start'); await q.waitForTimeout(300); await kickOff(q);
+    await q.tap('l3'); await q.waitForTimeout(80);
+    check('with two players the controller\'s L3 changes its own side', await q.ev(() => __fc.match.teams[1].tac.mentality === 1 && __fc.match.teams[0].tac.mentality === 0) && /Attacking/.test(await q.txt('#toast')) && /Galatasaray/.test(await q.txt('#toast')), await q.txt('#toast'));
+    await q.keyboard.press('Escape'); await q.click('#b-p-tactics'); await q.waitForTimeout(60);
+    check('and the tactics page has both sides', (await q.vis('#tc-side')) && (await q.txt('#tc-team')) === 'Tactics · Fenerbahçe'); await chip(q, '#tc-side', 'Galatasaray'); await chip(q, '#tc-width', 'Narrow');
+    check('a change for the away side stays with the away side', await q.ev(() => __fc.match.teams[1].tac.width === -1 && __fc.match.teams[0].tac.width === 0 && JSON.parse(localStorage.getItem('floodlight-cup-v1')).settings.tac.width === 0) && (await q.txt('#tc-team')) === 'Tactics · Galatasaray');
+    check('on a phone held sideways the page fits, Done included', await q.ev(() => { const b = document.getElementById('b-tc-back').getBoundingClientRect(), c = document.querySelector('#scr-tactics .card'); return b.bottom <= innerHeight && b.top >= 0 && c.scrollWidth <= c.clientWidth + 1; }), await q.ev(() => { const b = document.getElementById('b-tc-back').getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom), innerHeight]; }));
+    await q.done('tactics for two');
+  },
   async laws() {
     const p = await derby(); await chip(p, '#o-diff', 'Legend'); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p);
     check('Legend is a level you can pick, and the computer plays at it', await p.ev(() => __fc.match.teams[1 - __fc.match.human].diff === Sim.DIFF.legend && __fc.st.settings.difficulty === 'legend'));

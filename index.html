@@ -174,7 +174,7 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
       <div class="who"><span class="label" id="who-a">You</span><span class="label" id="p-form">4-3-3</span></div>
       <div class="spin"><button class="arrow" type="button" id="a-lg-prev" aria-label="Previous league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid lg" type="button" id="a-lg" data-spin="a-lg">League</button><button class="arrow" type="button" id="a-lg-next" aria-label="Next league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
       <div class="spin"><button class="arrow" type="button" id="a-tm-prev" aria-label="Previous team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid tm" type="button" id="a-tm" data-spin="a-tm"><span class="badge" id="a-crest"></span><span class="nm"><b id="p-name">Club</b><span class="stars" id="a-stars"></span></span></button><button class="arrow" type="button" id="a-tm-next" aria-label="Next team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
-      <div class="foot"><div class="amd" id="p-bars"></div><canvas id="kit" width="172" height="192"></canvas><button class="chip" type="button" id="b-squad">Player names</button></div>
+      <div class="foot"><div class="amd" id="p-bars"></div><canvas id="kit" width="172" height="192"></canvas><button class="chip" type="button" id="b-squad">Player names</button><button class="chip" type="button" id="b-tactics">Tactics</button></div>
     </div>
     <div class="vs" aria-hidden="true">v</div>
     <div class="tside" id="side-b">
@@ -223,6 +223,10 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 .side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--amber)}
 .side.lost{color:var(--muted)}.side.lost em{color:var(--muted)}
+/* Tactics */
+.opt.tc{grid-template-columns:minmax(110px,auto) minmax(0,1fr)}.opt.tc .spin{max-width:340px}.opt.tc .mid{min-height:40px;border:1px solid var(--line);background:#0a0f20;color:var(--light);font:700 15px var(--body);cursor:pointer;padding:0 12px;text-align:left}
+#scr-tactics .card{overflow:hidden}#scr-tactics .opt.tc{flex:1 1 auto;min-height:0;overflow:auto;align-content:start;padding-right:2px}      /* the settings scroll on their own; the heading and Done stay put */
+@media (max-height:470px){#scr-tactics .card{gap:6px;padding-block:8px}#scr-tactics h2{font-size:clamp(20px,3.6vw,30px)}.opt.tc{gap:4px 12px}.opt.tc .mid,.opt.tc .arrow{min-height:32px}#scr-tactics .btn{padding-block:8px}#tc-note{display:none}}
 /* League season and group cup */
 #scr-comp{flex-direction:column;gap:clamp(10px,1.6vw,18px)}
 #scr-comp header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
@@ -263,6 +267,24 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
   </header>
   <p id="cup-note"></p>
   <div class="bracket" id="bracket"></div>
+</section>
+
+<!-- Tactics: how the side sets out, and who takes the set pieces. Before a match from the team screen, during one from the pause menu. -->
+<section class="screen scrim center" id="scr-tactics" hidden>
+  <div class="card wide">
+    <div><span class="label" id="tc-team">Tactics</span><h2>Set up the side</h2><div class="chips" id="tc-side" hidden></div></div>
+    <div class="opt tc">
+      <span class="label">Mentality</span><div class="chips" id="tc-ment"></div>
+      <span class="label">Pressing</span><div class="chips" id="tc-press"></div>
+      <span class="label">Defensive line</span><div class="chips" id="tc-line"></div>
+      <span class="label">Width</span><div class="chips" id="tc-width"></div>
+      <span class="label">Penalties</span><div class="spin"><button class="arrow" type="button" id="tc-pen-prev" aria-label="Previous player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid" type="button" id="tc-pen" data-spin="tc-pen"></button><button class="arrow" type="button" id="tc-pen-next" aria-label="Next player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      <span class="label">Free kicks</span><div class="spin"><button class="arrow" type="button" id="tc-fk-prev" aria-label="Previous player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid" type="button" id="tc-fk" data-spin="tc-fk"></button><button class="arrow" type="button" id="tc-fk-next" aria-label="Next player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      <span class="label">Corners</span><div class="spin"><button class="arrow" type="button" id="tc-corner-prev" aria-label="Previous player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid" type="button" id="tc-corner" data-spin="tc-corner"></button><button class="arrow" type="button" id="tc-corner-next" aria-label="Next player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+    </div>
+    <p class="fine" id="tc-note"></p>
+    <div class="row"><button class="btn primary" id="b-tc-back"><span>Done</span></button></div>
+  </div>
 </section>
 
 <!-- A league season or a group cup: the table or the groups, the next match, the top scorers. -->
@@ -437,6 +459,7 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
       <button class="btn primary" id="b-resume"><span>Resume</span></button>
       <button class="btn" id="b-replay"><span>Instant replay</span></button>
       <button class="btn" id="b-subs"><span>Substitutions</span></button>
+      <button class="btn" id="b-p-tactics"><span>Tactics</span></button>
       <button class="btn" id="b-p-help"><span>Controls</span></button>
       <button class="btn" id="b-restart"><span>Restart match</span></button>
       <button class="btn" id="b-quit"><span>Quit to menu</span></button>
@@ -588,11 +611,11 @@ var FORMATIONS = {
 
 /* What changes with difficulty. It applies to the side the player is up against; `mates` is the player's own side, the same at every level. */
 var DIFF = {
-  easy:   { speed: 0.89, think: 0.46, passNoise: 1.7, shotNoise: 2.2, tackle: 0.6, tk: -0.28, react: 0.12, flair: 0.25, mark: 0.35, press: 0.7, offsideErr: 0.5, gkErr: 2.0, pen: 0.34 },
-  normal: { speed: 0.95, think: 0.30, passNoise: 1.1, shotNoise: 1.45, tackle: 1.2, tk: -0.14, react: 0.04, flair: 0.5, mark: 0.50, press: 1.0, offsideErr: 0.25, gkErr: 1.0, pen: 0.46 },
-  hard:   { speed: 1.04, think: 0.17, passNoise: 0.8, shotNoise: 0.85, tackle: 3.1, tk: 0.06, react: 0.0, flair: 0.8, mark: 0.75, press: 1.2, offsideErr: 0.1, gkErr: 0.75, pen: 0.58 },
-  legend: { speed: 1.08, think: 0.10, passNoise: 0.6, shotNoise: 0.62, tackle: 4.2, tk: 0.14, react: 0.0, flair: 0.95, mark: 0.90, press: 1.35, offsideErr: 0.04, gkErr: 0.6, pen: 0.68 },
-  mates:  { speed: 0.99, think: 0.30, passNoise: 1.1, shotNoise: 1.25, tackle: 1.7, tk: -0.02, react: 0.03, flair: 0.5, mark: 0.60, press: 1.0, offsideErr: 0.25, gkErr: 0.95, pen: 0.46 }
+  easy:   { speed: 0.89, think: 0.46, passNoise: 1.7, shotNoise: 2.2, tackle: 0.6, tk: -0.28, react: 0.12, flair: 0.25, mark: 0.35, press: 0.7, offsideErr: 0.5, gkErr: 2.0, pen: 0.34, runs: 0 },
+  normal: { speed: 0.95, think: 0.30, passNoise: 1.1, shotNoise: 1.45, tackle: 1.2, tk: -0.14, react: 0.04, flair: 0.5, mark: 0.50, press: 1.0, offsideErr: 0.25, gkErr: 1.0, pen: 0.46, runs: 0 },
+  hard:   { speed: 1.04, think: 0.17, passNoise: 0.8, shotNoise: 0.85, tackle: 3.1, tk: 0.06, react: 0.0, flair: 0.8, mark: 0.75, press: 1.2, offsideErr: 0.1, gkErr: 0.75, pen: 0.58, runs: 1 },
+  legend: { speed: 1.08, think: 0.10, passNoise: 0.6, shotNoise: 0.62, tackle: 4.2, tk: 0.14, react: 0.0, flair: 0.95, mark: 0.90, press: 1.35, offsideErr: 0.04, gkErr: 0.6, pen: 0.68, runs: 1 },
+  mates:  { speed: 0.99, think: 0.30, passNoise: 1.1, shotNoise: 1.25, tackle: 1.7, tk: -0.02, react: 0.03, flair: 0.5, mark: 0.60, press: 1.0, offsideErr: 0.25, gkErr: 0.95, pen: 0.46, runs: 1 }
 };
 
 /* Skill moves. dur: seconds. safe: the part of the move, 0 to 1, in which a challenge usually fails. cost: energy. */
@@ -708,6 +731,10 @@ class Match {
     var form = FORMATIONS[this.o['formation' + i] || data.formation] || FORMATIONS['4-4-2'];
     var t = { i: i, data: data, dir: dir, score: 0, players: [], out: [], ctrl: null, isHuman: this.human >= 0 && (i === this.human || this.two), autoSwitchT: 0, idleT: 0, ctrlAuto: false, diff: diff, phase: 'def', offLine: 0, chaser: null, presser: null,
       stats: { shots: 0, onTarget: 0, passes: 0, passOk: 0, tackles: 0, fouls: 0, corners: 0, offsides: 0, saves: 0, poss: 0, yellows: 0, reds: 0 }, reds: 0, subsLeft: 5, subQueue: [], bench: [] };
+    /* Tactics. A side a person plays starts balanced (or as set before kick-off); the computer's sides play to their strengths, except on Easy. */
+    var mine = t.isHuman, style = mine ? cleanTac(this.o['tactics' + i], TAC0) : (diffName === 'easy' ? cleanTac(null, TAC0) : styleFor(data));
+    if (!mine && diffName === 'normal' && this.human >= 0) style.press = Math.min(style.press, 0);      // against a person, only the harder levels press high
+    t.tac = style; t.baseTac = cleanTac(style, TAC0); t.adapt = !mine && diffName !== 'easy'; t.takers = { pen: -1, fk: -1, corner: -1 }; t.overlap = null; t.lateRun = null;
     var R = data.rating, self = this;
     var r = function () { return self.rng() - 0.5; };
     for (var k = 0; k < 11; k++) {
@@ -763,6 +790,12 @@ class Match {
     return (m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
   }
 
+  /* Tactics for one side: any of mentality (-2 park the bus .. 2 all out), press (-1 low .. 1 high), line (-1 deep .. 1 high), width (-1 narrow .. 1 wide). */
+  setTactics(ti, o) { var t = this.teams[ti]; t.tac = cleanTac(o, t.tac); t.baseTac = cleanTac(t.tac, TAC0); return t.tac; }
+  shiftMentality(ti, by) { var t = this.teams[ti], v = clamp(t.tac.mentality + (by > 0 ? 1 : -1), -2, 2); t.tac.mentality = t.baseTac.mentality = v; this.ev('tactics', { team: ti, mentality: v }); return v; }
+  /* Who takes what, by his place in the eleven (0 to 10); -1 or nothing: whoever is best at it. */
+  setTakers(ti, o) { var t = this.teams[ti]; ['pen', 'fk', 'corner'].forEach(function (k) { if (o && o[k] !== undefined) t.takers[k] = typeof o[k] === 'number' && o[k] >= 0 && o[k] <= 10 && o[k] === Math.floor(o[k]) ? o[k] : -1; }); return t.takers; }
+  _named(t, kind) { var k = t.takers[kind]; if (!(k >= 0)) return null; for (var i = 0; i < t.players.length; i++) if (t.players[i].idx === k && !t.players[i].off) return t.players[i]; return null; }
   setCtrl(t, p) {
     if (t.ctrl && t.ctrl !== p) { t.ctrl.charging = false; t.ctrl.charge = 0; t.ctrl.buffer = null; }
     t.ctrl = p;
@@ -875,12 +908,13 @@ class Match {
     var d = t.dir;
     if (bx === undefined) { bx = this.ball.x; by = this.ball.y; }
     var anchor = clamp(bx * d, -42, 42);
-    var push = phase === 'att' ? 7 : phase === 'def' ? -7 : 0;
+    var tac = t.tac, push = phase === 'att' ? 7 : phase === 'def' ? -7 : 0, men = tac.mentality * 2.6;      // mentality: the whole side up or back
+    var far = clamp((anchor + 30) / 40, 0, 1);      // how far the ball is from our goal: with it near, the defenders are back whatever the plan
     var x = p.slot.x * 33 + anchor * 0.62 + push;
-    if (p.role === 'DEF') x = clamp(x, -45, 12);
-    else if (p.role === 'MID') x = clamp(x, -38, 38);
-    else x = clamp(x, -16, 47);
-    var y = p.slot.y * 29 * (phase === 'att' ? 1 : 0.8) * d + by * 0.25;
+    if (p.role === 'DEF') x = clamp(x + (men + tac.line * 4.5) * far, -45, 12 + tac.line * 5 + Math.max(0, tac.mentality) * 3);      // the line: where the defenders stand
+    else if (p.role === 'MID') x = clamp(x + men + tac.line * 1.5 * far, -38, 38);
+    else x = clamp(x + men, -16, 47);
+    var y = p.slot.y * 29 * (phase === 'att' ? 1 : 0.8) * (1 + tac.width * 0.13) * d + by * 0.25;
     return { x: x * d, y: clamp(y, -32, 32) };
   }
 
@@ -888,7 +922,11 @@ class Match {
     var b = this.ball, opp = this.teams[1 - t.i], d = t.dir, owner = b.owner, i, p;
     var mine = owner && owner.team === t.i, theirs = owner && owner.team !== t.i;
     var phase = mine ? 'att' : theirs ? 'def' : (b.lastTeam === t.i ? 'att' : 'def');
-    t.phase = phase; t.chaser = null; t.presser = null;
+    t.phase = phase; t.chaser = null; t.presser = null; t.overlap = null; t.lateRun = null;
+    if (t.adapt) {      // behind with twenty minutes left: forward. One up with ten to go: back. Otherwise as it set out
+      var min = this.minute(), lead = t.score - opp.score;
+      t.tac.mentality = clamp(t.baseTac.mentality + (min >= 70 && lead < 0 ? 1 : 0) - (min >= 80 && lead === 1 ? 1 : 0), -2, 2);
+    }
     for (i = 0; i < t.players.length; i++) this._intercept(t.players[i]);
     var x1 = -99, x2 = -99;
     for (i = 0; i < opp.players.length; i++) { var ox = opp.players[i].x * d; if (ox > x1) { x2 = x1; x1 = ox; } else if (ox > x2) x2 = ox; }
@@ -920,6 +958,19 @@ class Match {
     var side = owner.y > 0 ? -1 : 1;
     if (s1) { s1.tx = lerp(s1.tx, owner.x - d * 4, 0.6); s1.ty = lerp(s1.ty, clamp(owner.y + side * 10, -31, 31), 0.6); }
     if (s2) { s2.tx = lerp(s2.tx, owner.x + d * 10, 0.6); s2.ty = lerp(s2.ty, clamp(owner.y - side * 9, -31, 31), 0.5); }
+    var men = t.tac.mentality, ox = owner.x * d, wideSide = owner.y > 0 ? 1 : -1;
+    var runs = t.diff.runs || this.human < 0;      // the harder levels, my own team-mates, and both sides when nobody is playing
+    if (runs && men > -2 && owner.role !== 'DEF' && owner.role !== 'GK' && Math.abs(owner.y) > 6 && ox > (men >= 1 ? 0 : 14)) {      // the full-back on the ball's side goes past it down the line
+      for (i = 0; i < t.out.length; i++) {
+        p = t.out[i]; if (p === owner || p.role !== 'DEF' || Math.abs(p.slot.y) < 0.55 || p.slot.y * d * wideSide <= 0 || p.state === 'down') continue;
+        p.tx = clamp(ox + 7, -40, 44) * d; p.ty = wideSide * 30.5; p.sprint = true; t.overlap = p; break;
+      }
+    }
+    if (runs && ox > 24 && Math.abs(owner.y) > 12) {      // wide in the last third: a midfielder arrives late in the area
+      var late = null, ld = 1e9;
+      for (i = 0; i < t.out.length; i++) { p = t.out[i]; if (p === owner || p === s1 || p === t.overlap || p.role !== 'MID' || p.state === 'down') continue; var gap = Math.abs(p.x * d - 38) + Math.abs(p.y) * 0.3; if (gap < ld) { ld = gap; late = p; } }
+      if (late) { late.tx = 40 * d; late.ty = -wideSide * 5; late.sprint = true; t.lateRun = late; }
+    }
     for (i = 0; i < t.out.length; i++) {
       p = t.out[i]; if (p === owner) continue;
       if (p.role === 'FWD' && (p.x - owner.x) * d > -6) {
@@ -942,10 +993,11 @@ class Match {
       var dd = hyp(p.x - lx, p.y - ly) + ((p.x - b.x) * d > 1 ? 7 : 0);
       if (dd < da) { c2 = a; dc = da; a = p; da = dd; } else if (dd < dc) { c2 = p; dc = dd; }
     }
-    var ux = ownGx - b.x, uy = -b.y * 0.6, un = hyp(ux, uy) || 1; ux /= un; uy /= un;
+    var ux = ownGx - b.x, uy = -b.y * 0.6, un = hyp(ux, uy) || 1, pr = t.tac.press; ux /= un; uy /= un;
     if (a) {
       {
-        a.tx = lx + ux * 0.5; a.ty = ly + uy * 0.5; a.sprint = da > 2.2 && (t.diff.press >= 1 || da > 6); t.presser = a;
+        a.tx = lx + ux * 0.5; a.ty = ly + uy * 0.5; a.sprint = da > 2.2 && (t.diff.press >= 1 || da > 6 || pr > 0); t.presser = a;
+        if (pr < 0 && b.x * d > 8) { a.tx = lx + ux * 6; a.ty = ly + uy * 6; a.sprint = false; }      // a low block: in their half he only stands off
         // last-ditch slide from the front or side
         var db = hyp(a.x - b.x, a.y - b.y);
         if (!t.isHuman && a.state === 'run' && a.tackleCd <= 0 && db > 1.6 && db < 3.2) {
@@ -955,7 +1007,7 @@ class Match {
         }
       }
     }
-    if (c2) { c2.tx = b.x + ux * 9; c2.ty = b.y + uy * 9; c2.sprint = dc > 9; }
+    var cover = pr > 0 ? 3 : 9; if (c2) { c2.tx = b.x + ux * cover; c2.ty = b.y + uy * cover; c2.sprint = dc > cover; }      // pressing high, the second man closes in too
     var taken = [];
     for (i = 0; i < t.out.length; i++) {
       p = t.out[i]; if (p === a || p === c2 || p === ctrl || p.role === 'FWD') continue;
@@ -967,7 +1019,7 @@ class Match {
       if (best) {
         taken.push(best);
         // goal side of his man, and tighter the nearer he is to goal and the higher the level
-        var gx = ownGx - best.x, gy = -best.y, gn = hyp(gx, gy) || 1, tight = Math.min(1, t.diff.mark + (gn < 32 ? 0.12 : 0)), off = 2.9 - 1.9 * tight;
+        var gx = ownGx - best.x, gy = -best.y, gn = hyp(gx, gy) || 1, tight = clamp(t.diff.mark + (gn < 32 ? 0.12 : 0) + pr * 0.08, 0, 1), off = 2.9 - 1.9 * tight;
         p.tx = lerp(p.tx, best.x + best.vx * 0.2 + gx / gn * off, tight); p.ty = lerp(p.ty, best.y + best.vy * 0.2 + gy / gn * off, tight);
         p.sprint = hyp(p.tx - p.x, p.ty - p.y) > (tight > 0.8 ? 2.5 : tight > 0.65 ? 4.5 : 9);
       }
@@ -2428,7 +2480,7 @@ class Match {
       } else if (r.type === 'corner') {
         var ex = r.x > 0 ? 1 : -1;
         var mids = t.out.filter(function (q) { return q.role === 'MID'; });
-        taker = mids.sort(function (a, c) { return hyp(a.x - r.x, a.y - r.y) - hyp(c.x - r.x, c.y - r.y); })[0] || t.out[0];
+        taker = this._named(t, 'corner') || mids.sort(function (a, c) { return hyp(a.x - r.x, a.y - r.y) - hyp(c.x - r.x, c.y - r.y); })[0] || t.out[0];
         taker.x = r.x + ex * 0.5; taker.y = r.y + sy * 0.5;
         var att = t.out.filter(function (q) { return q !== taker; }).sort(function (a, c) { return c.slot.x - a.slot.x; });
         var spots = [[6, 2.5], [8, -1.5], [10.5, 3], [9, -6], [13, 0]];
@@ -2444,13 +2496,13 @@ class Match {
         for (i = 0; i < opp.out.length; i++) this._pushAway(opp.out[i], r.x, r.y, 9.3);
       } else if (r.type === 'freekick') {
         var direct = this._direct(r);
-        taker = direct ? t.out.slice().sort(function (a, c) { return c.shot - a.shot; })[0] : (r.fouled && r.fouled.team === r.team && r.fouled.role !== 'GK') ? r.fouled : this._closestTo(t, r.x, r.y, null);
+        taker = direct ? (this._named(t, 'fk') || t.out.slice().sort(function (a, c) { return c.shot - a.shot; })[0]) : (r.fouled && r.fouled.team === r.team && r.fouled.role !== 'GK') ? r.fouled : this._closestTo(t, r.x, r.y, null);
         var ux = gx - r.x, uy = -r.y, un = hyp(ux, uy) || 1; ux /= un; uy /= un;
         taker.x = r.x - ux * 1.0; taker.y = r.y - uy * 1.0;
         for (i = 0; i < opp.out.length; i++) this._pushAway(opp.out[i], r.x, r.y, 9.3);
         for (i = 0; i < t.out.length; i++) if (t.out[i] !== taker) this._pushAway(t.out[i], r.x, r.y, 3);      // each side by its own count: one of them may be men short
       } else if (r.type === 'penalty') {
-        taker = t.out.slice().sort(function (a, c) { return c.shot - a.shot; })[0];
+        taker = this._named(t, 'pen') || t.out.slice().sort(function (a, c) { return c.shot - a.shot; })[0];
         for (ti = 0; ti < 2; ti++) for (i = 0; i < this.teams[ti].out.length; i++) {
           p = this.teams[ti].out[i]; if (p === taker) continue;
           if (p.x * d > HX - BOX_X - 1.5) p.x = (HX - BOX_X - 1.5 - this.rng() * 3) * d;
@@ -2629,6 +2681,14 @@ class Match {
 }
 
 /* A result for a cup tie the player isn't in. */
+var TAC0 = { mentality: 0, press: 0, line: 0, width: 0 }, TAC_LIM = { mentality: 2, press: 1, line: 1, width: 1 };
+/* A set of tactics with every part a whole step inside its range; parts that are missing or are not numbers come from base. */
+function cleanTac(o, base) { var out = {}; for (var k in TAC0) { var v = o && typeof o[k] === 'number' && o[k] === o[k] ? Math.round(o[k]) : base[k]; out[k] = clamp(v, -TAC_LIM[k], TAC_LIM[k]); } return out; }
+/* How a side sets out when the computer plays it: forward if its attack is the better half, a press if its midfield can run one, a high line if its defence can hold one. */
+function styleFor(data) {
+  var r = data.rating || {}, att = r.att || 75, mid = r.mid || 75, def = r.def || 75;
+  return { mentality: att - def > 2.5 ? 1 : att - def < -2.5 ? -1 : 0, press: mid >= 82 ? 1 : mid <= 74 ? -1 : 0, line: def >= 82 ? 1 : def <= 74 ? -1 : 0, width: 0 };
+}
 function quickSim(a, b, rng) {
   function pois(l) { var L = Math.exp(-l), k = 0, p = 1; do { k++; p *= rng(); } while (p > L); return k - 1; }
   var la = 1.35 * Math.pow((a.rating.att + a.rating.mid) / (b.rating.def + b.rating.gk), 3);
@@ -2638,7 +2698,7 @@ function quickSim(a, b, rng) {
   return { score: [ga, gb], pens: pens, winner: ga > gb ? 0 : gb > ga ? 1 : (pens[0] > pens[1] ? 0 : 1) };
 }
 
-var Sim = { Match: Match, SKILLS: SKILLS, ACTS: ACTS, SHOTS: SHOTS, C: C, FORMATIONS: FORMATIONS, DIFF: DIFF, quickSim: quickSim, makeRng: makeRng, ballStep: ballStep, solveLob: solveLob };
+var Sim = { Match: Match, SKILLS: SKILLS, ACTS: ACTS, SHOTS: SHOTS, C: C, FORMATIONS: FORMATIONS, DIFF: DIFF, quickSim: quickSim, styleFor: styleFor, makeRng: makeRng, ballStep: ballStep, solveLob: solveLob };
 if (typeof module !== 'undefined' && module.exports) module.exports = Sim;
 root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -5713,6 +5773,7 @@ var ACTIONS = [
   { id: 'sprint', label: 'Sprint', text: 'Free kick: hold and move for spin', padText: 'Press harder to run faster', when: 'any', group: 'Any time', key: ['ShiftLeft', 'ShiftRight'], pad: ['r2'] },
   { id: 'slow', label: 'Close control', text: 'Hold', when: 'any', group: 'Any time', key: ['KeyU'], pad: ['l2'] },
   { id: 'cheer', label: 'Fans sing', when: 'any', group: 'Any time', key: ['KeyT'], pad: ['touch', 'create'] },
+  { id: 'tactic', label: 'Change mentality', text: 'Balanced, attacking, all out, park the bus, defensive', padText: 'Steps through the five', when: 'any', group: 'Any time', key: ['KeyE'], pad: ['l3'] },
   { id: 'pause', label: 'Pause', text: 'Esc always pauses', padText: '', when: 'any', group: 'Any time', key: ['KeyP'], pad: ['options'] },
   { id: 'skip', label: 'Play on', text: 'After a goal', when: 'goal', group: 'Any time', key: ['Enter'], pad: ['l1'] }
 ];
@@ -5859,7 +5920,7 @@ function play(a, b, map) {
     flick: rm > 0.7 && wasR <= 0.7 ? [b.rx / rm, b.ry / rm] : null,      // a skill move with the ball, a change of player without it
     skill: hit('skill'), skip: hit('skip'),
     finesse: down('finesse'), power: down('power'),      // held while the shot charges
-    cheer: hit('cheer'), pause: hit('pause'), any: !!pressed(a, b)
+    cheer: hit('cheer'), tactic: hit('tactic'), pause: hit('pause'), any: !!pressed(a, b)
   };
 }
 /* The button that has just gone down, if one has: used to skip a replay and to pick a button for an action. */
@@ -6254,7 +6315,7 @@ var $ = function (id) { return document.getElementById(id); };
 var KEY = 'floodlight-cup-v1', STEP = 1 / 60;
 function idx(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return i; return 0; }
 /* cheers and squads: words and player names the player typed, by team id. */
-var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false }, cheers: {}, squads: {}, binds: null, cup: null, league: null, tour: null };
+var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, binds: null, cup: null, league: null, tour: null };
 var R = null, snd = new Sound(), match = null, isDemo = true, paused = false, mode = 'cup', acc = 0, last = 0, cur = 'title', helpFrom = 'title', helpTab = 'key';
 var EDGES = ['pass', 'switchP', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'skip'], IDLE = { mx: 0, my: 0, sprint: false, sprintAmt: 0, slow: false, rush: false };
 var binds = Binds.defaults(), keyIx = Binds.index(binds.key);      // which key and button does what; the player can change them
@@ -6262,7 +6323,7 @@ var rec = null, replay = null, skipped = false, capture = null;     // the last 
 var keys = {}, edge = {}, flick = null, dev = 'key';                       // dev: what the player is using, key, pad or touch
 var touch = { mx: 0, my: 0, sx: 0, sy: 0, run: false, on: false, kind: null }, pad = IDLE, padWas = null, padGp = null, direct = null, navDir = '', navT = 0, buzzT = 0, buzzP = 0, buzzes = [];
 var fans = null, bannerT = 0, lowerT = 0, toastT = 0, fullT = -1, demoT = -1, breakLock = 0, lastOpts = null, cache = {}, lastHint = '', confetti = null, uid = 0;
-var SCREENS = ['title', 'teams', 'squad', 'cup', 'comp', 'break', 'pause', 'help', 'subs'];
+var SCREENS = ['title', 'teams', 'squad', 'tactics', 'cup', 'comp', 'break', 'pause', 'help', 'subs'];
 var ROLE = { GK: 'Goalkeeper', DEF: 'Defence', MID: 'Midfield', FWD: 'Attack' };
 var ROUNDS = ['Quarter-finals', 'Semi-finals', 'Final'], ROUND1 = ['quarter-final', 'semi-final', 'final'];
 
@@ -6286,6 +6347,7 @@ function load(extra) {
   if (!T[S.team]) S.team = idx('rma');      // a save keeps the teams it had: they never change place in the list
   if (!T[S.opp] || S.opp === S.team) S.opp = S.team === idx('fen') ? idx('gal') : idx('fen');
   for (k in s.cheers || {}) if (typeof s.cheers[k] === 'string') st.cheers[k] = s.cheers[k].slice(0, 48);
+  S.tac = tidyTac(S.tac); for (k in s.takers || {}) if (s.takers[k] && idx(k) >= 0) st.takers[k] = tidyTakers(s.takers[k]);
   for (k in s.squads || {}) if (Array.isArray(s.squads[k])) st.squads[k] = s.squads[k].slice(0, 11).map(function (n) { return typeof n === 'string' ? n.slice(0, 40) : ''; });
   if (['all', 'mine', 'off'].indexOf(S.names) < 0) S.names = 'all';
   if (S.gfx !== 'classic') S.gfx = '3d';
@@ -6735,9 +6797,11 @@ function startMatch(o) {
   var s = st.settings;
   var opts = { home: teamOf(o.home), away: teamOf(o.away), human: o.human, halfSeconds: s.half, difficulty: s.difficulty, offside: s.offside, assist: s.assist, knockout: !!o.knockout, two: !!o.two, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 };
   if (s.formation) opts['formation' + o.human] = s.formation;
+  opts['tactics' + o.human] = tidyTac(s.tac);
   lastOpts = o; o.kept = false; two = !!o.two; act2 = [IDLE, IDLE]; edge2 = [{}, {}]; flick2 = [null, null]; padPrev = {}; seatNow = seatsNow(devices()); keySide = seatNow[0].key ? 0 : 1; subSide = o.human;
   document.body.classList.toggle('two', two); $('me2').hidden = !two; cache = {};
   match = new Sim.Match(opts); isDemo = false; paused = false; acc = 0; fullT = -1; demoT = -1; cache = {}; lastHint = null;
+  [o.home, o.away].forEach(function (ti, k) { if (match.teams[k].isHuman && st.takers[T[ti].id]) match.setTakers(k, st.takers[T[ti].id]); });      // the men I named for set pieces
   rec = new Replay.Recorder(match, { seconds: 16 }); replay = null; skipped = false; document.body.classList.remove('replaying'); $('replay').hidden = true;
   keys = {}; edge = {}; flick = null; buzzes = [];
   stopSinging(); var defs = [cheerOf(T[o.home]), cheerOf(T[o.away])];
@@ -6942,6 +7006,50 @@ function makeSub() {
   if (m.sub(subSide, o, n)) { snd.ui(); toast(n.name + ' is ready', 'He comes on for ' + o.name + ' the next time play stops'); subPick = { out: null, in: null }; }
   fillSubs();
 }
+/* ------------------------------------------------------------------ tactics
+   How the side sets out and who takes the set pieces. From the team screen it is the plan for my next matches; from the pause menu it
+   changes the match that is on (and, for my own side, the plan as well). */
+var MENT = ['Park the bus', 'Defensive', 'Balanced', 'Attacking', 'All out attack'], tacFrom = 'teams', tacSide = 0;
+function tidyTac(o) { var out = {}, lim = { mentality: 2, press: 1, line: 1, width: 1 }; for (var k in lim) { var v = o && typeof o[k] === 'number' && o[k] === o[k] ? Math.round(o[k]) : 0; out[k] = clamp(v, -lim[k], lim[k]); } return out; }
+function tidyTakers(o) { var out = {}; ['pen', 'fk', 'corner'].forEach(function (k) { var v = o ? o[k] : -1; out[k] = typeof v === 'number' && v >= 0 && v <= 10 && v === Math.floor(v) ? v : -1; }); return out; }
+/* What the tactics screen is showing: the match that is on (one of its sides), or my plan for the next one. */
+function tacNow() {
+  if (tacFrom === 'pause') { var t = match.teams[tacSide]; return { live: t, name: t.data.name, tac: t.tac, takers: t.takers, men: t.players.map(function (p) { return { i: p.idx, name: p.name, num: p.num }; }), mine: !two && tacSide === match.human }; }
+  var me = T[st.settings.team], names = teamOf(st.settings.team).players;
+  return { live: null, name: me.name, tac: st.settings.tac, takers: st.takers[me.id] || { pen: -1, fk: -1, corner: -1 }, men: names.map(function (p, i) { return { i: i, name: p.name, num: p.num }; }), mine: true, id: me.id };
+}
+function setTac(key, v) {
+  var n = tacNow(), o = {}; o[key] = v;
+  if (n.live) match.setTactics(tacSide, o);
+  if (n.mine) { st.settings.tac[key] = v; st.settings.tac = tidyTac(st.settings.tac); }
+  save(); fillTactics();
+}
+function stepTaker(kind, d) {
+  var n = tacNow(), order = [-1].concat(n.men.map(function (q) { return q.i; })), at = order.indexOf(n.takers[kind]); if (at < 0) at = 0;
+  var v = order[(at + d + order.length) % order.length], o = {}; o[kind] = v; snd.ui();
+  if (n.live) match.setTakers(tacSide, o);
+  var id = n.live ? n.live.data.id : n.id; if (n.mine || (n.live && n.live.isHuman)) { st.takers[id] = tidyTakers(Object.assign({}, st.takers[id] || {}, o)); }
+  save(); fillTactics();
+}
+function openTactics(from) { tacFrom = from; if (from === 'pause' && !two) tacSide = match.human; fillTactics(); show('tactics'); }
+function fillTactics() {
+  var n = tacNow(), t = n.tac;
+  $('tc-team').textContent = 'Tactics \u00b7 ' + n.name;
+  $('tc-side').hidden = !(tacFrom === 'pause' && two); if (tacFrom === 'pause' && two) chips('tc-side', [[0, match.teams[0].data.name], [1, match.teams[1].data.name]], tacSide, function (v) { tacSide = v; fillTactics(); });
+  chips('tc-ment', MENT.map(function (w, i) { return [i - 2, w]; }), t.mentality, function (v) { setTac('mentality', v); });
+  chips('tc-press', [[-1, 'Low block'], [0, 'Medium'], [1, 'High press']], t.press, function (v) { setTac('press', v); });
+  chips('tc-line', [[-1, 'Deep'], [0, 'Normal'], [1, 'High']], t.line, function (v) { setTac('line', v); });
+  chips('tc-width', [[-1, 'Narrow'], [0, 'Normal'], [1, 'Wide']], t.width, function (v) { setTac('width', v); });
+  ['pen', 'fk', 'corner'].forEach(function (k) { var who = null; n.men.forEach(function (q) { if (q.i === n.takers[k]) who = q; }); $('tc-' + k).textContent = who ? who.num + ' ' + who.name : 'Whoever is best'; });
+  $('tc-note').textContent = tacFrom === 'pause' ? 'Changes take effect at once. ' + (n.mine ? 'They are kept for your next matches too.' : '') : 'This is how ' + n.name + ' set out in every match you play with them, until you change it. In a match, ' + (dev === 'pad' ? 'L3' : 'E') + ' steps through the mentalities.';
+}
+/* The quick change in the middle of play: one step up the mentalities, round to the bottom after the top. */
+function cycleTactic(side) {
+  if (!match || isDemo || !match.teams[side] || !match.teams[side].isHuman) return;
+  var t = match.teams[side], v = t.tac.mentality + 1; if (v > 2) v = -2;
+  match.setTactics(side, { mentality: v }); if (!two && side === match.human) { st.settings.tac.mentality = v; save(); }
+  snd.ui(); toast(MENT[v + 2], two ? t.data.name : 'Mentality');
+}
 /* Things worth changing in the middle of a match. */
 function pauseOpts() {
   var s = st.settings;
@@ -6981,7 +7089,7 @@ function fire(a) {
   else if (a === 'power') { if (who >= 0) edge.shootDown = edge.power = true; }          // and so has a power shot
   else if (a === 'through') edge.through = true; else if (a === 'slide') edge.slide = true;
   else if (a === 'lob') edge.lob = true; else if (a === 'skill') edge.skill = true; else if (a === 'skip') edge.skip = true;
-  else if (a === 'cheer') cheerNow(); else if (a === 'pause') togglePause();
+  else if (a === 'cheer') cheerNow(); else if (a === 'tactic') cycleTactic(two ? keySide : match.human); else if (a === 'pause') togglePause();
 }
 function held(a) { var l = binds.key[a] || []; for (var i = 0; i < l.length; i++) if (keys[l[i]]) return true; return false; }
 var CHARGES = { shoot: 1, tackle: 1, finesse: 1, power: 1 };
@@ -7012,6 +7120,7 @@ addEventListener('keydown', function (e) {
     else if (cur === 'teams') { if (!closePicker()) show('title'); }
     else if (cur === 'squad') closeSquad();
     else if (cur === 'subs') $('b-sub-back').click();
+    else if (cur === 'tactics') $('b-tc-back').click();
   } else if (ARROWS[c] && cur && !(e.target && /^(SELECT|TEXTAREA)$/.test(e.target.tagName))) { e.preventDefault(); setDev('key'); moveFocus(ARROWS[c]); }
   else if (cur === 'pause' && (binds.key.pause || []).indexOf(c) >= 0) togglePause();
 });
@@ -7082,7 +7191,7 @@ function pollTwo(dt) {
     if (di < 0) { act2[k] = IDLE; continue; }
     a = acts[di]; var who = ballIs(k); a.shootDown = (a.shootDown && who >= 0) || (a.tackleDown && who <= 0);      // each button at its own moment
     act2[k] = a; EDGES.forEach(function (n) { if (a[n]) edge2[k][n] = true; });
-    if (a.flick) flick2[k] = a.flick; if (a.cheer) cheerNow(k);
+    if (a.flick) flick2[k] = a.flick; if (a.cheer) cheerNow(k); if (a.tactic) cycleTactic(k);
   }
 }
 /* What each side asks of its men this step: the keyboard's side reads the keys (and the touch buttons), a controller's side its controller. */
@@ -7134,7 +7243,7 @@ function pollPad(dt) {
   if (inPlay()) {
     var who = ballIs(); a.shootDown = (a.shootDown && who >= 0) || (a.tackleDown && who <= 0);      // each button at its own moment
     pad = a; EDGES.forEach(function (n) { if (a[n]) edge[n] = true; });
-    if (a.flick) flick = a.flick; if (a.cheer) cheerNow();
+    if (a.flick) flick = a.flick; if (a.cheer) cheerNow(); if (a.tactic) cycleTactic(match.human);
   } else { pad = IDLE; menuPad(was, f.s, dt); }
 }
 function lostPad(was) {
@@ -7156,7 +7265,7 @@ function menuPad(a, b, dt) {
     if (rs !== rsDir) { rsDir = rs; if (rs && !solo()) { snd.ui(); if (rs === 'r' || rs === 'l') stepTeam('b', rs === 'r' ? 1 : -1); else stepLeague('b', rs === 'd' ? 1 : -1); } }
   }
   if (hit('cross')) { if (cursor && scr.contains(cursor) && cursor.offsetParent !== null) cursor.click(); else focusFirst(scr); }
-  else if (hit('circle')) { if (cur === 'teams') { if (!closePicker()) show('title'); } else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'comp') $('b-cp-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'subs') $('b-sub-back').click(); else if (cur === 'pause') togglePause(); }
+  else if (hit('circle')) { if (cur === 'teams') { if (!closePicker()) show('title'); } else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'comp') $('b-cp-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'subs') $('b-sub-back').click(); else if (cur === 'tactics') $('b-tc-back').click(); else if (cur === 'pause') togglePause(); }
   else if (hit('options')) { var p = scr.querySelector('.btn.primary:not([hidden]):not([disabled])'); if (p) p.click(); }
   else if (hit('l1') || hit('r1')) {
     if (cur === 'teams') { if ($('picker').hidden) { snd.ui(); stepLeague(cursor && $('side-b').contains(cursor) && !solo() ? 'b' : 'a', hit('r1') ? 1 : -1); } return; }
@@ -7517,7 +7626,9 @@ function boot(data) {
   });
   click('pk-close', closePicker);
   $('picker').addEventListener('click', function (e) { if (e.target === $('picker')) closePicker(); });
-  click('b-squad', openSquad);
+  click('b-squad', openSquad); click('b-tactics', function () { openTactics('teams'); }); click('b-p-tactics', function () { openTactics('pause'); });
+  click('b-tc-back', function () { if (tacFrom === 'pause') { pauseOpts(); show('pause'); setCursor($('b-p-tactics')); } else { refreshTeams(); show('teams'); setCursor($('b-tactics')); } });
+  ['pen', 'fk', 'corner'].forEach(function (k) { click('tc-' + k + '-prev', function () { stepTaker(k, -1); }); click('tc-' + k + '-next', function () { stepTaker(k, 1); }); click('tc-' + k, function () { stepTaker(k, 1); }); });
   click('b-sq-ok', closeSquad);
   click('b-sq-reset', function () { delete st.squads[T[st.settings.team].id]; save(); openSquad(); });
   click('b-start', function () {
@@ -7588,7 +7699,7 @@ window.__fc = {
   get replay() { return replay; }, get binds() { return binds; }, get capture() { return capture; },
   press: function (name) { edge[name] = true; }, keys: function () { return keys; }, screen: function () { return cur; },
   get fans() { return fans; }, sound: snd,
-  showComp: function (k) { showComp(k); }, get two() { return two; }, seats: function () { return seatNow; },
+  showComp: function (k) { showComp(k); }, cycleTactic: cycleTactic, get two() { return two; }, seats: function () { return seatNow; },
   /* put a team on each side, by name or scoreboard code */
   pick: function (home, away) {
     var find = function (q) { var i; for (i = 0; i < T.length; i++) if (T[i].name === q || T[i].short === q) return i; for (i = 0; i < T.length; i++) if (T[i].name.indexOf(q) >= 0) return i; return -1; };

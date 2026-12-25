@@ -174,7 +174,7 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
       <div class="who"><span class="label" id="who-a">You</span><span class="label" id="p-form">4-3-3</span></div>
       <div class="spin"><button class="arrow" type="button" id="a-lg-prev" aria-label="Previous league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid lg" type="button" id="a-lg" data-spin="a-lg">League</button><button class="arrow" type="button" id="a-lg-next" aria-label="Next league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
       <div class="spin"><button class="arrow" type="button" id="a-tm-prev" aria-label="Previous team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid tm" type="button" id="a-tm" data-spin="a-tm"><span class="badge" id="a-crest"></span><span class="nm"><b id="p-name">Club</b><span class="stars" id="a-stars"></span></span></button><button class="arrow" type="button" id="a-tm-next" aria-label="Next team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
-      <div class="foot"><div class="amd" id="p-bars"></div><canvas id="kit" width="172" height="192"></canvas><button class="chip" type="button" id="b-squad">Player names</button></div>
+      <div class="foot"><div class="amd" id="p-bars"></div><canvas id="kit" width="172" height="192"></canvas><button class="chip" type="button" id="b-squad">Player names</button><button class="chip" type="button" id="b-tactics">Tactics</button></div>
     </div>
     <div class="vs" aria-hidden="true">v</div>
     <div class="tside" id="side-b">
@@ -223,6 +223,10 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 .side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--amber)}
 .side.lost{color:var(--muted)}.side.lost em{color:var(--muted)}
+/* Tactics */
+.opt.tc{grid-template-columns:minmax(110px,auto) minmax(0,1fr)}.opt.tc .spin{max-width:340px}.opt.tc .mid{min-height:40px;border:1px solid var(--line);background:#0a0f20;color:var(--light);font:700 15px var(--body);cursor:pointer;padding:0 12px;text-align:left}
+#scr-tactics .card{overflow:hidden}#scr-tactics .opt.tc{flex:1 1 auto;min-height:0;overflow:auto;align-content:start;padding-right:2px}      /* the settings scroll on their own; the heading and Done stay put */
+@media (max-height:470px){#scr-tactics .card{gap:6px;padding-block:8px}#scr-tactics h2{font-size:clamp(20px,3.6vw,30px)}.opt.tc{gap:4px 12px}.opt.tc .mid,.opt.tc .arrow{min-height:32px}#scr-tactics .btn{padding-block:8px}#tc-note{display:none}}
 /* League season and group cup */
 #scr-comp{flex-direction:column;gap:clamp(10px,1.6vw,18px)}
 #scr-comp header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
@@ -263,6 +267,24 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
   </header>
   <p id="cup-note"></p>
   <div class="bracket" id="bracket"></div>
+</section>
+
+<!-- Tactics: how the side sets out, and who takes the set pieces. Before a match from the team screen, during one from the pause menu. -->
+<section class="screen scrim center" id="scr-tactics" hidden>
+  <div class="card wide">
+    <div><span class="label" id="tc-team">Tactics</span><h2>Set up the side</h2><div class="chips" id="tc-side" hidden></div></div>
+    <div class="opt tc">
+      <span class="label">Mentality</span><div class="chips" id="tc-ment"></div>
+      <span class="label">Pressing</span><div class="chips" id="tc-press"></div>
+      <span class="label">Defensive line</span><div class="chips" id="tc-line"></div>
+      <span class="label">Width</span><div class="chips" id="tc-width"></div>
+      <span class="label">Penalties</span><div class="spin"><button class="arrow" type="button" id="tc-pen-prev" aria-label="Previous player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid" type="button" id="tc-pen" data-spin="tc-pen"></button><button class="arrow" type="button" id="tc-pen-next" aria-label="Next player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      <span class="label">Free kicks</span><div class="spin"><button class="arrow" type="button" id="tc-fk-prev" aria-label="Previous player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid" type="button" id="tc-fk" data-spin="tc-fk"></button><button class="arrow" type="button" id="tc-fk-next" aria-label="Next player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      <span class="label">Corners</span><div class="spin"><button class="arrow" type="button" id="tc-corner-prev" aria-label="Previous player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid" type="button" id="tc-corner" data-spin="tc-corner"></button><button class="arrow" type="button" id="tc-corner-next" aria-label="Next player" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+    </div>
+    <p class="fine" id="tc-note"></p>
+    <div class="row"><button class="btn primary" id="b-tc-back"><span>Done</span></button></div>
+  </div>
 </section>
 
 <!-- A league season or a group cup: the table or the groups, the next match, the top scorers. -->
@@ -437,6 +459,7 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
       <button class="btn primary" id="b-resume"><span>Resume</span></button>
       <button class="btn" id="b-replay"><span>Instant replay</span></button>
       <button class="btn" id="b-subs"><span>Substitutions</span></button>
+      <button class="btn" id="b-p-tactics"><span>Tactics</span></button>
       <button class="btn" id="b-p-help"><span>Controls</span></button>
       <button class="btn" id="b-restart"><span>Restart match</span></button>
       <button class="btn" id="b-quit"><span>Quit to menu</span></button>

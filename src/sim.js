@@ -29,11 +29,11 @@ var FORMATIONS = {
 
 /* What changes with difficulty. It applies to the side the player is up against; `mates` is the player's own side, the same at every level. */
 var DIFF = {
-  easy:   { speed: 0.89, think: 0.46, passNoise: 1.7, shotNoise: 2.2, tackle: 0.6, tk: -0.28, react: 0.12, flair: 0.25, mark: 0.35, press: 0.7, offsideErr: 0.5, gkErr: 2.0, pen: 0.34 },
-  normal: { speed: 0.95, think: 0.30, passNoise: 1.1, shotNoise: 1.45, tackle: 1.2, tk: -0.14, react: 0.04, flair: 0.5, mark: 0.50, press: 1.0, offsideErr: 0.25, gkErr: 1.0, pen: 0.46 },
-  hard:   { speed: 1.04, think: 0.17, passNoise: 0.8, shotNoise: 0.85, tackle: 3.1, tk: 0.06, react: 0.0, flair: 0.8, mark: 0.75, press: 1.2, offsideErr: 0.1, gkErr: 0.75, pen: 0.58 },
-  legend: { speed: 1.08, think: 0.10, passNoise: 0.6, shotNoise: 0.62, tackle: 4.2, tk: 0.14, react: 0.0, flair: 0.95, mark: 0.90, press: 1.35, offsideErr: 0.04, gkErr: 0.6, pen: 0.68 },
-  mates:  { speed: 0.99, think: 0.30, passNoise: 1.1, shotNoise: 1.25, tackle: 1.7, tk: -0.02, react: 0.03, flair: 0.5, mark: 0.60, press: 1.0, offsideErr: 0.25, gkErr: 0.95, pen: 0.46 }
+  easy:   { speed: 0.89, think: 0.46, passNoise: 1.7, shotNoise: 2.2, tackle: 0.6, tk: -0.28, react: 0.12, flair: 0.25, mark: 0.35, press: 0.7, offsideErr: 0.5, gkErr: 2.0, pen: 0.34, runs: 0 },
+  normal: { speed: 0.95, think: 0.30, passNoise: 1.1, shotNoise: 1.45, tackle: 1.2, tk: -0.14, react: 0.04, flair: 0.5, mark: 0.50, press: 1.0, offsideErr: 0.25, gkErr: 1.0, pen: 0.46, runs: 0 },
+  hard:   { speed: 1.04, think: 0.17, passNoise: 0.8, shotNoise: 0.85, tackle: 3.1, tk: 0.06, react: 0.0, flair: 0.8, mark: 0.75, press: 1.2, offsideErr: 0.1, gkErr: 0.75, pen: 0.58, runs: 1 },
+  legend: { speed: 1.08, think: 0.10, passNoise: 0.6, shotNoise: 0.62, tackle: 4.2, tk: 0.14, react: 0.0, flair: 0.95, mark: 0.90, press: 1.35, offsideErr: 0.04, gkErr: 0.6, pen: 0.68, runs: 1 },
+  mates:  { speed: 0.99, think: 0.30, passNoise: 1.1, shotNoise: 1.25, tackle: 1.7, tk: -0.02, react: 0.03, flair: 0.5, mark: 0.60, press: 1.0, offsideErr: 0.25, gkErr: 0.95, pen: 0.46, runs: 1 }
 };
 
 /* Skill moves. dur: seconds. safe: the part of the move, 0 to 1, in which a challenge usually fails. cost: energy. */
@@ -149,6 +149,10 @@ class Match {
     var form = FORMATIONS[this.o['formation' + i] || data.formation] || FORMATIONS['4-4-2'];
     var t = { i: i, data: data, dir: dir, score: 0, players: [], out: [], ctrl: null, isHuman: this.human >= 0 && (i === this.human || this.two), autoSwitchT: 0, idleT: 0, ctrlAuto: false, diff: diff, phase: 'def', offLine: 0, chaser: null, presser: null,
       stats: { shots: 0, onTarget: 0, passes: 0, passOk: 0, tackles: 0, fouls: 0, corners: 0, offsides: 0, saves: 0, poss: 0, yellows: 0, reds: 0 }, reds: 0, subsLeft: 5, subQueue: [], bench: [] };
+    /* Tactics. A side a person plays starts balanced (or as set before kick-off); the computer's sides play to their strengths, except on Easy. */
+    var mine = t.isHuman, style = mine ? cleanTac(this.o['tactics' + i], TAC0) : (diffName === 'easy' ? cleanTac(null, TAC0) : styleFor(data));
+    if (!mine && diffName === 'normal' && this.human >= 0) style.press = Math.min(style.press, 0);      // against a person, only the harder levels press high
+    t.tac = style; t.baseTac = cleanTac(style, TAC0); t.adapt = !mine && diffName !== 'easy'; t.takers = { pen: -1, fk: -1, corner: -1 }; t.overlap = null; t.lateRun = null;
     var R = data.rating, self = this;
     var r = function () { return self.rng() - 0.5; };
     for (var k = 0; k < 11; k++) {
@@ -204,6 +208,12 @@ class Match {
     return (m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
   }
 
+  /* Tactics for one side: any of mentality (-2 park the bus .. 2 all out), press (-1 low .. 1 high), line (-1 deep .. 1 high), width (-1 narrow .. 1 wide). */
+  setTactics(ti, o) { var t = this.teams[ti]; t.tac = cleanTac(o, t.tac); t.baseTac = cleanTac(t.tac, TAC0); return t.tac; }
+  shiftMentality(ti, by) { var t = this.teams[ti], v = clamp(t.tac.mentality + (by > 0 ? 1 : -1), -2, 2); t.tac.mentality = t.baseTac.mentality = v; this.ev('tactics', { team: ti, mentality: v }); return v; }
+  /* Who takes what, by his place in the eleven (0 to 10); -1 or nothing: whoever is best at it. */
+  setTakers(ti, o) { var t = this.teams[ti]; ['pen', 'fk', 'corner'].forEach(function (k) { if (o && o[k] !== undefined) t.takers[k] = typeof o[k] === 'number' && o[k] >= 0 && o[k] <= 10 && o[k] === Math.floor(o[k]) ? o[k] : -1; }); return t.takers; }
+  _named(t, kind) { var k = t.takers[kind]; if (!(k >= 0)) return null; for (var i = 0; i < t.players.length; i++) if (t.players[i].idx === k && !t.players[i].off) return t.players[i]; return null; }
   setCtrl(t, p) {
     if (t.ctrl && t.ctrl !== p) { t.ctrl.charging = false; t.ctrl.charge = 0; t.ctrl.buffer = null; }
     t.ctrl = p;
@@ -316,12 +326,13 @@ class Match {
     var d = t.dir;
     if (bx === undefined) { bx = this.ball.x; by = this.ball.y; }
     var anchor = clamp(bx * d, -42, 42);
-    var push = phase === 'att' ? 7 : phase === 'def' ? -7 : 0;
+    var tac = t.tac, push = phase === 'att' ? 7 : phase === 'def' ? -7 : 0, men = tac.mentality * 2.6;      // mentality: the whole side up or back
+    var far = clamp((anchor + 30) / 40, 0, 1);      // how far the ball is from our goal: with it near, the defenders are back whatever the plan
     var x = p.slot.x * 33 + anchor * 0.62 + push;
-    if (p.role === 'DEF') x = clamp(x, -45, 12);
-    else if (p.role === 'MID') x = clamp(x, -38, 38);
-    else x = clamp(x, -16, 47);
-    var y = p.slot.y * 29 * (phase === 'att' ? 1 : 0.8) * d + by * 0.25;
+    if (p.role === 'DEF') x = clamp(x + (men + tac.line * 4.5) * far, -45, 12 + tac.line * 5 + Math.max(0, tac.mentality) * 3);      // the line: where the defenders stand
+    else if (p.role === 'MID') x = clamp(x + men + tac.line * 1.5 * far, -38, 38);
+    else x = clamp(x + men, -16, 47);
+    var y = p.slot.y * 29 * (phase === 'att' ? 1 : 0.8) * (1 + tac.width * 0.13) * d + by * 0.25;
     return { x: x * d, y: clamp(y, -32, 32) };
   }
 
@@ -329,7 +340,11 @@ class Match {
     var b = this.ball, opp = this.teams[1 - t.i], d = t.dir, owner = b.owner, i, p;
     var mine = owner && owner.team === t.i, theirs = owner && owner.team !== t.i;
     var phase = mine ? 'att' : theirs ? 'def' : (b.lastTeam === t.i ? 'att' : 'def');
-    t.phase = phase; t.chaser = null; t.presser = null;
+    t.phase = phase; t.chaser = null; t.presser = null; t.overlap = null; t.lateRun = null;
+    if (t.adapt) {      // behind with twenty minutes left: forward. One up with ten to go: back. Otherwise as it set out
+      var min = this.minute(), lead = t.score - opp.score;
+      t.tac.mentality = clamp(t.baseTac.mentality + (min >= 70 && lead < 0 ? 1 : 0) - (min >= 80 && lead === 1 ? 1 : 0), -2, 2);
+    }
     for (i = 0; i < t.players.length; i++) this._intercept(t.players[i]);
     var x1 = -99, x2 = -99;
     for (i = 0; i < opp.players.length; i++) { var ox = opp.players[i].x * d; if (ox > x1) { x2 = x1; x1 = ox; } else if (ox > x2) x2 = ox; }
@@ -361,6 +376,19 @@ class Match {
     var side = owner.y > 0 ? -1 : 1;
     if (s1) { s1.tx = lerp(s1.tx, owner.x - d * 4, 0.6); s1.ty = lerp(s1.ty, clamp(owner.y + side * 10, -31, 31), 0.6); }
     if (s2) { s2.tx = lerp(s2.tx, owner.x + d * 10, 0.6); s2.ty = lerp(s2.ty, clamp(owner.y - side * 9, -31, 31), 0.5); }
+    var men = t.tac.mentality, ox = owner.x * d, wideSide = owner.y > 0 ? 1 : -1;
+    var runs = t.diff.runs || this.human < 0;      // the harder levels, my own team-mates, and both sides when nobody is playing
+    if (runs && men > -2 && owner.role !== 'DEF' && owner.role !== 'GK' && Math.abs(owner.y) > 6 && ox > (men >= 1 ? 0 : 14)) {      // the full-back on the ball's side goes past it down the line
+      for (i = 0; i < t.out.length; i++) {
+        p = t.out[i]; if (p === owner || p.role !== 'DEF' || Math.abs(p.slot.y) < 0.55 || p.slot.y * d * wideSide <= 0 || p.state === 'down') continue;
+        p.tx = clamp(ox + 7, -40, 44) * d; p.ty = wideSide * 30.5; p.sprint = true; t.overlap = p; break;
+      }
+    }
+    if (runs && ox > 24 && Math.abs(owner.y) > 12) {      // wide in the last third: a midfielder arrives late in the area
+      var late = null, ld = 1e9;
+      for (i = 0; i < t.out.length; i++) { p = t.out[i]; if (p === owner || p === s1 || p === t.overlap || p.role !== 'MID' || p.state === 'down') continue; var gap = Math.abs(p.x * d - 38) + Math.abs(p.y) * 0.3; if (gap < ld) { ld = gap; late = p; } }
+      if (late) { late.tx = 40 * d; late.ty = -wideSide * 5; late.sprint = true; t.lateRun = late; }
+    }
     for (i = 0; i < t.out.length; i++) {
       p = t.out[i]; if (p === owner) continue;
       if (p.role === 'FWD' && (p.x - owner.x) * d > -6) {
@@ -383,10 +411,11 @@ class Match {
       var dd = hyp(p.x - lx, p.y - ly) + ((p.x - b.x) * d > 1 ? 7 : 0);
       if (dd < da) { c2 = a; dc = da; a = p; da = dd; } else if (dd < dc) { c2 = p; dc = dd; }
     }
-    var ux = ownGx - b.x, uy = -b.y * 0.6, un = hyp(ux, uy) || 1; ux /= un; uy /= un;
+    var ux = ownGx - b.x, uy = -b.y * 0.6, un = hyp(ux, uy) || 1, pr = t.tac.press; ux /= un; uy /= un;
     if (a) {
       {
-        a.tx = lx + ux * 0.5; a.ty = ly + uy * 0.5; a.sprint = da > 2.2 && (t.diff.press >= 1 || da > 6); t.presser = a;
+        a.tx = lx + ux * 0.5; a.ty = ly + uy * 0.5; a.sprint = da > 2.2 && (t.diff.press >= 1 || da > 6 || pr > 0); t.presser = a;
+        if (pr < 0 && b.x * d > 8) { a.tx = lx + ux * 6; a.ty = ly + uy * 6; a.sprint = false; }      // a low block: in their half he only stands off
         // last-ditch slide from the front or side
         var db = hyp(a.x - b.x, a.y - b.y);
         if (!t.isHuman && a.state === 'run' && a.tackleCd <= 0 && db > 1.6 && db < 3.2) {
@@ -396,7 +425,7 @@ class Match {
         }
       }
     }
-    if (c2) { c2.tx = b.x + ux * 9; c2.ty = b.y + uy * 9; c2.sprint = dc > 9; }
+    var cover = pr > 0 ? 3 : 9; if (c2) { c2.tx = b.x + ux * cover; c2.ty = b.y + uy * cover; c2.sprint = dc > cover; }      // pressing high, the second man closes in too
     var taken = [];
     for (i = 0; i < t.out.length; i++) {
       p = t.out[i]; if (p === a || p === c2 || p === ctrl || p.role === 'FWD') continue;
@@ -408,7 +437,7 @@ class Match {
       if (best) {
         taken.push(best);
         // goal side of his man, and tighter the nearer he is to goal and the higher the level
-        var gx = ownGx - best.x, gy = -best.y, gn = hyp(gx, gy) || 1, tight = Math.min(1, t.diff.mark + (gn < 32 ? 0.12 : 0)), off = 2.9 - 1.9 * tight;
+        var gx = ownGx - best.x, gy = -best.y, gn = hyp(gx, gy) || 1, tight = clamp(t.diff.mark + (gn < 32 ? 0.12 : 0) + pr * 0.08, 0, 1), off = 2.9 - 1.9 * tight;
         p.tx = lerp(p.tx, best.x + best.vx * 0.2 + gx / gn * off, tight); p.ty = lerp(p.ty, best.y + best.vy * 0.2 + gy / gn * off, tight);
         p.sprint = hyp(p.tx - p.x, p.ty - p.y) > (tight > 0.8 ? 2.5 : tight > 0.65 ? 4.5 : 9);
       }
@@ -1869,7 +1898,7 @@ class Match {
       } else if (r.type === 'corner') {
         var ex = r.x > 0 ? 1 : -1;
         var mids = t.out.filter(function (q) { return q.role === 'MID'; });
-        taker = mids.sort(function (a, c) { return hyp(a.x - r.x, a.y - r.y) - hyp(c.x - r.x, c.y - r.y); })[0] || t.out[0];
+        taker = this._named(t, 'corner') || mids.sort(function (a, c) { return hyp(a.x - r.x, a.y - r.y) - hyp(c.x - r.x, c.y - r.y); })[0] || t.out[0];
         taker.x = r.x + ex * 0.5; taker.y = r.y + sy * 0.5;
         var att = t.out.filter(function (q) { return q !== taker; }).sort(function (a, c) { return c.slot.x - a.slot.x; });
         var spots = [[6, 2.5], [8, -1.5], [10.5, 3], [9, -6], [13, 0]];
@@ -1885,13 +1914,13 @@ class Match {
         for (i = 0; i < opp.out.length; i++) this._pushAway(opp.out[i], r.x, r.y, 9.3);
       } else if (r.type === 'freekick') {
         var direct = this._direct(r);
-        taker = direct ? t.out.slice().sort(function (a, c) { return c.shot - a.shot; })[0] : (r.fouled && r.fouled.team === r.team && r.fouled.role !== 'GK') ? r.fouled : this._closestTo(t, r.x, r.y, null);
+        taker = direct ? (this._named(t, 'fk') || t.out.slice().sort(function (a, c) { return c.shot - a.shot; })[0]) : (r.fouled && r.fouled.team === r.team && r.fouled.role !== 'GK') ? r.fouled : this._closestTo(t, r.x, r.y, null);
         var ux = gx - r.x, uy = -r.y, un = hyp(ux, uy) || 1; ux /= un; uy /= un;
         taker.x = r.x - ux * 1.0; taker.y = r.y - uy * 1.0;
         for (i = 0; i < opp.out.length; i++) this._pushAway(opp.out[i], r.x, r.y, 9.3);
         for (i = 0; i < t.out.length; i++) if (t.out[i] !== taker) this._pushAway(t.out[i], r.x, r.y, 3);      // each side by its own count: one of them may be men short
       } else if (r.type === 'penalty') {
-        taker = t.out.slice().sort(function (a, c) { return c.shot - a.shot; })[0];
+        taker = this._named(t, 'pen') || t.out.slice().sort(function (a, c) { return c.shot - a.shot; })[0];
         for (ti = 0; ti < 2; ti++) for (i = 0; i < this.teams[ti].out.length; i++) {
           p = this.teams[ti].out[i]; if (p === taker) continue;
           if (p.x * d > HX - BOX_X - 1.5) p.x = (HX - BOX_X - 1.5 - this.rng() * 3) * d;
@@ -2070,6 +2099,14 @@ class Match {
 }
 
 /* A result for a cup tie the player isn't in. */
+var TAC0 = { mentality: 0, press: 0, line: 0, width: 0 }, TAC_LIM = { mentality: 2, press: 1, line: 1, width: 1 };
+/* A set of tactics with every part a whole step inside its range; parts that are missing or are not numbers come from base. */
+function cleanTac(o, base) { var out = {}; for (var k in TAC0) { var v = o && typeof o[k] === 'number' && o[k] === o[k] ? Math.round(o[k]) : base[k]; out[k] = clamp(v, -TAC_LIM[k], TAC_LIM[k]); } return out; }
+/* How a side sets out when the computer plays it: forward if its attack is the better half, a press if its midfield can run one, a high line if its defence can hold one. */
+function styleFor(data) {
+  var r = data.rating || {}, att = r.att || 75, mid = r.mid || 75, def = r.def || 75;
+  return { mentality: att - def > 2.5 ? 1 : att - def < -2.5 ? -1 : 0, press: mid >= 82 ? 1 : mid <= 74 ? -1 : 0, line: def >= 82 ? 1 : def <= 74 ? -1 : 0, width: 0 };
+}
 function quickSim(a, b, rng) {
   function pois(l) { var L = Math.exp(-l), k = 0, p = 1; do { k++; p *= rng(); } while (p > L); return k - 1; }
   var la = 1.35 * Math.pow((a.rating.att + a.rating.mid) / (b.rating.def + b.rating.gk), 3);
@@ -2079,7 +2116,7 @@ function quickSim(a, b, rng) {
   return { score: [ga, gb], pens: pens, winner: ga > gb ? 0 : gb > ga ? 1 : (pens[0] > pens[1] ? 0 : 1) };
 }
 
-var Sim = { Match: Match, SKILLS: SKILLS, ACTS: ACTS, SHOTS: SHOTS, C: C, FORMATIONS: FORMATIONS, DIFF: DIFF, quickSim: quickSim, makeRng: makeRng, ballStep: ballStep, solveLob: solveLob };
+var Sim = { Match: Match, SKILLS: SKILLS, ACTS: ACTS, SHOTS: SHOTS, C: C, FORMATIONS: FORMATIONS, DIFF: DIFF, quickSim: quickSim, styleFor: styleFor, makeRng: makeRng, ballStep: ballStep, solveLob: solveLob };
 if (typeof module !== 'undefined' && module.exports) module.exports = Sim;
 root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);

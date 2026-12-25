@@ -72,7 +72,7 @@ function play(a, b, map) {
     flick: rm > 0.7 && wasR <= 0.7 ? [b.rx / rm, b.ry / rm] : null,      // a skill move with the ball, a change of player without it
     skill: hit('skill'), skip: hit('skip'),
     finesse: down('finesse'), power: down('power'),      // held while the shot charges
-    cheer: hit('cheer'), pause: hit('pause'), any: !!pressed(a, b)
+    cheer: hit('cheer'), tactic: hit('tactic'), pause: hit('pause'), any: !!pressed(a, b)
   };
 }
 /* The button that has just gone down, if one has: used to skip a replay and to pick a button for an action. */
