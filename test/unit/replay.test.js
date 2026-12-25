@@ -39,3 +39,9 @@ test('a replay shows the referee and his assistants where they were, signalling 
   assert.equal(clip.at(tCard + 0.5).officials[0].sign, 'card', 'the card is in the replay'); assert.equal(clip.at(tCard + 4).officials[0].sign, null, 'and so is putting it away');
   assert.equal(m.officials[0].sign, null); const before = JSON.stringify(m.officials); clip.at(tCard + 0.5); assert.equal(JSON.stringify(m.officials), before, 'looking at a replay does not move the real officials');
 });
+
+test('a player with hair and boots of his own has them in the replay too', () => {
+  need(); const side = Object.assign({}, TEAMS[36], { players: TEAMS[36].players.map((p, i) => i === 9 ? Object.assign({}, p, { look: 4, hair: 5, boots: 2 }) : p) });
+  const [m, rec] = fresh({ home: side }); play(m, rec, 3); const v = rec.lastClip(2).at(m.time - 1);
+  assert.deepEqual([v.players[9].look, v.players[9].hair, v.players[9].boots], [4, 5, 2]); assert.deepEqual([v.players[3].hair, v.players[3].boots], [-1, -1], 'and nobody else has any');
+});

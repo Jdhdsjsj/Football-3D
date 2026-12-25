@@ -519,6 +519,13 @@ const tests = {
     await r.ev(() => { let g = 0; while (__fc.drill && g++ < 600) { __fc.advance(0.1); } }); await r.waitForTimeout(150);
     check('the free-kick challenge pays ten coins a goal', (await r.ev(() => __fc.screen())) === 'drill' && (await club(r)).coins === had + 30 && /\+30 coins/.test(await r.txt('#dr-note')), (await r.txt('#dr-note')) + ' ' + ((await club(r)).coins - had));
     await r.done('squad: challenge coins');
+    // leaving the challenge half-way: it is over, and nothing of it goes on behind the menus
+    const lv = await derby(); await lv.keyboard.press('Escape'); await lv.waitForTimeout(60); await lv.click('#b-train'); const hadC = (await club(lv)).coins; await lv.click('#b-tr-fk'); await lv.waitForTimeout(300);
+    await lv.ev(() => { __fc.until(m => m.restart && m.restart.ready, 6); }); await lv.keyboard.press('Escape'); await lv.waitForTimeout(80); await lv.click('#b-quit'); await lv.waitForTimeout(100);
+    check('quitting the free-kick challenge ends it there and then', await lv.ev(() => __fc.drill === null && __fc.screen() === 'title'), await lv.ev(() => String(__fc.drill && __fc.drill.kick) + ' ' + __fc.screen()));
+    await lv.ev(() => { __fc.advance(200); }); await lv.waitForTimeout(150);
+    check('and minutes later the title is still the title: no result pops up, nothing is paid, no best is set', await lv.ev(() => __fc.screen() === 'title' && __fc.st.best.fk === 0) && (await club(lv)).coins === hadC && !(await lv.vis('#s-half')), await lv.ev(() => __fc.screen() + ' ' + __fc.st.best.fk));      // the scoreboard, which still reads FK, is out of sight until the next match writes on it
+    await lv.done('squad: leaving the challenge');
     const old = await open({ save: { v: 2, settings: { difficulty: 'hard', half: 300, team: 5 }, cheers: { fen: 'Benim tezahüratım' }, me: { on: true, name: 'Ege', num: 7, pos: 'MID', a: { pac: 70 }, pts: 3, team: 'fen', swap: 6 }, best: { fk: 4 } } });
     const kept = await saved(old);
     check('a save from before there were clubs keeps everything it had, and gains a club', kept.settings.difficulty === 'hard' && kept.settings.half === 300 && kept.settings.team === 5 && kept.cheers.fen === 'Benim tezahüratım' && kept.me.name === 'Ege' && kept.me.a.pac === 70 && kept.best.fk === 4 && kept.club && kept.club.owned.length === 16 && kept.club.coins === 1000, JSON.stringify(kept).slice(0, 300));
@@ -591,6 +598,42 @@ const tests = {
     const tour = await q.ev(() => { let n = 0; while (__fc.st.tour && __fc.st.tour.stage !== 'done' && n++ < 40) { const sim = document.getElementById('b-cp-sim'), play = document.getElementById('b-cp-play'); if (!sim.hidden && !sim.disabled && sim.offsetParent) sim.click(); else play.click(); if (__fc.screen() !== 'comp') break; } const t = __fc.st.tour; return { stage: t.stage, n, scr: __fc.screen(), champ: t.champion, title: document.getElementById('cp-title').textContent }; });
     check('a whole group cup with my squad among the thirty-two: it is played out to a winner', tour.stage === 'done' && tour.scr === 'comp' && !!tour.champ && tour.title.length > 3, JSON.stringify(tour));
     await q.done('soak: season and group cup');
+  },
+  /* Every screen of the menus, at a laptop's size and at a phone's held sideways: no button may be out of reach (outside the window
+     with nothing to scroll), and the big buttons at the foot of a page must be in the window without scrolling at all. A test that
+     clicks through the page does not notice a button below the fold, because the click scrolls to it first. */
+  async reach() {
+    for (const size of [{ width: 1280, height: 720 }, { width: 740, height: 360 }]) {
+      const p = await open({ size, save: { v: 2, settings: {}, me: { on: true, name: 'Ege', num: 7, pos: 'FWD', foot: 'L', skin: 2, hair: 4, boots: 1, a: { pac: 80, sho: 80 }, pts: 3, team: 'rma', swap: 9 } } }), bad = [];
+      const audit = async name => { const r = await p.ev(() => { const off = [], scroll = [];
+          for (const el of document.querySelectorAll('button, input')) {
+            if (el.closest('[hidden]') || !el.offsetParent || el.closest('#touch') || el.closest('#hud')) continue; const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+            const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue; if (r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1) continue;
+            let e = el.parentElement, can = false; while (e && e !== document.documentElement) { const q = getComputedStyle(e); if ((/(auto|scroll)/.test(q.overflowY) && e.scrollHeight > e.clientHeight + 1) || (/(auto|scroll)/.test(q.overflowX) && e.scrollWidth > e.clientWidth + 1)) { can = true; break; } e = e.parentElement; }
+            const tag = (el.id || el.textContent.trim().slice(0, 16)) + '@' + Math.round(r.top) + '-' + Math.round(r.bottom);
+            if (!can) off.push('out of reach: ' + tag); else if (el.classList.contains('btn') && el.id !== 'b-cl-best') scroll.push('below the fold: ' + tag);      // Best eleven belongs to the list it sits under and scrolls with it
+          } return off.concat(scroll); }); for (const x of r) bad.push(name + ' > ' + x); };
+      const esc = async () => { await p.keyboard.press('Escape'); await p.waitForTimeout(70); };
+      await audit('title');
+      for (const [btn, nm] of [['#b-cup', 'cup'], ['#b-league', 'league'], ['#b-tour', 'group cup'], ['#b-quick', 'quick match'], ['#b-two', 'two players']]) {
+        await p.click(btn); await p.waitForTimeout(70); await audit(nm);
+        if (nm === 'quick match') { for (const [b2, n2] of [['#a-lg', 'league list'], ['#a-tm', 'team list'], ['#b-squad', 'player names'], ['#b-tactics', 'tactics']]) { await p.click(b2); await p.waitForTimeout(60); await audit(n2); await esc(); } }
+        await esc();
+      }
+      await p.click('#b-train'); await p.waitForTimeout(60); await audit('training'); await esc(); await p.click('#b-me'); await p.waitForTimeout(60); await audit('my player'); await esc();
+      await p.click('#b-club'); await p.waitForTimeout(60); await audit('my squad'); await p.click('#cl-s-9'); await p.waitForTimeout(60); await audit('card list'); await esc();
+      await chip(p, '#cl-tabs', 'Packs'); await audit('packs'); await p.ev(() => { __fc.luck(3); document.getElementById('cl-p-bronze').click(); }); await p.waitForTimeout(60); await audit('pack opened'); await esc(); await chip(p, '#cl-tabs', 'Club'); await audit('club'); await esc();
+      await p.click('#b-help'); await p.waitForTimeout(60); const tabs = await p.ev(() => document.querySelectorAll('#help-tabs button').length); for (let i = 0; i < tabs; i++) { await p.ev(i => document.querySelectorAll('#help-tabs button')[i].click(), i); await p.waitForTimeout(40); await audit('controls ' + (i + 1)); } await esc();
+      await p.click('#b-quick'); await p.click('#b-start'); await p.waitForTimeout(300); await p.ev(() => { __fc.until(m => m.state === 'play', 20); __fc.advance(1); }); await esc(); await audit('pause');
+      for (const [btn, nm] of [['#b-p-tactics', 'pause: tactics'], ['#b-subs', 'pause: substitutions']]) { await p.click(btn); await p.waitForTimeout(70); await audit(nm); await esc(); if ((await p.ev(() => __fc.screen())) !== 'pause') await esc(); }
+      if ((await p.ev(() => __fc.screen())) === 'pause') await esc();
+      await p.ev(() => { const m = __fc.match; for (let i = 0; i < 5; i++) m.goals.push({ team: i % 2, name: 'Scorer ' + i, og: false, minute: 10 + i * 7, scorer: m.teams[i % 2].players[9], assist: '' }); m.teams[0].score = 3; m.teams[1].score = 2; m.clock = m.halfSeconds + 9; m.ball.x = 0; m.ball.owner = null; __fc.until(mm => mm.state === 'break', 12); });
+      await p.waitForFunction(() => __fc.screen() === 'break', null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(250); await audit('half-time');
+      await p.waitForTimeout(700); await p.click('#b-br-go'); await p.waitForTimeout(150); await p.ev(() => { const m = __fc.match; __fc.until(mm => mm.state === 'play', 40); m.clock = m.halfSeconds + 9; m.ball.x = 0; m.ball.owner = null; __fc.until(mm => mm.state === 'full', 12); });
+      await p.waitForFunction(() => __fc.screen() === 'break', null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(250); await audit('full time');
+      check('at ' + size.width + ' by ' + size.height + ' every button of every menu can be got to, and the big ones need no scrolling', bad.length === 0 && (await p.ev(() => __fc.screen())) === 'break', bad.slice(0, 8));
+      await p.done('reach ' + size.width + 'x' + size.height);
+    }
   },
   async laws() {
     const p = await derby(); await chip(p, '#o-diff', 'Legend'); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p);

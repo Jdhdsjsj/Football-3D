@@ -41,7 +41,7 @@ function Clip(rec, t0, t1, slowFrom, rate) {
   this.frames = rec.frames.filter(function (f) { return f.t >= t0 - 0.05 && f.t <= t1 + 0.05; });
   this.t0 = this.frames[0].t; this.t1 = this.frames[this.frames.length - 1].t; this.t = this.t0; this.slowFrom = slowFrom; this.rate = rate || 0; this.done = false; this.i = 0;
   this.view = { players: [], ball: { passTarget: null, offside: [] }, state: 'play', stateT: 0, time: this.t0, teams: m.teams, human: m.human, goals: m.goals, assist: m.assist, restart: null, so: null, party: null, replay: true };
-  for (i = 0; i < 22; i++) { var p = m.players[i]; this.view.players.push({ id: p.id, idx: p.idx, team: p.team, role: p.role, look: p.look, name: p.name, num: p.num, stamina: 1, charging: false, charge: 0, shotKind: null }); }
+  for (i = 0; i < 22; i++) { var p = m.players[i]; this.view.players.push({ id: p.id, idx: p.idx, team: p.team, role: p.role, look: p.look, hair: p.hair, boots: p.boots, name: p.name, num: p.num, stamina: 1, charging: false, charge: 0, shotKind: null }); }
   this.view.officials = (m.officials || []).map(function (o) { return { id: o.id, idx: o.idx, team: o.team, role: o.role, look: o.look, name: o.name, num: 0, state: 'run', stateT: 0, act: null, actT: 0, kickT: 0, diveDir: 0, stamina: 1, charging: false, charge: 0, skill: null, shotKind: null }; });
   this.at(this.t0);
 }

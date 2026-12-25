@@ -561,8 +561,9 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
 #br-motm{margin:0;font-size:14px;color:var(--muted)}#br-motm b{color:var(--light)}
 .after{display:flex;flex-direction:column;gap:4px}#br-earn{margin:0;font-size:14px;color:var(--amber)}#br-earn span[hidden]{display:none}
 /* the buttons of the interval and full-time card stay in reach however much there is to read above them */
-#scr-break .card{padding-bottom:0}#scr-break .card>.row:last-child{position:sticky;bottom:0;background:var(--slab);padding:10px 0 clamp(14px,2.2vw,26px);margin-top:-6px;box-shadow:0 -12px 12px -12px rgba(0,0,0,.55)}
-@media (max-height:470px){#scr-break .card{gap:8px;padding-top:10px}#scr-break h2{font-size:clamp(22px,4vw,34px)}#scr-break .btn{padding-block:8px}#scr-break .card>.row:last-child{padding:6px 0 8px}}
+#scr-break .card,#scr-help .card,#scr-squad .card{padding-bottom:0}
+#scr-break .card>.row:last-child,#scr-help .card>.row:last-child,#scr-squad .card>.row:last-child{position:sticky;bottom:0;z-index:1;background:var(--slab);padding:10px 0 clamp(14px,2.2vw,26px);margin-top:-6px;box-shadow:0 -12px 12px -12px rgba(0,0,0,.55)}
+@media (max-height:470px){#scr-break .card{gap:8px;padding-top:10px}#scr-break h2{font-size:clamp(22px,4vw,34px)}#scr-break .btn,#scr-help .btn,#scr-squad .btn{padding-block:8px}#scr-break .card>.row:last-child,#scr-help .card>.row:last-child,#scr-squad .card>.row:last-child{padding:6px 0 8px}}
 .final{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;font:800 clamp(20px,2.8vw,30px)/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
 .final .r{text-align:right}
 .final .sc{font-size:clamp(40px,6vw,68px);font-weight:900;color:var(--amber);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -6813,7 +6814,7 @@ function Clip(rec, t0, t1, slowFrom, rate) {
   this.frames = rec.frames.filter(function (f) { return f.t >= t0 - 0.05 && f.t <= t1 + 0.05; });
   this.t0 = this.frames[0].t; this.t1 = this.frames[this.frames.length - 1].t; this.t = this.t0; this.slowFrom = slowFrom; this.rate = rate || 0; this.done = false; this.i = 0;
   this.view = { players: [], ball: { passTarget: null, offside: [] }, state: 'play', stateT: 0, time: this.t0, teams: m.teams, human: m.human, goals: m.goals, assist: m.assist, restart: null, so: null, party: null, replay: true };
-  for (i = 0; i < 22; i++) { var p = m.players[i]; this.view.players.push({ id: p.id, idx: p.idx, team: p.team, role: p.role, look: p.look, name: p.name, num: p.num, stamina: 1, charging: false, charge: 0, shotKind: null }); }
+  for (i = 0; i < 22; i++) { var p = m.players[i]; this.view.players.push({ id: p.id, idx: p.idx, team: p.team, role: p.role, look: p.look, hair: p.hair, boots: p.boots, name: p.name, num: p.num, stamina: 1, charging: false, charge: 0, shotKind: null }); }
   this.view.officials = (m.officials || []).map(function (o) { return { id: o.id, idx: o.idx, team: o.team, role: o.role, look: o.look, name: o.name, num: 0, state: 'run', stateT: 0, act: null, actT: 0, kickT: 0, diveDir: 0, stamina: 1, charging: false, charge: 0, skill: null, shotKind: null }; });
   this.at(this.t0);
 }
@@ -7378,7 +7379,7 @@ function watchGfx() {
 
 /* ------------------------------------------------------------------ matches */
 function startDemo() {
-  stopSinging(); fans = null;
+  stopSinging(); fans = null; drill = null; drillKick = 0;      // whatever was being played is over: a challenge left half-way does not go on behind the menus
   var pool = groupIdx(Math.random() < 0.6 ? 'real' : 'nation'), ai = Math.floor(Math.random() * pool.length);
   var a = pool[ai], b = pool[(ai + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length];
   match = new Sim.Match({ home: teamOf(a), away: teamOf(b), halfSeconds: 300, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });

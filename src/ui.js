@@ -523,7 +523,7 @@ function watchGfx() {
 
 /* ------------------------------------------------------------------ matches */
 function startDemo() {
-  stopSinging(); fans = null;
+  stopSinging(); fans = null; drill = null; drillKick = 0;      // whatever was being played is over: a challenge left half-way does not go on behind the menus
   var pool = groupIdx(Math.random() < 0.6 ? 'real' : 'nation'), ai = Math.floor(Math.random() * pool.length);
   var a = pool[ai], b = pool[(ai + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length];
   match = new Sim.Match({ home: teamOf(a), away: teamOf(b), halfSeconds: 300, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
