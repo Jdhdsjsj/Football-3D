@@ -4,10 +4,9 @@
 var T = Teams.TEAMS;
 var $ = function (id) { return document.getElementById(id); };
 var KEY = 'floodlight-cup-v1', STEP = 1 / 60;
-var POOLS = [['real', 'Clubs'], ['nation', 'National teams'], ['club', 'Invented clubs']];
 function idx(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return i; return 0; }
-/* picks: what each tab last had chosen, as [team, opponent, shape]. cheers and squads: words and player names the player typed, by team id. */
-var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, team: idx('rma'), opp: idx('fen'), formation: '', pool: 'real', picks: {} }, cheers: {}, squads: {}, binds: null, cup: null };
+/* cheers and squads: words and player names the player typed, by team id. */
+var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, team: idx('rma'), opp: idx('fen'), formation: '' }, cheers: {}, squads: {}, binds: null, cup: null };
 var R = null, snd = new Sound(), match = null, isDemo = true, paused = false, mode = 'cup', acc = 0, last = 0, cur = 'title', helpFrom = 'title', helpTab = 'key';
 var EDGES = ['pass', 'switchP', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'skip'], IDLE = { mx: 0, my: 0, sprint: false, sprintAmt: 0, slow: false, rush: false };
 var binds = Binds.defaults(), keyIx = Binds.index(binds.key);      // which key and button does what; the player can change them
@@ -24,32 +23,23 @@ function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function lum(hex) { return (parseInt(hex.substr(1, 2), 16) * 0.3 + parseInt(hex.substr(3, 2), 16) * 0.59 + parseInt(hex.substr(5, 2), 16) * 0.11) / 255; }
 function setText(id, v) { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } }
-/* Indices of the teams in the pool being browsed: real clubs, national teams or invented clubs. */
-function poolIdx(group) { var g = group || st.settings.pool, out = []; for (var i = 0; i < T.length; i++) if (T[i].group === g) out.push(i); return out; }
+/* Places in the list of every team of one kind: real clubs, national teams or invented clubs. */
+function groupIdx(g) { var out = []; for (var i = 0; i < T.length; i++) if (T[i].group === g) out.push(i); return out; }
 /* A team name as HTML. Names are shown in capitals, and Türkiye needs Turkish capitals (İ, not I). */
 function nm(t) { return t.lang ? '<span lang="' + t.lang + '">' + esc(t.name) + '</span>' : esc(t.name); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
-/* Move to another tab, remembering what this one had chosen. */
-function usePool(g) {
-  var S = st.settings, q; S.picks[S.pool] = [S.team, S.opp, S.formation];
-  q = S.picks[g] || (g === 'real' ? [idx('rma'), idx('fen'), ''] : [poolIdx(g)[0], poolIdx(g)[1], '']);
-  S.pool = g; S.team = q[0]; S.opp = q[1]; S.formation = q[2];
-}
 function load(extra) {
   var s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (extra && extra.settings) s = extra;
   if (!s || !s.settings) return;
-  var S = st.settings, k, inPool = function (i, g) { return T[i] && T[i].group === g; };
-  for (k in S) if (k !== 'picks' && s.settings[k] !== undefined && typeof s.settings[k] === typeof S[k]) S[k] = s.settings[k];
-  if (!POOLS.some(function (g) { return g[0] === S.pool; })) S.pool = 'real';
-  if (!inPool(S.team, S.pool)) S.team = poolIdx()[0];
-  if (!inPool(S.opp, S.pool) || S.opp === S.team) S.opp = poolIdx().filter(function (i) { return i !== S.team; })[0];
-  POOLS.forEach(function (g) { var q = s.settings.picks && s.settings.picks[g[0]]; if (q && inPool(q[0], g[0]) && inPool(q[1], g[0]) && q[0] !== q[1]) S.picks[g[0]] = [q[0], q[1], String(q[2] || '')]; });
+  var S = st.settings, k;
+  for (k in S) if (s.settings[k] !== undefined && typeof s.settings[k] === typeof S[k]) S[k] = s.settings[k];
+  if (!T[S.team]) S.team = idx('rma');      // a save keeps the teams it had: they never change place in the list
+  if (!T[S.opp] || S.opp === S.team) S.opp = S.team === idx('fen') ? idx('gal') : idx('fen');
   for (k in s.cheers || {}) if (typeof s.cheers[k] === 'string') st.cheers[k] = s.cheers[k].slice(0, 48);
   for (k in s.squads || {}) if (Array.isArray(s.squads[k])) st.squads[k] = s.squads[k].slice(0, 11).map(function (n) { return typeof n === 'string' ? n.slice(0, 40) : ''; });
   if (['all', 'mine', 'off'].indexOf(S.names) < 0) S.names = 'all';
-  if (s.v !== 2 && S.pool !== 'real') usePool('real');   // a save from before the real clubs: open on them, the old pick stays on its own tab
   if (s.cup && s.cup.rounds && s.cup.rounds.length === 3 && T[s.cup.me]) st.cup = s.cup;
   if (s.binds) { binds = Binds.merge(s.binds); keyIx = Binds.index(binds.key); st.binds = binds; }
 }
@@ -82,22 +72,18 @@ function setCursor(el) {
 function focusFirst(scr) { setCursor(scr.querySelector('.btn.primary:not([hidden])') || scr.querySelector('button:not([hidden]):not([disabled])')); }
 function showTouch() { $('touch').hidden = !(touch.on && dev === 'touch' && inPlay()); }
 
-function crest(t) {
-  var k = t.kit, id = 'cr' + (uid++), p = '';
-  if (k.pattern === 'stripes') p = '<rect x="9" width="6" height="50" fill="' + k.trim + '"/><rect x="19" width="6" height="50" fill="' + k.trim + '"/><rect x="29" width="6" height="50" fill="' + k.trim + '"/>';
-  else if (k.pattern === 'hoops') p = '<rect y="9" width="44" height="7" fill="' + k.trim + '"/><rect y="34" width="44" height="7" fill="' + k.trim + '"/>';
-  else if (k.pattern === 'halves') p = '<rect x="22" width="22" height="50" fill="' + k.trim + '"/>';
-  else if (k.pattern === 'sash') p = '<path d="M0 6 L10 0 L44 36 L44 48 Z" fill="' + k.trim + '"/>';
-  else p = '<path d="M0 34 L22 44 L44 34 V50 H0Z" fill="' + k.trim + '"/>';
-  var dark = lum(k.shirt) > 0.6;
-  return '<svg class="crest" viewBox="0 0 44 50" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="M4 3h36v24c0 11-9 17-18 21C13 44 4 38 4 27z"/></clipPath></defs>' +
-    '<g clip-path="url(#' + id + ')"><rect width="44" height="50" fill="' + k.shirt + '"/>' + p + '</g>' +
-    '<path d="M4 3h36v24c0 11-9 17-18 21C13 44 4 38 4 27z" fill="none" stroke="#f1f4ff" stroke-width="2.5"/>' +
-    '<text x="22" y="27" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="13" fill="' + (dark ? '#0a1024' : '#fff') + '" stroke="' + (dark ? '#fff' : '#0a1024') + '" stroke-width="2.4" paint-order="stroke">' + t.short + '</text></svg>';
+function crest(t) { return Crests.svg(t); }
+/* Five stars, lit as far as the team is good, by halves. */
+var STAR = 'M10 1.6l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L1.4 7.9l6-.8z';
+function starsHtml(n) {
+  var h = '';
+  for (var i = 0; i < 5; i++) { var lit = n >= i + 1 ? 0 : n >= i + 0.5 ? 50 : 100; h += '<svg viewBox="0 0 20 20" aria-hidden="true"><path class="dim" d="' + STAR + '"/>' + (lit < 100 ? '<path class="lit" d="' + STAR + '" style="clip-path:inset(0 ' + lit + '% 0 0)"/>' : '') + '</svg>'; }
+  return h;
 }
+function setStars(el, n) { el.innerHTML = starsHtml(n); el.setAttribute('role', 'img'); el.setAttribute('aria-label', n + ' stars'); }
 
-function drawKit(t) {
-  var cv = $('kit'), g = cv.getContext('2d'), k = t.kit;
+function drawKit(cv, k) {
+  var g = cv.getContext('2d');
   g.clearRect(0, 0, cv.width, cv.height);
   var body = function () { g.beginPath(); g.moveTo(52, 12); g.quadraticCurveTo(86, 34, 120, 12); g.lineTo(164, 40); g.lineTo(146, 78); g.lineTo(126, 66); g.lineTo(126, 138); g.lineTo(46, 138); g.lineTo(46, 66); g.lineTo(26, 78); g.lineTo(8, 40); g.closePath(); };
   g.save(); body(); g.fillStyle = k.shirt; g.fill(); g.clip(); g.fillStyle = k.trim;
@@ -122,19 +108,57 @@ function chips(id, items, curVal, on) {
   });
 }
 
-function buildTeams() {
-  var el = $('clubs'); el.innerHTML = '';
-  poolIdx().forEach(function (i) {
-    var t = T[i], b = document.createElement('button'); b.className = 'club'; b.type = 'button'; b.setAttribute('data-i', i);
-    var longest = Math.max.apply(null, t.name.split(' ').map(function (w) { return w.length; }));
-    b.innerHTML = crest(t) + '<span><b' + (longest > 9 ? ' class="long"' : '') + '>' + nm(t) + '</b><small>Overall ' + Math.round((t.rating.att + t.rating.mid + t.rating.def + t.rating.gk) / 4) + '</small></span>';
-    b.onclick = function () {
-      snd.ui(); snd.stopPreview(); st.settings.team = i; st.settings.formation = '';
-      if (st.settings.opp === i) st.settings.opp = poolIdx().filter(function (j) { return j !== i; })[0];
-      refreshTeams(); save();
-    };
-    el.appendChild(b);
-  });
+/* ------------------------------------------------------------------ picking teams
+   Two sides, each with a league and a team in it. Arrows step through them; a click on the league or the team opens the whole list. */
+var lastIn = { a: {}, b: {} }, pickFor = null;
+function sideTeam(side) { return side === 'a' ? st.settings.team : st.settings.opp; }
+function setTeam(side, i) {
+  var S = st.settings, other = side === 'a' ? S.opp : S.team, mine = sideTeam(side);
+  if (!T[i] || i === mine) return;
+  if (i === other) { if (mode === 'cup') return; if (side === 'a') S.opp = mine; else S.team = mine; }      // taking the other side's team swaps the two
+  if (side === 'a') { S.team = i; S.formation = ''; } else S.opp = i;
+  if (S.team === i && side !== 'a') S.formation = '';
+  lastIn.a[T[S.team].lg] = S.team; lastIn.b[T[S.opp].lg] = S.opp;
+  snd.stopPreview(); refreshTeams(); save();
+}
+function stepTeam(side, d) {
+  var me = sideTeam(side), other = side === 'a' ? st.settings.opp : st.settings.team, list = Teams.inLeague(T[me].lg), k = list.indexOf(me), n = list.length;
+  do { k = (k + d + n) % n; } while (list[k] === other && n > 1 && mode !== 'cup');
+  setTeam(side, list[k]);
+}
+function useLeague(side, id) {
+  var other = side === 'a' ? st.settings.opp : st.settings.team, list = Teams.inLeague(id).filter(function (i) { return i !== other || mode === 'cup'; }), was = lastIn[side][id];
+  if (!list.length) return false;
+  setTeam(side, list.indexOf(was) >= 0 ? was : list[0]); return true;
+}
+function stepLeague(side, d) {
+  var L = Teams.LEAGUES, n = L.length, k = 0, at = T[sideTeam(side)].lg;
+  for (var i = 0; i < n; i++) if (L[i].id === at) k = i;
+  for (var t = 0; t < n; t++) { k = (k + d + n) % n; if (useLeague(side, L[k].id)) return; }
+}
+function openPicker(side, what) {
+  var el = $('clubs'), me = sideTeam(side); el.innerHTML = ''; pickFor = { side: side, what: what };
+  var add = function (html, on, cls, fn) {
+    var b = document.createElement('button'); b.className = 'club' + cls; b.type = 'button'; b.innerHTML = html; b.setAttribute('aria-pressed', String(on));
+    b.onclick = function () { snd.ui(); closePicker(); fn(); }; el.appendChild(b); return b;
+  }, first = null;
+  if (what === 'lg') {
+    $('pk-title').textContent = side === 'a' ? 'Your league' : 'Their league';
+    Teams.LEAGUES.forEach(function (l) { var n = Teams.inLeague(l.id).length, on = T[me].lg === l.id, b = add('<span><b>' + esc(l.name) + '</b></span><small>' + n + ' teams</small>', on, ' lgrow', function () { useLeague(side, l.id); }); if (on) first = b; });
+  } else {
+    var lg = T[me].lg; $('pk-title').textContent = Teams.LEAGUES.filter(function (l) { return l.id === lg; })[0].name;
+    Teams.inLeague(lg).forEach(function (i) {
+      var t = T[i], longest = Math.max.apply(null, t.name.split(' ').map(function (w) { return w.length; }));
+      var b = add(crest(t) + '<span><b' + (longest > 9 ? ' class="long"' : '') + '>' + nm(t) + '</b><span class="stars">' + starsHtml(Teams.stars(t)) + '</span></span>', i === me, '', function () { setTeam(side, i); });
+      b.setAttribute('data-i', i); if (i === me) first = b;
+    });
+  }
+  $('picker').hidden = false; setCursor(first || el.querySelector('button')); if (first) first.scrollIntoView({ block: 'nearest' });
+}
+function closePicker() {
+  if ($('picker').hidden) return false;
+  $('picker').hidden = true; var back = pickFor && $(pickFor.side + '-' + pickFor.what); pickFor = null; if (back) setCursor(back);
+  return true;
 }
 
 function refreshCheer(typing) {
@@ -153,27 +177,30 @@ function hearCheer() {
   b.textContent = 'Stop'; snd.preview(cheerOf(T[st.settings.team]), function () { b.textContent = 'Hear it'; });
 }
 
+function fillSide(x, t, kit, shape) {
+  var name = $(x === 'a' ? 'p-name' : 'b-name'), bars = $(x === 'a' ? 'p-bars' : 'b-bars');
+  $(x + '-lg').textContent = Teams.LEAGUES.filter(function (l) { return l.id === t.lg; })[0].name;
+  name.innerHTML = nm(t); $(x + '-crest').innerHTML = Crests.svg(t); setStars($(x + '-stars'), Teams.stars(t));
+  bars.innerHTML = [['ATT', t.rating.att], ['MID', t.rating.mid], ['DEF', t.rating.def]].map(function (b) { return '<div><span>' + b[0] + '</span> <b>' + b[1] + '</b></div>'; }).join('');
+  $(x === 'a' ? 'p-form' : 'b-form').textContent = 'Lines up ' + shape;
+  drawKit($(x === 'a' ? 'kit' : 'kit-b'), kit);
+}
 function refreshTeams() {
-  var s = st.settings, t = T[s.team], list = $('clubs').children;
-  for (var i = 0; i < list.length; i++) list[i].setAttribute('aria-pressed', String(+list[i].getAttribute('data-i') === s.team));
-  $('teams-mode').textContent = mode === 'cup' ? 'The cup: three ties to win it' : 'Quick match';
-  chips('o-pool', POOLS, s.pool, function (v) { if (v !== s.pool) { usePool(v); buildTeams(); } });
-  $('pool-note').textContent = s.pool === 'real' ? 'Unofficial: plain kits and no badges. Line-ups as of ' + Teams.asOf + '.' : s.pool === 'nation' ? 'Plain kits in national colours. Line-ups as of ' + Teams.asOf + ', numbered 1 to 11.' : 'Made up for this game.';
-  t = T[s.team]; refreshCheer();
-  $('p-name').innerHTML = nm(t);
-  var form = s.formation || t.formation;
-  $('p-form').textContent = 'Lines up ' + form;
-  var bars = [['Attack', t.rating.att], ['Midfield', t.rating.mid], ['Defence', t.rating.def], ['Keeper', t.rating.gk]];
-  $('p-bars').innerHTML = bars.map(function (b) { return '<span class="label">' + b[0] + '</span><div class="bar"><i style="width:' + clamp((b[1] - 60) / 30 * 100, 5, 100) + '%"></i></div><b>' + b[1] + '</b>'; }).join('');
-  drawKit(t);
-  $('l-opp').hidden = $('o-opp').hidden = mode === 'cup';
-  if (mode !== 'cup') chips('o-opp', poolIdx().filter(function (i) { return i !== s.team; }).map(function (i) { return [i, T[i].short]; }), s.opp, function (v) { s.opp = v; });
+  var s = st.settings, t = T[s.team], o = T[s.opp], cup = mode === 'cup', kits = cup ? [t.kit, o.kit] : Teams.kitsFor(t, o), form = s.formation || t.formation;
+  lastIn.a[t.lg] = s.team; lastIn.b[o.lg] = s.opp;
+  $('teams-mode').textContent = cup ? 'The cup: three ties to win it' : 'Quick match';
+  $('teams-title').textContent = cup ? 'Pick your team' : 'Pick the teams';
+  fillSide('a', t, kits[0], form); fillSide('b', o, kits[1], o.formation);
+  $('side-b').hidden = cup; $('side-cup').hidden = !cup; document.querySelector('#versus .vs').hidden = cup;
+  $('pool-note').textContent = t.group === 'club' ? 'This club is made up for this game.' : 'Unofficial: plain kits, and badges drawn for this game. Line-ups as of ' + Teams.asOf + (t.group === 'nation' ? ', numbered 1 to 11.' : '.');
+  $('pad-note').hidden = !padWas; if (padWas) $('pad-note').textContent = 'Left and right change the row you are on. L1 and R1 change your league. The right stick changes the opponent: sideways for the team, up and down for the league.';
+  refreshCheer();
   chips('o-form', Object.keys(Sim.FORMATIONS).map(function (f) { return [f, f]; }), form, function (v) { s.formation = v; });
   chips('o-diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], s.difficulty, function (v) { s.difficulty = v; });
   chips('o-half', [[120, '2 min'], [180, '3 min'], [300, '5 min']], s.half, function (v) { s.half = v; });
   chips('o-off', [[true, 'On'], [false, 'Off']], s.offside, function (v) { s.offside = v; });
   chips('o-assist', [[true, 'On'], [false, 'Off']], s.assist, function (v) { s.assist = v; });
-  $('b-start').firstChild.textContent = mode === 'cup' ? 'Make the draw' : 'Kick off v ' + T[s.opp].short;
+  $('b-start').firstChild.textContent = cup ? 'Make the draw' : 'Kick off v ' + o.short;
 }
 
 /* ------------------------------------------------------------------ player names */
@@ -211,7 +238,7 @@ function closeSquad() { refreshTeams(); show('teams'); setCursor($('b-squad')); 
 /* ------------------------------------------------------------------ cup */
 function newCup() {
   // eight teams: yours plus seven drawn from the same pool
-  var me = st.settings.team, rest = poolIdx(T[me].group).filter(function (k) { return k !== me; }), i, j, x;
+  var me = st.settings.team, rest = groupIdx(T[me].group).filter(function (k) { return k !== me; }), i, j, x;
   var mix = function (a) { for (var q = a.length - 1; q > 0; q--) { j = Math.floor(Math.random() * (q + 1)); x = a[q]; a[q] = a[j]; a[j] = x; } return a; };
   var order = mix([me].concat(mix(rest).slice(0, 7)));
   var blank = function () { return { a: -1, b: -1, score: null, pens: null, w: -1 }; };
@@ -296,7 +323,7 @@ function tickConfetti(dt) {
 /* ------------------------------------------------------------------ matches */
 function startDemo() {
   stopSinging(); fans = null;
-  var pool = poolIdx(Math.random() < 0.6 ? 'real' : 'nation'), ai = Math.floor(Math.random() * pool.length);
+  var pool = groupIdx(Math.random() < 0.6 ? 'real' : 'nation'), ai = Math.floor(Math.random() * pool.length);
   var a = pool[ai], b = pool[(ai + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length];
   match = new Sim.Match({ home: teamOf(a), away: teamOf(b), halfSeconds: 300, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   isDemo = true; paused = false; acc = 0; demoT = -1; fullT = -1; rec = null; replay = null; document.body.classList.remove('replaying'); $('replay').hidden = true;
@@ -318,6 +345,7 @@ function startMatch(o) {
   R.setMatch(match, wordsFor(T[o.home], T[o.away]));
   var k = R.kits;
   $('s-k0').style.background = k[0].shirt; $('s-k1').style.background = k[1].shirt;
+  $('s-b0').innerHTML = Crests.svg(T[o.home]); $('s-b1').innerHTML = Crests.svg(T[o.away]);
   setText('s-n0', match.teams[0].data.short); setText('s-n1', match.teams[1].data.short);
   setText('pn0', match.teams[0].data.short); setText('pn1', match.teams[1].data.short);
   $('pens').hidden = true; $('banner').classList.remove('on'); $('lower').classList.remove('on');
@@ -435,7 +463,7 @@ function showBreak() {
   var title = kind === 'half' ? 'Half-time' : kind === 'pens' ? 'Level. Penalties' : 'Full-time';
   if (kind === 'full' && you) title = m.winner < 0 ? 'Full-time: a draw' : (m.winner === m.human ? 'Full-time: you win' : 'Full-time: beaten');
   $('br-title').textContent = title;
-  $('br-n0').innerHTML = nm(a.data); $('br-n1').innerHTML = nm(b.data);
+  $('br-n0').innerHTML = nm(a.data) + Crests.svg(a.data); $('br-n1').innerHTML = Crests.svg(b.data) + nm(b.data);
   $('br-sc').textContent = a.score + ' - ' + b.score;
   var g0 = [], g1 = [];
   m.goals.forEach(function (g) { (g.team === 0 ? g0 : g1).push(esc(g.name) + ' ' + g.minute + "'" + (g.og ? ' (og)' : '')); });
@@ -544,10 +572,12 @@ addEventListener('keydown', function (e) {
   if (c === 'Escape') {
     if (cur === 'pause') togglePause();
     else if (cur === 'help') show(helpFrom);
-    else if (cur === 'teams') show('title');
+    else if (cur === 'teams') { if (!closePicker()) show('title'); }
     else if (cur === 'squad') closeSquad();
-  } else if (cur === 'pause' && (binds.key.pause || []).indexOf(c) >= 0) togglePause();
+  } else if (ARROWS[c] && cur && !(e.target && /^(SELECT|TEXTAREA)$/.test(e.target.tagName))) { e.preventDefault(); setDev('key'); moveFocus(ARROWS[c]); }
+  else if (cur === 'pause' && (binds.key.pause || []).indexOf(c) >= 0) togglePause();
 });
+var ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 addEventListener('keyup', function (e) {
   var c = e.code, acts = keyIx[c];
   if (acts && keys[c] && inPlay() && acts.some(function (a) { return CHARGES[a]; })) edge.shootUp = true;
@@ -591,17 +621,23 @@ function lostPad(was) {
 }
 
 /* Menus: the d-pad or left stick moves, cross selects, circle goes back, L1 and R1 change tab. */
+var rsDir = '';
 function menuPad(a, b, dt) {
   var hit = function (n) { return b[n] && !a[n]; };
   var dir = b.up || b.ly > 0.6 ? 'up' : b.down || b.ly < -0.6 ? 'down' : b.left || b.lx < -0.6 ? 'left' : b.right || b.lx > 0.6 ? 'right' : '';
   if (dir !== navDir) { navDir = dir; navT = 0.38; if (dir) moveFocus(dir); }
   else if (dir && (navT -= dt) <= 0) { navT = 0.12; moveFocus(dir); }
   var scr = cur && $('scr-' + cur); if (!scr) return;
+  if (cur === 'teams' && $('picker').hidden) {      // the right stick is the opponent's: sideways for the team, up and down for the league
+    var rs = Math.abs(b.rx) > 0.6 ? (b.rx > 0 ? 'r' : 'l') : Math.abs(b.ry) > 0.6 ? (b.ry > 0 ? 'u' : 'd') : '';
+    if (rs !== rsDir) { rsDir = rs; if (rs && mode !== 'cup') { snd.ui(); if (rs === 'r' || rs === 'l') stepTeam('b', rs === 'r' ? 1 : -1); else stepLeague('b', rs === 'd' ? 1 : -1); } }
+  }
   if (hit('cross')) { if (cursor && scr.contains(cursor) && cursor.offsetParent !== null) cursor.click(); else focusFirst(scr); }
-  else if (hit('circle')) { if (cur === 'teams') show('title'); else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'pause') togglePause(); }
+  else if (hit('circle')) { if (cur === 'teams') { if (!closePicker()) show('title'); } else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'pause') togglePause(); }
   else if (hit('options')) { var p = scr.querySelector('.btn.primary:not([hidden]):not([disabled])'); if (p) p.click(); }
   else if (hit('l1') || hit('r1')) {
-    var tabs = $(cur === 'teams' ? 'o-pool' : cur === 'help' ? 'help-tabs' : 'o-pool').children, on = 0, n = tabs.length; if (cur !== 'teams' && cur !== 'help') return;
+    if (cur === 'teams') { if ($('picker').hidden) { snd.ui(); stepLeague(cursor && $('side-b').contains(cursor) && mode !== 'cup' ? 'b' : 'a', hit('r1') ? 1 : -1); } return; }
+    var tabs = $('help-tabs').children, on = 0, n = tabs.length; if (cur !== 'help') return;
     for (var i = 0; i < n; i++) if (tabs[i].getAttribute('aria-pressed') === 'true') on = i;
     tabs[(on + (hit('r1') ? 1 : n - 1)) % n].click();
   }
@@ -609,9 +645,12 @@ function menuPad(a, b, dt) {
 /* The nearest button in that direction, preferring ones in line with where we are. */
 function moveFocus(dir) {
   var scr = cur && $('scr-' + cur); if (!scr) return;
-  var all = [].filter.call(scr.querySelectorAll('button'), function (el) { return !el.disabled && el.offsetParent !== null; }), at = cursor;
-  if (all.indexOf(at) < 0) { focusFirst(scr); return; }
-  var r = at.getBoundingClientRect(), side = dir === 'left' || dir === 'right', fwd = dir === 'right' || dir === 'down', best = null, bs = 1e9;
+  var box = cur === 'teams' && !$('picker').hidden ? $('picker') : scr, side = dir === 'left' || dir === 'right';
+  var all = [].filter.call(box.querySelectorAll('button'), function (el) { return !el.disabled && el.offsetParent !== null && !el.classList.contains('arrow'); }), at = cursor;
+  if (all.indexOf(at) < 0) { setCursor(box === scr ? (scr.querySelector('.btn.primary:not([hidden])') || all[0]) : all[0]); return; }
+  var spin = at.getAttribute('data-spin');
+  if (spin && side) { snd.ui(); $(spin + (dir === 'right' ? '-next' : '-prev')).click(); return; }      // on a league or a team, sideways changes it
+  var r = at.getBoundingClientRect(), fwd = dir === 'right' || dir === 'down', best = null, bs = 1e9;
   all.forEach(function (el) {
     if (el === at) return;
     var q = el.getBoundingClientRect(), along = side ? (fwd ? q.left - r.right : r.left - q.right) : (fwd ? q.top - r.bottom : r.top - q.bottom);
@@ -927,7 +966,7 @@ function boot(data) {
     document.fonts.ready.then(function () { R.setFont(fam); });
   }
   snd.muted = !st.settings.sound; $('t-sound').textContent = st.settings.sound ? 'SND' : 'OFF';
-  buildTeams(); refreshTeams(); refreshTitle(); setupTouch();
+  refreshTeams(); refreshTitle(); setupTouch();
   startDemo(); show('title');
 
   var click = function (id, fn) { $(id).addEventListener('click', function () { snd.init(); snd.ui(); fn(); }); };
@@ -937,6 +976,13 @@ function boot(data) {
   click('b-help', function () { openHelp('title'); });
   click('b-help-ok', function () { capture = null; show(helpFrom); });
   click('b-back', function () { show('title'); });
+  ['a', 'b'].forEach(function (x) {
+    click(x + '-lg-prev', function () { stepLeague(x, -1); }); click(x + '-lg-next', function () { stepLeague(x, 1); });
+    click(x + '-tm-prev', function () { stepTeam(x, -1); }); click(x + '-tm-next', function () { stepTeam(x, 1); });
+    click(x + '-lg', function () { openPicker(x, 'lg'); }); click(x + '-tm', function () { openPicker(x, 'tm'); });
+  });
+  click('pk-close', closePicker);
+  $('picker').addEventListener('click', function (e) { if (e.target === $('picker')) closePicker(); });
   click('b-squad', openSquad);
   click('b-sq-ok', closeSquad);
   click('b-sq-reset', function () { delete st.squads[T[st.settings.team].id]; save(); openSquad(); });
@@ -1004,7 +1050,12 @@ window.__fc = {
   until: function (fn, maxSec) { var n = 0, lim = (maxSec || 60) * 60; while (n < lim && match && !fn(match)) { hookStep(); n++; } return n / 60; },
   get replay() { return replay; }, get binds() { return binds; }, get capture() { return capture; },
   press: function (name) { edge[name] = true; }, keys: function () { return keys; }, screen: function () { return cur; },
-  get fans() { return fans; }, sound: snd
+  get fans() { return fans; }, sound: snd,
+  /* put a team on each side, by name or scoreboard code */
+  pick: function (home, away) {
+    var find = function (q) { var i; for (i = 0; i < T.length; i++) if (T[i].name === q || T[i].short === q) return i; for (i = 0; i < T.length; i++) if (T[i].name.indexOf(q) >= 0) return i; return -1; };
+    if (home) setTeam('a', find(home)); if (away) setTeam('b', find(away));
+  }
 };
 
 /* On its own web address the game can be put on a phone's home screen and played with no connection, and the screen is kept awake

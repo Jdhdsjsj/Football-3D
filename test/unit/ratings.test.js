@@ -6,16 +6,18 @@ const rated = (id, name) => { const [t, i] = who(id, name); return t.players[i].
 const match = (a, b, o) => { const m = new Sim.Match(Object.assign({ home: team(a), away: team(b), human: 0, halfSeconds: 180, seed: 5 }, o)); let n = 0; while (m.state !== 'play' && n++ < 900) { if (m.state === 'restart' && m.restart.ready) m.input.pass = true; m.step(DT); } return m; };
 const inMatch = (m, side, name) => m.teams[side].players.find(p => p.name === name);
 
-test('all 34 real teams have a rating for each of their eleven players', () => {
+test('all 86 real teams have a rating for each of their eleven players', () => {
   let est = 0, n = 0;
   for (const t of TEAMS) { if (t.group === 'club') { assert.ok(t.players.every(p => !p.r), t.id + ' is invented and has none'); continue; }
-    for (const p of t.players) { n++; assert.ok(p.r, t.id + ' ' + p.name + ' has no rating'); assert.ok(p.r.ovr >= 60 && p.r.ovr <= 95, p.name + ' ' + p.r.ovr); if (p.r.est) est++; else for (const k of ['pac', 'sho', 'pas', 'dri', 'def', 'phy']) assert.ok(p.r[k] >= 20 && p.r[k] <= 99, p.name + ' ' + k + ' ' + p.r[k]); } }
-  assert.equal(n, 374); assert.ok(est > 0 && est <= 20, est + ' are estimates');
+    for (const p of t.players) { n++; assert.ok(p.r, t.id + ' ' + p.name + ' has no rating'); assert.ok(p.r.ovr >= 50 && p.r.ovr <= 95, p.name + ' ' + p.r.ovr); if (p.r.est) est++; else for (const k of ['pac', 'sho', 'pas', 'dri', 'def', 'phy']) assert.ok(p.r[k] >= 15 && p.r[k] <= 99, p.name + ' ' + k + ' ' + p.r[k]); } }
+  assert.equal(n, 946); assert.ok(est > 0 && est <= 50, est + ' are estimates');
 });
 test('the numbers are the looked-up ones', () => {
   assert.deepEqual(rated('rma', 'Mbappé'), { ovr: 91, pac: 96, sho: 91, pas: 80, dri: 92, def: 29, phy: 76 }); assert.equal(rated('bay', 'Kane').sho, 94); assert.equal(rated('bay', 'Kane').pac, 62);
   assert.equal(rated('mun', 'Maguire').pac, 35); assert.equal(rated('fen', 'Ederson').ovr, 82); assert.equal(rated('gal', 'Osimhen').ovr, 85); assert.equal(rated('tur', 'Çalhanoğlu').pas, 85); assert.equal(rated('tra', 'Salah').ovr, 87);
-  assert.equal(rated('eng', 'Quansah').est, true); assert.equal(rated('fra', 'Mbappé').ovr, 91, 'the same player has the same rating for club and country');
+  assert.equal(rated('usa', 'Freese').est, true); assert.equal(rated('eng', 'Quansah').ovr, 77); assert.equal(rated('lev', 'Quansah').pac, 80);
+  assert.deepEqual(rated('mia', 'Messi'), { ovr: 89, pac: 76, sho: 87, pas: 89, dri: 90, def: 33, phy: 63 }); assert.equal(rated('arg', 'Messi').ovr, 89); assert.equal(rated('nas', 'Ronaldo').sho, 88); assert.equal(rated('nor', 'Haaland').ovr, 91);
+  assert.equal(rated('kon', 'Masuaku').ovr, 75); assert.equal(rated('cor', 'Söyüncü').def, 73); assert.equal(rated('sam', 'Bayo').est, true); assert.equal(rated('tot', 'Tonali').ovr, 85); assert.equal(rated('pto', 'Diogo Costa').ovr, 86); assert.equal(rated('fra', 'Mbappé').ovr, 91, 'the same player has the same rating for club and country');
 });
 test('a team is as strong as the men in it: the ratings shown for a real side are the averages of its players', () => {
   const t = team('rma'), form = Sim.FORMATIONS[t.formation], avg = role => { const a = t.players.filter((p, i) => form[i][0] === role).map(p => p.r.ovr); return Math.round(a.reduce((x, y) => x + y, 0) / a.length); };
@@ -29,7 +31,7 @@ test('on the pitch a quick man is quicker, a finisher finishes, a defender tackl
 });
 test('two matches with the same sides give a player the same ability: there is no luck in a rated player', () => { const a = inMatch(match('rma', 'bay', { seed: 1 }), 0, 'Vinícius'), b = inMatch(match('rma', 'bay', { seed: 99 }), 0, 'Vinícius'); assert.equal(a.pace, b.pace); assert.equal(a.shot, b.shot); assert.equal(a.pass, b.pass); });
 test('a player whose rating had to be estimated plays to that overall for his position', () => {
-  const m = match('eng', 'fra'), q = inMatch(m, 0, 'Quansah'), g = inMatch(m, 0, 'Guéhi'); assert.equal(q.ovr, 78); assert.ok(q.tackle > 0.6 && q.tackle < g.tackle, q.tackle + ' v ' + g.tackle); assert.ok(q.shot < 0.5 && q.pace > 7 && q.pace < 8.3);
+  const m = match('mun', 'fra'), q = inMatch(m, 0, 'Yoro'), g = inMatch(m, 1, 'Saliba'); assert.equal(q.ovr, 81); assert.ok(q.tackle > 0.6 && q.tackle < g.tackle, q.tackle + ' v ' + g.tackle); assert.ok(q.shot < 0.5 && q.pace > 7 && q.pace < 8.3);
 });
 test('invented clubs are as they were: every player at his team\'s level, and free to try any skill move', () => {
   const m = new Sim.Match({ home: TEAMS[0], away: TEAMS[1], human: 0, halfSeconds: 180, seed: 3 }), p = m.teams[0].players[9]; assert.equal(p.stars, 5); assert.equal(p.ovr, TEAMS[0].rating.att);

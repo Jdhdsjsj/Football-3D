@@ -6,13 +6,15 @@ Tarayıcıda oynanan, 11'e 11 arcade futbol oyunu. Kurulum yok: linki aç, oyna.
 
 - Bilgisayarda klavye ya da oyun kolu (DualSense dahil), telefonda dokunmatik tuşlar.
 - Telefonda tarayıcı menüsünden "Ana ekrana ekle" dersen tam ekran bir uygulama gibi açılır ve internetsiz de çalışır.
-- Kupa, hızlı maç, gerçek kulüp ve milli takım isimleri, yetenek hareketleri, plase ve sert şutlar.
+- Kupa, hızlı maç, yetenek hareketleri, plase ve sert şutlar.
+- 94 takım: Süper Lig'in 18 kulübünün tamamı dahil 54 gerçek kulüp, 32 milli takım ve bu oyun için uydurulmuş 8 kulüp. Takım seçme ekranında iki taraf yan yana durur; lig ve takım oklarla değişir, her takımın yıldızı ve hücum / orta saha / savunma puanı görünür.
+- Her takımın bu oyun için çizilmiş kendi arması vardır: bir şekil, takım renklerinde bir desen. İçlerinde yazı yoktur ve hiçbiri gerçek bir kulüp armasından alınmamıştır.
 - Gol tekrarları, topun arkasından atılan penaltı ve serbest vuruşlar (halka zamanlaması, baraj, falso, uçuş çizgisi).
 - Her oyuncunun kendi puanı var: hız, şut, pas, dripling, savunma ve fizik sahada fark yaratır.
 - Controls sayfasından klavye tuşları ve kol düğmeleri tek tek değiştirilebilir.
 - Tribün, taraftarların gerçekten attığı kısa tezahüratları söyler; istersen kendi tezahüratını yazarsın.
 
-Takım ve oyuncu isimleri düz yazı olarak kullanılır; resmi arma, forma tasarımı ya da sponsor yoktur. Oyun hiçbir kulüp, federasyon ya da oyun şirketiyle bağlantılı değildir.
+Takım ve oyuncu isimleri düz yazı olarak kullanılır; resmi arma, forma tasarımı ya da sponsor yoktur (armalar bu oyuna özgü çizimlerdir). Oyun hiçbir kulüp, federasyon ya da oyun şirketiyle bağlantılı değildir.
 
 Oyuncu puanları, EA SPORTS FC 27'nin herkese açık puan sayfalarında Aralık 2026'da görülen değerleri izler; kadro ekranında `~` ile başlayanlar orada bulunamadığı için tahmindir. Tezahüratlar kısa, bilinen taraftar sloganlarıdır; marş ve şarkı sözü ya da ezgisi kullanılmaz. Bütün sesler tarayıcıda üretilir, ses dosyası yoktur.
 
@@ -31,4 +33,4 @@ node test/e2e.js                   # tarayıcı kontrolleri (Chrome + Playwright
 
 ---
 
-Floodlight Cup is an original 11v11 arcade football game for the browser. Team and player names appear as plain text only, with no official badges, kits or sponsors. It is not affiliated with any club, federation or game publisher.
+Floodlight Cup is an original 11v11 arcade football game for the browser. Team and player names appear as plain text only, with no official badges, kits or sponsors; every team's badge is an original drawing made for this game. It is not affiliated with any club, federation or game publisher.

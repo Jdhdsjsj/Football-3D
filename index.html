@@ -78,9 +78,50 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
 
 <!-- ============ Team select ============ -->
 <style>
-#scr-teams{flex-direction:column;gap:clamp(10px,1.6vw,18px);overflow:hidden}
+#scr-teams{flex-direction:column;gap:clamp(8px,1.4vw,16px);overflow:hidden}
+.tscroll{display:flex;flex-direction:column;gap:clamp(8px,1.2vw,14px);min-height:0;flex:1;overflow:auto;padding:2px}
+.versus{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(8px,1.4vw,20px);align-items:stretch}
+.vs{align-self:center;font:900 clamp(22px,3vw,40px)/1 var(--display);color:var(--muted);text-transform:uppercase}
+.tside{background:var(--slab);border:1px solid var(--line);border-top:4px solid var(--line);padding:clamp(8px,1.1vw,14px);display:flex;flex-direction:column;gap:8px;min-width:0}
+#side-a{border-top-color:var(--amber)}
+.tside .who{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.spin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:stretch}
+.arrow{min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--slab-2);cursor:pointer;padding:0;display:grid;place-items:center}
+.arrow svg{width:11px;height:18px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:square}
+.arrow:hover{background:#22305c}
+.arrow:active{background:var(--amber);color:#17120a}
+.mid{border:1px solid var(--line);background:var(--night);cursor:pointer;min-width:0;padding:6px 10px}
+.mid:hover{border-color:var(--amber)}
+.mid.lg{font:700 clamp(13px,1.35vw,16px)/1.1 var(--body);letter-spacing:.12em;text-transform:uppercase}
+.mid.tm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(8px,1.4vw,18px);align-items:center;text-align:left;padding:8px clamp(8px,1.2vw,14px)}
+.badge{display:block;width:clamp(64px,min(8vw,13vh),104px);aspect-ratio:1}
+.badge svg{width:100%;height:100%;display:block}
+.mid.tm b{display:block;font:900 clamp(19px,2.9vw,40px)/.95 var(--display);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
+.stars{display:inline-flex;gap:2px;margin-top:7px;vertical-align:top}
+.stars svg{width:clamp(13px,1.6vw,20px);height:auto;display:block}
+.stars .dim{fill:#2a3767}.stars .lit{fill:var(--amber)}
+.foot{display:flex;gap:10px;align-items:center}
+.foot canvas{width:50px;height:56px;flex:none}
+.foot .chip{white-space:nowrap}
+.amd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:1;min-width:0}
+.amd div{background:var(--night);border:1px solid var(--line);padding:5px 8px 4px;display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0}
+.amd span{font:700 11px/1 var(--body);letter-spacing:.12em;color:var(--muted)}
+.amd b{font:900 clamp(17px,2.1vw,26px)/1 var(--display);font-variant-numeric:tabular-nums}
+.cupnote{justify-content:center;gap:10px}.cupnote p{margin:0;color:#d3daf2;max-width:44ch}
+.cupnote[hidden]{display:none}
+.panel.setup{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px clamp(14px,2.4vw,30px);align-items:start}
+.setup .cheer{border-block:0;padding:0;grid-template-columns:minmax(0,1fr)}.setup .cheer .fine{grid-column:1}
+@media (max-width:1000px){.panel.setup{grid-template-columns:minmax(0,1fr)}}
+.picker{position:absolute;inset:0;z-index:4;background:rgba(7,11,24,.94);display:flex;padding:clamp(10px,3vw,40px);overflow:auto}
+.picker[hidden]{display:none}
+.pcard{margin:auto;width:min(1040px,100%);background:var(--slab);border:1px solid var(--line);border-top:5px solid var(--amber);padding:clamp(10px,1.6vw,18px);display:flex;flex-direction:column;gap:12px}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:12px}.phead h3{font-size:clamp(24px,3.4vw,40px);font-weight:900}
+.club.lgrow{grid-template-columns:minmax(0,1fr) auto;min-height:52px}
+.club .stars{margin-top:3px}.club .stars svg{width:12px}
+@media (max-width:760px){.versus{grid-template-columns:minmax(0,1fr)}.vs{display:none}.badge{width:64px}.mid.tm b{font-size:clamp(19px,6vw,30px)}.foot{flex-wrap:wrap}.amd{flex:1 1 100%}}
+@media (max-height:560px) and (min-width:761px){.badge{width:64px}#scr-teams h2{font-size:clamp(28px,4.4vw,48px)}}
 #scr-teams header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
-#scr-teams h2{font-size:clamp(36px,6vw,72px);font-weight:900}
+#scr-teams h2{font-size:clamp(32px,min(6vw,9vh),72px);font-weight:900}
 .pick{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(12px,2vw,24px);min-height:0;flex:1;overflow:auto;align-items:start;padding:2px}
 @media (max-width:760px){.pick{grid-template-columns:minmax(0,1fr)}}
 .clubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;align-content:start}
@@ -90,7 +131,7 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
 .club b{display:block;font:800 clamp(14px,1.75vw,18px)/1.04 var(--display);text-transform:uppercase;letter-spacing:.03em;overflow-wrap:break-word}
 .club small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .club b.long{font-size:clamp(12px,1.45vw,15px)}
-.crest{width:44px;height:50px;display:block}
+.crest{width:44px;height:44px;display:block}
 .panel{background:var(--slab);border:1px solid var(--line);padding:clamp(10px,1.3vw,16px) clamp(12px,1.6vw,20px);display:flex;flex-direction:column;gap:9px;min-width:0}
 .panel h3{font-size:clamp(28px,3.6vw,44px);font-weight:900}
 .tabs{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
@@ -119,28 +160,42 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 </style>
 <section class="screen scrim" id="scr-teams" hidden>
   <header>
-    <div><span class="label" id="teams-mode">The cup</span><h2>Pick your team</h2></div>
+    <div><span class="label" id="teams-mode">The cup</span><h2 id="teams-title">Pick the teams</h2></div>
     <div class="row"><button class="btn" id="b-back"><span>Back</span></button><button class="btn primary" id="b-start"><span>Kick off</span></button></div>
   </header>
-  <div class="tabs"><div class="chips" id="o-pool"></div><span class="fine" id="pool-note"></span></div>
-  <div class="pick">
-    <div class="clubs" id="clubs"></div>
-    <div class="panel">
-      <div class="head"><canvas id="kit" width="172" height="192"></canvas><div><span class="label" id="p-form">4-3-3</span><h3 id="p-name">Club</h3></div><button class="chip" type="button" id="b-squad">Player names</button></div>
-      <div class="bars" id="p-bars"></div>
-      <div class="cheer">
-        <label class="label" for="cheer-in">Fans sing</label>
-        <div><input id="cheer-in" type="text" maxlength="48" autocomplete="off" spellcheck="false"><button class="chip" type="button" id="cheer-play">Hear it</button><button class="chip" type="button" id="cheer-reset" hidden>Undo</button></div>
-        <span class="fine">Type your own, spelled the way it sounds.</span>
-      </div>
-      <div class="opt two">
-        <span class="label" id="l-opp">Opponent</span><div class="chips all" id="o-opp"></div>
-        <span class="label">Shape</span><div class="chips all" id="o-form"></div>
-        <span class="label">Level</span><div class="chips" id="o-diff"></div><span class="label">Assist</span><div class="chips" id="o-assist"></div>
-        <span class="label">Each half</span><div class="chips" id="o-half"></div><span class="label">Offside</span><div class="chips" id="o-off"></div>
-      </div>
+  <div class="tscroll">
+  <div class="versus" id="versus">
+    <div class="tside" id="side-a">
+      <div class="who"><span class="label">You</span><span class="label" id="p-form">4-3-3</span></div>
+      <div class="spin"><button class="arrow" type="button" id="a-lg-prev" aria-label="Previous league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid lg" type="button" id="a-lg" data-spin="a-lg">League</button><button class="arrow" type="button" id="a-lg-next" aria-label="Next league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      <div class="spin"><button class="arrow" type="button" id="a-tm-prev" aria-label="Previous team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid tm" type="button" id="a-tm" data-spin="a-tm"><span class="badge" id="a-crest"></span><span class="nm"><b id="p-name">Club</b><span class="stars" id="a-stars"></span></span></button><button class="arrow" type="button" id="a-tm-next" aria-label="Next team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      <div class="foot"><div class="amd" id="p-bars"></div><canvas id="kit" width="172" height="192"></canvas><button class="chip" type="button" id="b-squad">Player names</button></div>
+    </div>
+    <div class="vs" aria-hidden="true">v</div>
+    <div class="tside" id="side-b">
+      <div class="who"><span class="label">Opponent</span><span class="label" id="b-form">4-3-3</span></div>
+      <div class="spin"><button class="arrow" type="button" id="b-lg-prev" aria-label="Previous league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid lg" type="button" id="b-lg" data-spin="b-lg">League</button><button class="arrow" type="button" id="b-lg-next" aria-label="Next league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      <div class="spin"><button class="arrow" type="button" id="b-tm-prev" aria-label="Previous team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid tm" type="button" id="b-tm" data-spin="b-tm"><span class="badge" id="b-crest"></span><span class="nm"><b id="b-name">Club</b><span class="stars" id="b-stars"></span></span></button><button class="arrow" type="button" id="b-tm-next" aria-label="Next team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      <div class="foot"><div class="amd" id="b-bars"></div><canvas id="kit-b" width="172" height="192"></canvas></div>
+    </div>
+    <div class="tside cupnote" id="side-cup" hidden><span class="label">The cup</span><p>Eight teams and three ties to win it. Your seven rivals are drawn from the same kind of team as yours: clubs meet clubs, countries meet countries.</p></div>
+  </div>
+  <span class="fine" id="pool-note"></span>
+  <span class="fine" id="pad-note" hidden></span>
+  <div class="panel setup">
+    <div class="cheer">
+      <label class="label" for="cheer-in">Fans sing</label>
+      <div><input id="cheer-in" type="text" maxlength="48" autocomplete="off" spellcheck="false"><button class="chip" type="button" id="cheer-play">Hear it</button><button class="chip" type="button" id="cheer-reset" hidden>Undo</button></div>
+      <span class="fine">Type your own, spelled the way it sounds.</span>
+    </div>
+    <div class="opt two">
+      <span class="label">Shape</span><div class="chips all" id="o-form"></div>
+      <span class="label">Level</span><div class="chips" id="o-diff"></div><span class="label">Assist</span><div class="chips" id="o-assist"></div>
+      <span class="label">Each half</span><div class="chips" id="o-half"></div><span class="label">Offside</span><div class="chips" id="o-off"></div>
     </div>
   </div>
+  </div>
+  <div class="picker" id="picker" hidden><div class="pcard"><div class="phead"><h3 id="pk-title">Pick</h3><button class="chip" type="button" id="pk-close">Close</button></div><div class="clubs" id="clubs"></div></div></div>
 </section>
 
 <!-- ============ Cup bracket ============ -->
@@ -155,7 +210,7 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 .tie.mine{border-color:var(--amber)}
 .side{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;font:800 18px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
 .side+.side{border-top:1px solid var(--line)}
-.side .crest{width:26px;height:30px}
+.side .crest{width:28px;height:28px}
 .side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--amber)}
 .side.lost{color:var(--muted)}.side.lost em{color:var(--muted)}
@@ -177,6 +232,8 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 #score{position:absolute;left:clamp(10px,2vw,26px);top:clamp(10px,2vw,22px);display:flex;align-items:stretch;font:800 clamp(18px,2.2vw,26px)/1 var(--display);letter-spacing:.04em;text-transform:uppercase;box-shadow:0 6px 24px rgba(0,0,0,.45)}
 #score>div{display:flex;align-items:center;padding:8px 11px;background:rgba(9,14,32,.92)}
 #score .kitbar{width:7px;padding:0}
+#score .sb{padding:4px 0 4px 8px}#score .sb .crest{width:1.3em;height:1.3em}#s-b0+div{padding-left:7px}#s-b1{padding:4px 8px 4px 0}#score #s-n1{padding-right:7px}
+.final .crest{display:inline-block;width:.9em;height:.9em;vertical-align:-.08em;margin:0 .22em}
 #score .num{background:var(--amber);color:#17120a;min-width:1.5em;justify-content:center;font-weight:900;font-variant-numeric:tabular-nums}
 #score .clock{background:rgba(23,34,68,.95);font-variant-numeric:tabular-nums;min-width:3.6em;justify-content:center}
 #score .half{background:rgba(9,14,32,.92);color:var(--muted);font-size:.72em}
@@ -217,8 +274,8 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
 </style>
 <div id="hud" hidden>
   <div id="score">
-    <div class="kitbar" id="s-k0"></div><div id="s-n0">HOM</div><div class="num" id="s-g0">0</div>
-    <div class="num" id="s-g1">0</div><div id="s-n1">AWY</div><div class="kitbar" id="s-k1"></div>
+    <div class="kitbar" id="s-k0"></div><div class="sb" id="s-b0"></div><div id="s-n0">HOM</div><div class="num" id="s-g0">0</div>
+    <div class="num" id="s-g1">0</div><div id="s-n1">AWY</div><div class="sb" id="s-b1"></div><div class="kitbar" id="s-k1"></div>
     <div class="clock" id="s-clock">00:00</div><div class="half" id="s-half">1st</div>
   </div>
   <div id="pens" hidden><span id="pn0">HOM</span><div class="dots" id="pd0"></div><span id="pn1">AWY</span><div class="dots" id="pd1"></div></div>
@@ -2331,13 +2388,14 @@ root.Sim = Sim;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
-/* Floodlight Cup: the teams. Eight invented clubs, sixteen national teams, then eighteen real clubs.
+/* Floodlight Cup: the teams. Eight invented clubs, sixteen national teams and eighteen real clubs came first; thirty-six more
+   clubs (the rest of the Süper Lig among them) and sixteen more national teams were added on the end in December 2026.
    The order matters: saved cups point at teams by their place in this list, so new teams only ever go on the end.
    Real clubs and countries appear by name, in plain kits of their colours: no badges, no kit designs, no sponsors.
    Their players are the real ones: each club's usual eleven of the 2026-27 season with their shirt numbers, and each
    country's usual eleven from the autumn 2026 internationals wearing 1 to 11. The figures on the pitch stay generic
-   drawings, not likenesses. The player can type any names they like instead. Every cheer was written for this game;
-   none is a real fan song.
+   drawings, not likenesses. The player can type any names they like instead. The invented clubs' cheers were written for
+   this game; the real teams shout a short, well-known rallying cry of their fans (never a song's words or tune).
    A cheer is [words on the banner, how the crowd says them]. The second part is only needed where the spelling is not
    phonetic. It uses Turkish letter values, one vowel to a syllable: c as in jam, ç as in chip, ş as in ship, y as in yes. */
 (function (root) {
@@ -2389,7 +2447,7 @@ var NATIONS = [
   { id: 'mar', cheer: ["Dima Maghrib, dima Maghrib!", "di-ma mag-rib, di-ma mag-rib"], name: 'Morocco', short: 'MAR', kit: kit('#c1272d', GRN, '#c1272d', GRN), alt: kit(W, GRN, W, W, 'sash'), gk: '#ffd21a' },
   { id: 'por', cheer: ["Força Portugal, força Portugal!", "for-sa por-tu-gal, for-sa por-tu-gal"], name: 'Portugal', short: 'POR', kit: kit('#a3122b', YEL, GRN, '#a3122b'), alt: kit(W, '#a3122b', W, W), gk: '#35d0ff' },
   { id: 'bra', cheer: ["Brasil, Brasil, Brasil, Brasil!", "bra-ziw bra-ziw, bra-ziw bra-ziw"], name: 'Brazil', short: 'BRA', kit: kit('#f7d417', '#1f8a43', '#2053b4', W), alt: kit('#2053b4', '#f7d417', W, '#2053b4'), gk: '#9b5cff' },
-  { id: 'bel', cheer: ["Allez la Belgique, allez la Belgique !", "a-le la bel-jik, a-le la bel-jik"], name: 'Belgium', short: 'BEL', kit: kit(RED, K, K, YEL), alt: kit(YEL, K, K, YEL), gk: '#3ee08a' },
+  { id: 'bel', cheer: ["Allez la Belgique, allez la Belgique !", "a-le la bel-jik, a-le la bel-jik"], name: 'Belgium', short: 'BEL', kit: kit(RED, K, K, YEL), alt: kit(W, RED, W, W), gk: '#3ee08a' },
   { id: 'ned', cheer: ["Hup Holland, hup Holland!", "hüp ho-lant, hüp ho-lant"], name: 'Netherlands', short: 'NED', kit: kit('#f36c21', K, '#f36c21', '#f36c21'), alt: kit(NAVY, '#f36c21', NAVY, NAVY), gk: '#35d0ff' },
   { id: 'ger', cheer: ["Deutschland, Deutschland, Deutschland, Deutschland!", "doyç-lant doyç-lant, doyç-lant doyç-lant"], name: 'Germany', short: 'GER', kit: kit(W, K, K, W), alt: kit(K, RED, K, K), gk: '#ff7a1a' },
   { id: 'ita', cheer: ["Italia, Italia, forza Azzurri!", "i-ta-lya, i-ta-lya, for-tsa a-dzu-ri"], name: 'Italy', short: 'ITA', kit: kit('#2565c7', W, W, '#2565c7'), alt: kit(W, '#2565c7', '#2565c7', W), gk: '#ffd21a' },
@@ -2471,7 +2529,7 @@ var RATED = {
   esp: '85 84 81 76 85 49 82,81 79 56 71 74 81 82,86 78 44 69 77 85 81,84 53 52 76 70 85 79,86 75 64 79 78 84 78,90 62 78 86 81 85 81,86 60 77 83 82 77 73,90 86 84 87 93 38 61,90 76 75 89 91 77 75,83 78 75 83 82 66 68,84 71 86 81 84 45 74',
   arg: '85 83 81 82 85 50 85,~76,82 64 48 62 64 83 81,82 66 59 76 75 82 75,78 68 56 70 75 77 76,86 68 78 86 83 74 76,83 75 77 83 83 75 83,84 61 81 83 82 77 74,89 76 87 89 90 33 63,87 80 88 76 85 51 74,86 86 86 82 87 58 77',
   fra: '87 83 86 81 89 64 84,85 82 53 74 78 83 83,88 77 41 68 73 90 82,87 80 45 65 75 86 83,80 83 57 73 75 76 73,81 74 74 77 83 77 83,85 81 79 81 81 78 85,90 90 89 83 93 55 70,90 83 82 89 91 47 69,85 92 76 78 84 39 67,91 96 91 80 92 29 76',
-  eng: '85 84 80 89 87 57 82,84 71 55 72 75 86 80,~78,85 69 46 70 72 85 82,83 83 70 78 79 81 81,88 72 75 86 81 85 84,84 68 71 83 82 81 78,84 76 82 82 84 67 78,90 79 86 83 88 79 85,82 91 78 77 82 50 71,90 62 94 83 82 49 83',
+  eng: '85 84 80 89 87 57 82,84 71 55 72 75 86 80,77 80 48 62 69 77 76,85 69 46 70 72 85 82,83 83 70 78 79 81 81,88 72 75 86 81 85 84,84 68 71 83 82 81 78,84 76 82 82 84 67 78,90 79 86 83 88 79 85,82 91 78 77 82 50 71,90 62 94 83 82 49 83',
   mar: '82 80 82 76 86 38 81,88 92 79 81 82 82 81,75 57 37 55 57 75 78,74 61 32 63 63 74 73,80 74 64 76 78 78 71,77 64 63 76 76 72 75,80 75 56 74 79 75 76,81 80 73 78 84 33 63,78 81 66 76 83 38 56,79 77 73 78 82 68 72,83 83 78 77 83 55 82',
   por: '86 85 84 86 84 35 84,83 84 72 84 85 77 72,87 58 44 69 69 87 83,78 78 60 73 72 77 82,89 94 77 80 86 84 80,90 72 81 88 91 75 70,88 72 75 84 87 86 82,81 91 76 77 82 40 70,89 67 85 92 85 68 75,83 81 81 79 84 45 71,84 67 88 75 78 33 75',
   bra: '87 85 87 82 86 50 86,~80,87 74 56 75 73 89 78,89 64 44 64 66 91 84,~79,83 35 74 80 69 83 78,86 59 75 85 84 80 80,79 85 78 74 80 35 74,~82,89 93 85 80 91 31 71,88 91 86 85 87 54 76',
@@ -2495,7 +2553,7 @@ var RATED = {
   dor: '87 88 85 64 88 44 86,68 73 34 49 51 67 72,84 69 47 68 67 85 85,87 81 60 76 74 86 84,82 75 63 76 77 78 82,85 83 78 78 84 82 88,82 48 74 84 77 66 71,77 70 69 73 76 80 83,79 75 60 76 77 75 75,85 72 85 75 81 45 83,81 86 80 74 81 56 65',
   atl: '88 85 90 79 87 46 86,85 91 79 80 82 79 83,81 79 56 71 74 81 82,83 77 67 74 75 83 84,85 73 77 87 85 72 65,82 92 76 75 80 57 83,83 80 71 78 83 75 78,81 50 72 84 77 76 77,83 78 75 83 82 66 68,80 72 76 81 83 52 63,86 86 86 82 87 58 77',
   che: '~82,79 82 55 75 79 75 73,75 75 50 67 69 75 73,80 68 43 71 71 81 78,79 86 70 74 75 74 77,86 69 68 77 81 84 82,78 66 52 74 78 77 72,81 91 76 77 82 40 70,85 75 83 85 85 50 64,84 76 82 82 84 67 78,83 77 83 74 84 38 74',
-  mun: '82 80 83 77 83 45 82,~81,82 35 57 69 65 83 83,82 66 59 76 75 82 75,78 78 63 73 74 74 78,85 53 79 85 80 76 70,81 66 70 77 83 78 75,84 89 83 78 86 49 75,89 67 85 92 85 68 75,~82,84 77 86 79 84 44 73',
+  mun: '82 80 83 77 83 45 82,~81,82 35 57 69 65 83 83,82 66 59 76 75 82 75,78 78 63 73 74 74 78,85 53 79 85 80 76 70,81 66 70 77 83 78 75,84 89 83 78 86 49 75,89 67 85 92 85 68 75,79 83 75 74 83 54 53,84 77 86 79 84 44 73',
   fen: '82 80 81 90 81 64 83,77 80 63 71 78 73 73,81 54 52 60 65 83 82,80 66 53 71 74 82 71,73 87 54 68 73 65 80,83 74 65 73 80 83 79,81 72 73 79 80 77 79,74 84 70 68 76 56 67,83 83 85 78 84 37 63,79 86 76 75 79 42 58,81 62 83 66 71 33 83',
   mil: '87 83 86 81 89 64 84,75 73 40 60 67 76 77,81 85 53 68 75 81 79,78 72 50 60 70 76 86,79 89 69 70 83 64 69,~76,85 65 75 87 86 73 59,85 81 79 81 81 78 85,~75,80 72 79 65 76 47 79,83 87 83 81 84 47 60',
   juv: '80 79 77 77 82 48 79,81 79 53 68 72 83 79,86 85 52 59 68 87 85,76 74 39 64 61 76 82,79 74 59 72 73 76 77,80 78 74 79 79 79 81,78 62 75 81 79 75 68,78 66 74 82 77 74 71,80 80 72 78 80 74 72,77 88 77 68 77 38 63,84 85 81 79 85 59 70',
@@ -2509,7 +2567,7 @@ function rate(text) {
 }
 function squads(list, group, overall, seed) {
   list.forEach(function (t, i) {
-    var o = overall[i], v = TILT[i % 4], rng = root.Sim.makeRng(i * 131 + seed), xi = XI[t.id].split('|');
+    var o = overall[i] || 75, v = TILT[i % 4], rng = root.Sim.makeRng(i * 131 + seed), xi = XI[t.id].split('|');
     t.rating = { att: o + v[0], mid: o + v[1], def: o + v[2], gk: o + v[3] };
     t.formation = xi[0]; t.group = group;
     t.players = xi[1].split(', ').map(function (e) { var k = e.indexOf(' '); return { name: e.slice(k + 1), num: +e.slice(0, k), look: Math.floor(rng() * 20) }; });
@@ -2524,6 +2582,180 @@ function squads(list, group, overall, seed) {
 squads(NATIONS, 'nation', OVERALL, 7);
 squads(CLUBS, 'real', OVERALL_CLUBS, 4001);
 
+/* ---------------------------------------------------------------- the teams added in December 2026
+   Clubs: the most-used eleven of 2026-27 so far with their shirt numbers (starting11.com club and squad pages, November and
+   December 2026). Countries: the most-used eleven of autumn 2026 from the same site, set out in a balanced shape and numbered
+   1 to 11. Ratings as above; where a player was not on the pages read, his overall is my estimate ('~'). */
+var CLUBS2 = [
+  { id: 'ibf', lg: 'tr', name: 'Başakşehir', short: 'BAS', lang: 'tr', cheer: ["Başakşehir, Başakşehir!"], kit: kit('#f07d1a', NAVY, NAVY, '#f07d1a'), alt: kit(NAVY, '#f07d1a', NAVY, NAVY), gk: '#3ee08a' },
+  { id: 'sam', lg: 'tr', name: 'Samsunspor', short: 'SAM', lang: 'tr', cheer: ["Samsunspor, Samsunspor!"], kit: kit(RED, W, W, RED), alt: kit(W, RED, W, W), gk: '#ffd21a' },
+  { id: 'goz', lg: 'tr', name: 'Göztepe', short: 'GOZ', lang: 'tr', cheer: ["Göz Göz Göztepe, Göz Göz Göztepe!"], kit: kit(YEL, RED, RED, YEL, 'stripes'), alt: kit(W, RED, W, W), gk: '#35d0ff' },
+  { id: 'kas', lg: 'tr', name: 'Kasımpaşa', short: 'KAS', lang: 'tr', cheer: ["Paşa, Paşa, Kasımpaşa!"], kit: kit(NAVY, W, NAVY, NAVY), alt: kit(W, NAVY, W, W), gk: '#ff7a1a' },
+  { id: 'koc', lg: 'tr', name: 'Kocaelispor', short: 'KOC', lang: 'tr', cheer: ["Kocaeli, Kocaeli!"], kit: kit(GRN, K, K, GRN, 'stripes'), alt: kit(W, GRN, W, W), gk: '#ffd21a' },
+  { id: 'kon', lg: 'tr', name: 'Konyaspor', short: 'KON', lang: 'tr', cheer: ["Konya, Konya, Konyaspor!"], kit: kit(W, GRN, W, W, 'stripes'), alt: kit(GRN, W, GRN, GRN), gk: '#9b5cff' },
+  { id: 'riz', lg: 'tr', name: 'Rizespor', short: 'RIZ', lang: 'tr', cheer: ["Rize, Rize, Rizespor!"], kit: kit(GRN, '#1d5fbf', '#1d5fbf', GRN, 'halves'), alt: kit(W, GRN, W, W), gk: '#ff7a1a' },
+  { id: 'gen', lg: 'tr', name: 'Gençlerbirliği', short: 'GEN', lang: 'tr', cheer: ["Gençlerbirliği, Gençlerbirliği!"], kit: kit(RED, K, K, RED, 'stripes'), alt: kit(W, RED, W, W), gk: '#b8f02a' },
+  { id: 'ala', lg: 'tr', name: 'Alanyaspor', short: 'ALA', lang: 'tr', cheer: ["Alanya, Alanya!"], kit: kit('#f28c1e', GRN, GRN, '#f28c1e', 'stripes'), alt: kit(W, '#f28c1e', W, W), gk: '#35d0ff' },
+  { id: 'gfk', lg: 'tr', name: 'Gaziantep FK', short: 'GFK', lang: 'tr', cheer: ["Gaziantep, Gaziantep!"], kit: kit('#c8102e', K, K, '#c8102e', 'plain', K), alt: kit(W, '#c8102e', W, W), gk: '#ffd21a' },
+  { id: 'eyp', lg: 'tr', name: 'Eyüpspor', short: 'EYP', lang: 'tr', cheer: ["Eyüp, Eyüp, Eyüpspor!"], kit: kit('#6a2c91', YEL, '#6a2c91', '#6a2c91'), alt: kit(YEL, '#6a2c91', YEL, YEL), gk: '#3ee08a' },
+  { id: 'amd', lg: 'tr', name: 'Amed', short: 'AMD', lang: 'tr', cheer: ["Amedspor, Amedspor!"], kit: kit(GRN, RED, GRN, GRN, 'halves'), alt: kit(W, GRN, W, W), gk: '#ffd21a' },
+  { id: 'cor', lg: 'tr', name: 'Çorum FK', short: 'COR', lang: 'tr', cheer: ["Haydi Çorum, haydi Çorum!"], kit: kit(K, RED, K, K, 'plain', RED), alt: kit(RED, K, RED, RED), gk: '#b8f02a' },
+  { id: 'erz', lg: 'tr', name: 'Erzurumspor FK', short: 'ERZ', lang: 'tr', cheer: ["Dadaşlar, Dadaşlar!"], kit: kit('#1d5fbf', W, '#1d5fbf', '#1d5fbf'), alt: kit(W, '#1d5fbf', W, W), gk: '#ff7a1a' },
+  { id: 'tot', lg: 'en', name: 'Tottenham Hotspur', short: 'TOT', cheer: ["Come on you Spurs, come on you Spurs!", "kam on yu spörz, kam on yu spörz"], kit: kit(W, NAVY, NAVY, W), alt: kit(NAVY, W, NAVY, NAVY), gk: '#ffd21a' },
+  { id: 'avl', lg: 'en', name: 'Aston Villa', short: 'AVL', cheer: ["Villa, Villa, Villa, Villa!", "vi-la vi-la, vi-la vi-la"], kit: kit('#7b1e3c', '#95bfe5', W, '#95bfe5', 'plain', '#95bfe5'), alt: kit(W, '#7b1e3c', W, W), gk: '#b8f02a' },
+  { id: 'new', lg: 'en', name: 'Newcastle United', short: 'NEW', cheer: ["Toon, Toon, Toon, black and white army!", "tun tun tun, blæk ən wayt a-mi"], kit: kit(W, K, K, K, 'stripes'), alt: kit(NAVY, '#5fb2e6', NAVY, NAVY), gk: '#ff7a1a' },
+  { id: 'ath', lg: 'es', name: 'Athletic Club', short: 'ATH', lang: 'es', cheer: ["¡Athletic, Athletic, eup!", "at-le-tik, at-le-tik e-up"], kit: kit('#e0202b', W, K, K, 'stripes'), alt: kit(GRN, W, GRN, GRN), gk: '#ffd21a' },
+  { id: 'vil', lg: 'es', name: 'Villarreal', short: 'VIL', lang: 'es', cheer: ["¡Villarreal, Villarreal!", "bi-ya-re-al, bi-ya-re-al"], kit: kit('#f7d117', NAVY, '#f7d117', '#f7d117'), alt: kit(NAVY, '#f7d117', NAVY, NAVY), gk: '#3ee08a' },
+  { id: 'bet', lg: 'es', name: 'Real Betis', short: 'BET', lang: 'es', cheer: ["¡Viva el Betis, manque pierda!", "bi-ba el be-tis, man-ke pyer-da"], kit: kit('#0b9a4a', W, W, '#0b9a4a', 'stripes'), alt: kit(W, '#0b9a4a', W, W), gk: '#ff7a1a' },
+  { id: 'nap', lg: 'it', name: 'Napoli', short: 'NAP', lang: 'it', cheer: ["Forza Napoli, forza Napoli!", "for-tsa na-po-li, for-tsa na-po-li"], kit: kit('#12a0d7', W, W, '#12a0d7'), alt: kit(W, '#12a0d7', W, W), gk: '#ffd21a' },
+  { id: 'rom', lg: 'it', name: 'Roma', short: 'ROM', lang: 'it', cheer: ["Forza Roma, forza Roma!", "for-tsa ro-ma, for-tsa ro-ma"], kit: kit('#8e1f2f', '#f0a81c', '#8e1f2f', '#8e1f2f'), alt: kit(W, '#8e1f2f', W, W), gk: '#3ee08a' },
+  { id: 'ata', lg: 'it', name: 'Atalanta', short: 'ATA', lang: 'it', cheer: ["Forza Atalanta, forza Atalanta!", "for-tsa a-ta-lan-ta, for-tsa a-ta-lan-ta"], kit: kit('#1e5aa8', K, K, K, 'stripes'), alt: kit(W, '#1e5aa8', W, W), gk: '#ff7a1a' },
+  { id: 'lev', lg: 'de', name: 'Bayer Leverkusen', short: 'LEV', lang: 'de', cheer: ["Leverkusen, Leverkusen!", "le-vər-ku-zən, le-vər-ku-zən"], kit: kit(K, '#e32219', K, K), alt: kit(W, '#e32219', W, W), gk: '#b8f02a' },
+  { id: 'rbl', lg: 'de', name: 'RB Leipzig', short: 'RBL', lang: 'de', cheer: ["Leipzig, Leipzig, auf geht's Leipzig!", "layp-tsih layp-tsih, awf geyts layp-tsih"], kit: kit(W, '#dd0741', '#dd0741', W), alt: kit(NAVY, '#dd0741', NAVY, NAVY), gk: '#ffd21a' },
+  { id: 'oma', lg: 'fr', name: 'Marseille', short: 'OLM', lang: 'fr', cheer: ["Allez l'OM, allez l'OM !", "a-le lo em, a-le lo em"], kit: kit(W, '#2faee0', W, W), alt: kit(NAVY, '#2faee0', NAVY, NAVY), gk: '#ff7a1a' },
+  { id: 'mon', lg: 'fr', name: 'Monaco', short: 'MON', lang: 'fr', cheer: ["Allez Monaco, allez Monaco !", "a-le mo-na-ko, a-le mo-na-ko"], kit: kit('#e2231a', W, '#e2231a', W, 'halves'), alt: kit(NAVY, YEL, NAVY, NAVY), gk: '#3ee08a' },
+  { id: 'ben', lg: 'pt', name: 'Benfica', short: 'BEN', lang: 'pt', cheer: ["Benfica, Benfica!", "ben-fi-ka, ben-fi-ka"], kit: kit('#e31b23', W, W, '#e31b23'), alt: kit(K, '#e31b23', K, K), gk: '#ffd21a' },
+  { id: 'pto', lg: 'pt', name: 'Porto', short: 'FCP', lang: 'pt', cheer: ["Porto, Porto, Porto, Porto!", "por-tu por-tu, por-tu por-tu"], kit: kit('#0057a8', W, '#0057a8', W, 'stripes'), alt: kit('#f28c1e', NAVY, '#f28c1e', '#f28c1e'), gk: '#b8f02a' },
+  { id: 'spo', lg: 'pt', name: 'Sporting CP', short: 'SCP', lang: 'pt', cheer: ["Força Sporting, força Sporting!", "for-sa spor-ting, for-sa spor-ting"], kit: kit('#0a8f4f', W, K, '#0a8f4f', 'hoops'), alt: kit(K, '#0a8f4f', K, K), gk: '#ffd21a' },
+  { id: 'aja', lg: 'nl', name: 'Ajax', short: 'AJX', lang: 'nl', cheer: ["Ajax, Ajax, Ajax, Ajax!", "a-yaks a-yaks, a-yaks a-yaks"], kit: kit('#d2122e', W, W, W, 'plain', W), alt: kit(NAVY, '#d2122e', NAVY, NAVY), gk: '#3ee08a' },
+  { id: 'psv', lg: 'nl', name: 'PSV', short: 'PSV', lang: 'nl', cheer: ["PSV, PSV!", "pe es fe, pe es fe"], kit: kit('#e2001a', W, K, W, 'stripes'), alt: kit('#5fb2e6', W, '#5fb2e6', '#5fb2e6'), gk: '#ffd21a' },
+  { id: 'cel', lg: 'row', name: 'Celtic', short: 'CEL', cheer: ["Come on you Bhoys in green!", "kam on yu boyz in grin"], kit: kit(W, '#018749', W, W, 'hoops'), alt: kit(K, '#018749', K, K), gk: '#ffd21a' },
+  { id: 'hil', lg: 'row', name: 'Al Hilal', short: 'HIL', cheer: ["Al Hilal, Al Hilal!", "al hi-lal, al hi-lal"], kit: kit('#1d5fbf', W, '#1d5fbf', '#1d5fbf'), alt: kit(W, '#1d5fbf', W, W), gk: '#b8f02a' },
+  { id: 'nas', lg: 'row', name: 'Al Nassr', short: 'NAS', cheer: ["Al Nassr, Al Nassr!", "an na-sır, an na-sır"], kit: kit('#f7d117', '#1b3a8c', '#1b3a8c', '#f7d117'), alt: kit('#1b3a8c', '#f7d117', '#1b3a8c', '#1b3a8c'), gk: '#3ee08a' },
+  { id: 'mia', lg: 'row', name: 'Inter Miami', short: 'MIA', cheer: ["Vamos, vamos, Miami!", "ba-mos ba-mos, ma-ya-mi"], kit: kit('#f5b5c8', K, '#f5b5c8', '#f5b5c8'), alt: kit(K, '#f5b5c8', K, K), gk: '#b8f02a' }
+];
+var NATIONS2 = [
+  { id: 'nor', lg: 'eu', name: 'Norway', short: 'NOR', cheer: ["Heia Norge, heia Norge!", "he-ya nor-ge, he-ya nor-ge"], kit: kit('#c8102e', NAVY, W, NAVY), alt: kit(W, '#c8102e', W, W), gk: '#ffd21a' },
+  { id: 'sui', lg: 'eu', name: 'Switzerland', short: 'SUI', lang: 'de', cheer: ["Hopp, hopp, Schwiiz!", "hop hop şvits"], kit: kit('#d52b1e', W, W, '#d52b1e'), alt: kit(W, '#d52b1e', W, W), gk: '#35d0ff' },
+  { id: 'aut', lg: 'eu', name: 'Austria', short: 'AUT', lang: 'de', cheer: ["Immer wieder Österreich!", "i-mər vi-dər ös-tə-rayh"], kit: kit('#c8102e', W, W, '#c8102e'), alt: kit(W, '#c8102e', W, W), gk: '#3ee08a' },
+  { id: 'swe', lg: 'eu', name: 'Sweden', short: 'SWE', cheer: ["Heja Sverige, heja Sverige!", "he-ya sver-ye, he-ya sver-ye"], kit: kit('#fecb00', '#005293', '#005293', '#fecb00'), alt: kit('#005293', '#fecb00', '#005293', '#005293'), gk: '#ff7a1a' },
+  { id: 'den', lg: 'eu', name: 'Denmark', short: 'DEN', cheer: ["Kom så Danmark, kom så Danmark!", "kom so dan-mark, kom so dan-mark"], kit: kit('#c8102e', W, W, '#c8102e'), alt: kit(W, '#c8102e', W, W), gk: '#b8f02a' },
+  { id: 'pol', lg: 'eu', name: 'Poland', short: 'POL', lang: 'pl', cheer: ["Polska, biało-czerwoni!", "pol-ska bya-wo, çer-vo-ni"], kit: kit(W, '#dc143c', '#dc143c', W), alt: kit('#dc143c', W, '#dc143c', '#dc143c'), gk: '#ffd21a' },
+  { id: 'sco', lg: 'eu', name: 'Scotland', short: 'SCO', cheer: ["Come on Scotland, come on Scotland!", "kam on skot-lənd, kam on skot-lənd"], kit: kit('#0b1f4b', W, W, '#0b1f4b'), alt: kit(W, '#0b1f4b', W, W), gk: '#ffd21a' },
+  { id: 'uru', lg: 'am', name: 'Uruguay', short: 'URU', lang: 'es', cheer: ["¡Uruguay, Uruguay!", "u-ru-gway, u-ru-gway"], kit: kit('#6cb4e4', K, K, K), alt: kit(NAVY, '#6cb4e4', NAVY, NAVY), gk: '#ff7a1a' },
+  { id: 'col', lg: 'am', name: 'Colombia', short: 'COL', lang: 'es', cheer: ["¡Vamos Colombia, vamos Colombia!", "ba-mos ko-lom-bya, ba-mos ko-lom-bya"], kit: kit('#fcd116', NAVY, NAVY, RED), alt: kit(NAVY, '#fcd116', NAVY, NAVY), gk: '#3ee08a' },
+  { id: 'mex', lg: 'am', name: 'Mexico', short: 'MEX', lang: 'es', cheer: ["¡México, México!", "me-hi-ko, me-hi-ko"], kit: kit('#006847', W, W, RED), alt: kit(W, '#006847', W, W), gk: '#ff7a1a' },
+  { id: 'ecu', lg: 'am', name: 'Ecuador', short: 'ECU', lang: 'es', cheer: ["¡Sí se puede, sí se puede!", "si se pwe-de, si se pwe-de"], kit: kit('#ffd100', '#0b3d91', '#0b3d91', RED), alt: kit('#0b3d91', '#ffd100', '#0b3d91', '#0b3d91'), gk: '#3ee08a' },
+  { id: 'civ', lg: 'aa', name: 'Ivory Coast', short: 'CIV', lang: 'fr', cheer: ["Allez les Éléphants !", "a-le le ze-le-fan"], kit: kit('#f77f00', GRN, '#f77f00', '#f77f00'), alt: kit(W, '#f77f00', W, W), gk: '#35d0ff' },
+  { id: 'alg', lg: 'aa', name: 'Algeria', short: 'ALG', lang: 'fr', cheer: ["One, two, three, viva l'Algérie !", "wan tu tri, vi-va lal-je-ri"], kit: kit(W, '#006233', W, W), alt: kit('#006233', W, '#006233', '#006233'), gk: '#ffd21a' },
+  { id: 'nga', lg: 'aa', name: 'Nigeria', short: 'NGA', cheer: ["Nigeria, Nigeria!", "nay-ci-ri-ya, nay-ci-ri-ya"], kit: kit('#008751', W, '#008751', '#008751'), alt: kit(W, '#008751', W, W), gk: '#ff7a1a' },
+  { id: 'kor', lg: 'aa', name: 'South Korea', short: 'KOR', cheer: ["Dae-han-min-guk!", "te-han-min-guk"], kit: kit('#cd2e3a', K, K, '#cd2e3a'), alt: kit(W, '#cd2e3a', W, W), gk: '#b8f02a' },
+  { id: 'can', lg: 'am', name: 'Canada', short: 'CAN', cheer: ["Canada, Canada!", "kæ-nə-də, kæ-nə-də"], kit: kit('#d52b1e', W, '#d52b1e', '#d52b1e'), alt: kit(W, '#d52b1e', W, W), gk: '#ffd21a' }
+];
+/* teams2:begin  (made by tools/teams2.js from the research notes; do not edit by hand) */
+var XI2 = {
+  ibf: "4-2-3-1|16 Şengezer, 33 Karbownik, 23 Bayram, 3 Opoku, 38 Kharebashvili, 8 Kemen, 18 Kałuziński, 70 Olsen, 14 Shomurodov, 77 Brnić, 9 Selke",
+  sam: "4-2-3-1|1 Kocuk, 2 Mendes, 34 Guarino, 3 Drapiński, 17 Tómasson, 4 Watt, 42 Sekongo, 10 Coulibaly, 77 Sousa, 11 Kılınç, 18 Bayo",
+  goz: "3-5-2|1 Özçimen, 26 Bokele, 4 Altıkardeş, 19 Sundberg, 2 Kurtulan, 5 Rhaldney, 20 Dismas, 8 Antunes, 12 Akonnor, 9 Juan, 7 Henrique",
+  kas: "4-2-3-1|1 Gianniotis, 2 Winck, 27 Ilie, 4 Arous, 45 Karapo, 26 Demirbay, 51 Mendes, 17 Rak-Sakyi, 10 Hajradinović, 7 Kol, 9 Benedyczak",
+  koc: "4-3-3|83 Öztaşdelen, 2 Dijksteel, 5 Ortakaya, 6 Maglica, 99 Rivas, 20 Susoho, 10 Kutlu, 22 U. Yıldız, 11 Sousa, 97 Ayé, 32 Baku",
+  kon: "4-2-3-1|13 Güngördü, 17 Andzouana, 5 Yazğılı, 22 Baniya, 26 Masuaku, 77 İbrahimoğlu, 8 Jevtović, 9 Türüç, 7 Gonçalves, 91 Dompé, 11 Muleka",
+  riz: "4-2-3-1|75 Fofana, 54 Pala, 93 Sagnan, 4 Mocsi, 17 Ariss, 14 Antalyalı, 20 Laçi, 11 Mebude, 10 Olawoyin, 23 Kutucu, 9 Sowe",
+  gen: "4-2-3-1|70 Eğribayat, 13 Pereira, 90 Baltacı, 6 Goutas, 2 Kelven, 42 Diabate, 35 Ülgün, 10 Tongya, 14 Traoré, 7 Gouveia, 9 Mendes",
+  amd: "4-2-3-1|40 Lafont, 21 Yeşil, 4 Bates, 5 Dellova, 77 Meraş, 22 Raveloson, 33 Soyalp, 11 Ballet, 91 Sabia, 7 Krasniqi, 16 Orban",
+  cor: "3-5-2|1 Felipe, 6 Smolčić, 4 Söyüncü, 5 Penetra, 89 Kyziridis, 20 Ramadani, 10 Diomandé, 25 Sazdağı, 24 Borza, 19 Ramírez, 11 Ünder",
+  erz: "3-5-2|1 Taşkıran, 5 Mujakić, 4 Gerxhaliu, 22 Yumlu, 53 Ovacıklı, 6 Baiye, 42 Owusu, 99 Fettahoğlu, 15 Giorbelidze, 10 Tozlu, 7 Cardoso",
+  ala: "3-5-2|48 Victor, 20 Aksoy, 5 Aliti, 3 Lima, 94 Hadërgjonaj, 42 Makouta, 55 Gezek, 7 Kaya, 11 Ruan, 16 Hwang, 17 Usluoğlu",
+  gfk: "4-2-3-1|25 Tobiasz, 2 Pérez, 14 Abena, 4 Kızıldağ, 18 Sorescu, 8 Gidado, 3 Camara, 6 Meleke, 44 Maxim, 10 Kozłowski, 28 Dervişoğlu",
+  eyp: "4-2-3-1|1 Bilgin, 7 Ülvan, 33 Jules, 4 Yaşar, 8 Costa, 15 Yao, 88 Massanga, 77 Michalak, 98 Boutobba, 29 Abdullahi, 9 Barası",
+  tot: "4-2-3-1|31 Kinský, 23 Porro, 6 Van Hecke, 37 Van de Ven, 3 Robertson, 16 Tonali, 18 M. Fernandes, 20 Kudus, 22 Marmoush, 11 Tel, 19 Solanke",
+  avl: "4-2-3-1|1 Suzuki, 2 Cash, 3 Lindelöf, 14 Pau Torres, 22 Maatsen, 8 Kamara, 35 João Gomes, 7 McGinn, 44 Manzambi, 10 Buendía, 11 Jackson",
+  new: "3-5-2|21 Horníček, 12 Thiaw, 4 Botman, 33 Burn, 37 Dedić, 67 Miley, 6 González, 28 Willock, 3 Hall, 23 Murphy, 11 Barnes",
+  ath: "4-2-3-1|1 Unai Simón, 15 Rincón, 4 Paredes, 14 Laporte, 17 Yuri, 16 Galarreta, 24 Gerenabarrena, 7 Berenguer, 23 Navarro, 10 N. Williams, 9 I. Williams",
+  vil: "4-4-2|25 Gulácsi, 3 Freeman, 15 Mouriño, 12 Veiga, 23 Cardona, 17 Buchanan, 18 Gueye, 14 Comesaña, 10 Moleiro, 9 Mikautadze, 22 Ayoze",
+  bet: "4-2-3-1|1 Vallés, 2 Bellerín, 5 Bartra, 4 Natan, 11 Fran García, 21 Roca, 8 Fornals, 7 Antony, 22 Isco, 10 Abde, 9 Cucho",
+  nap: "3-5-2|32 V. Milinković, 22 Di Lorenzo, 13 Rrahmani, 16 Marín, 21 Politano, 99 Anguissa, 6 Gilmour, 8 McTominay, 70 Lang, 11 De Bruyne, 19 Højlund",
+  rom: "3-5-2|99 Svilar, 23 Mancini, 5 Ndicka, 22 Hermoso, 20 Molina, 17 Koné, 4 Cristante, 18 Soulé, 43 Wesley, 21 Dybala, 14 Malen",
+  ata: "3-5-2|29 Carnesecchi, 31 Kristensen, 42 Scalvini, 23 Kolašinac, 77 Zappacosta, 8 Pašalić, 13 Éderson, 99 Elmas, 59 Zalewski, 17 De Ketelaere, 90 Krstović",
+  lev: "4-2-3-1|1 Flekken, 4 Quansah, 12 Tapsoba, 2 Medina, 3 Gutiérrez, 24 Aleix García, 6 E. Fernández, 30 Maza, 10 Tillman, 9 Moreira, 14 Schick",
+  rbl: "4-2-3-1|26 Vandevoordt, 17 Baku, 4 Orbán, 23 Lukeba, 22 Raum, 21 El Aynaoui, 6 Banzuzi, 10 Gruda, 28 Nkunku, 7 Nusa, 40 Rômulo",
+  oma: "4-2-3-1|1 De Lange, 2 Weah, 4 Egan-Riley, 5 Aguerd, 12 Emerson, 6 Højbjerg, 10 Nnadi, 8 Abdelli, 7 Harit, 11 Paixão, 9 Gouiri",
+  mon: "3-5-2|1 Hrádecký, 4 Teze, 15 Dier, 72 Sané, 2 Vanderson, 8 Camara, 6 Zakaria, 10 Golovin, 20 Nazinho, 11 Abline, 29 Brunner",
+  ben: "4-2-3-1|24 Soares, 6 Bah, 44 T. Araújo, 2 Lenglet, 26 Dahl, 36 Palhinha, 10 Sudakov, 25 Prestianni, 27 Rafa, 21 Schjelderup, 14 Pavlidis",
+  pto: "4-3-3|99 Diogo Costa, 20 Alberto Costa, 5 Bednarek, 4 Kiwior, 12 Sanusi, 13 Rosario, 8 Froholdt, 10 Gabri Veiga, 11 Pepê, 19 André Silva, 7 William",
+  spo: "4-2-3-1|1 Rui Silva, 22 Fresneda, 72 Quaresma, 25 Inácio, 20 M. Araújo, 5 Altimira, 4 Andersen, 10 Catamo, 77 Doumbia, 58 F. Gonçalves, 97 L. Suárez",
+  aja: "4-3-3|1 Ter Stegen, 2 Rosa, 30 Bouwman, 15 Baas, 5 Wijndal, 24 Mokio, 18 Klaassen, 8 Brandt, 23 Berghuis, 99 Arokodare, 10 Gloukh",
+  psv: "4-3-3|32 Kovář, 8 Dest, 4 Obispo, 2 Geertruida, 18 Kostić, 24 Sano, 17 Mauro Júnior, 21 Mijnans, 7 Van Bommel, 20 Til, 5 Perišić",
+  cel: "4-2-3-1|1 Sinisalo, 51 Donovan, 20 Carter-Vickers, 5 Scales, 63 Tierney, 42 McGregor, 8 Nygren, 13 Yang, 22 Baur, 11 Durán, 9 Høgh",
+  hil: "4-2-3-1|37 Bounou, 2 Mahzari, 3 Koulibaly, 87 Tambakti, 19 Theo Hernández, 8 Rúben Neves, 28 Kanno, 38 Summerville, 22 S. Milinković, 7 Martinelli, 11 Watkins",
+  nas: "4-2-3-1|24 Bento, 12 Boushal, 3 Simakan, 5 Al Amri, 26 I. Martínez, 17 Al Khaibari, 11 Samú Costa, 20 Ângelo, 79 João Félix, 10 Mané, 7 Ronaldo",
+  mia: "3-5-2|97 St. Clair, 17 Fray, 16 Micael, 2 Luján, 8 Segovia, 7 De Paul, 5 Casemiro, 42 Bright, 19 Berterame, 10 Messi, 9 Suárez",
+  nor: "4-2-3-1|1 Nyland, 2 Ryerson, 4 Ajer, 5 Heggem, 3 Wolfe, 6 Berge, 8 Berg, 7 Aursnes, 10 Ødegaard, 11 Nusa, 9 Haaland",
+  sui: "3-5-2|1 Kobel, 2 Elvedi, 5 Akanji, 4 Rodríguez, 7 Ndoye, 8 Freuler, 6 Xhaka, 11 Zakaria, 3 Aebischer, 9 Embolo, 10 Rieder",
+  aut: "3-5-2|1 A. Schlager, 2 Posch, 5 Danso, 4 Lienhart, 7 Laimer, 8 X. Schlager, 6 Seiwald, 11 Schmid, 3 Mwene, 9 Gregoritsch, 10 Baumgartner",
+  swe: "3-5-2|1 Johansson, 2 Lagerbielke, 5 Lindelöf, 4 Stroud, 7 Bernhardsson, 8 Ayari, 6 Karlström, 11 Bergvall, 3 Gudmundsson, 9 Gyökeres, 10 Isak",
+  den: "4-3-3|1 Hermansen, 2 Kristensen, 4 Andersen, 5 Provstgaard, 3 Mæhle, 6 Hjulmand, 8 Højbjerg, 10 Damsgaard, 7 Isaksen, 9 Højlund, 11 Daramy",
+  pol: "4-4-2|1 Bułka, 2 Cash, 4 Bednarek, 5 Kiwior, 3 Potulski, 7 Szymański, 8 Zieliński, 6 Nowak, 10 Zalewski, 9 Lewandowski, 11 Świderski",
+  sco: "4-2-3-1|1 Gunn, 2 Hickey, 4 Hendry, 5 McKenna, 3 Robertson, 6 Gilmour, 8 Ferguson, 7 Doak, 10 McTominay, 11 McGinn, 9 McBurnie",
+  uru: "4-4-2|1 Muslera, 2 Varela, 4 Cáceres, 5 Olivera, 3 Sanabria, 7 Canobbio, 8 Valverde, 6 Bentancur, 10 M. Araújo, 9 Núñez, 11 Viñas",
+  col: "4-2-3-1|1 Vargas, 2 Muñoz, 4 D. Sánchez, 5 Lucumí, 3 Mojica, 6 Lerma, 8 Puerta, 7 Arias, 10 James, 11 Luis Díaz, 9 L. Suárez",
+  mex: "3-5-2|1 Rangel, 2 Reyes, 5 Montes, 4 Vásquez, 7 J. Sánchez, 8 Alvarado, 6 Romo, 11 Lira, 3 Gallardo, 9 Jiménez, 10 Quiñones",
+  ecu: "3-5-2|1 Galíndez, 2 Ordóñez, 5 Pacho, 4 Hincapié, 7 Yeboah, 8 Vite, 6 Caicedo, 11 Franco, 3 Angulo, 9 Valencia, 10 Plata",
+  civ: "3-5-2|1 Fofana, 2 Singo, 5 Kossounou, 4 Agbadou, 7 Doué, 8 Kessié, 6 Sangaré, 11 Diomande, 3 Konan, 9 Bonny, 10 Pépé",
+  alg: "4-2-3-1|1 Mastil, 2 Belghali, 4 Mandi, 5 Bensebaïni, 3 Hadjam, 6 Bentaleb, 8 Chaïbi, 7 Mahrez, 10 Maza, 11 Aït-Nouri, 9 Gouiri",
+  nga: "4-3-3|1 Nwabali, 2 Aina, 4 Ajayi, 5 Bassey, 3 Onyemaechi, 6 Ndidi, 8 Iwobi, 10 Bewene, 7 Adams, 9 Osimhen, 11 Lookman",
+  kor: "3-5-2|1 Kim Seung-gyu, 2 Lee Han-beom, 5 Kim Min-jae, 4 Lee Gi-hyuk, 7 Seol, 8 Hwang In-beom, 6 Paik, 11 Lee Jae-sung, 3 Lee Kang-in, 9 Oh, 10 Son",
+  can: "4-4-2|1 Crépeau, 2 Johnston, 4 Cornelius, 5 De Fougerolles, 3 Laryea, 7 Buchanan, 8 Eustáquio, 6 Saliba, 10 Millar, 9 David, 11 Oluwaseyi"
+};
+var RATED2 = {
+  ibf: '72 74 71 69 73 35 71,70 83 45 67 75 62 59,73 56 42 60 70 74 73,72 59 43 54 59 72 81,~68,71 77 67 65 72 67 81,68 66 56 67 67 62 64,73 83 74 70 74 39 69,76 79 75 68 76 40 72,69 76 66 64 71 42 52,72 70 72 53 65 37 79',
+  sam: '72 75 71 66 75 33 70,69 84 40 60 73 62 67,68 58 34 50 49 68 75,68 65 42 57 54 68 74,70 80 58 65 67 64 75,72 67 61 71 72 65 68,68 77 70 62 73 54 62,69 78 58 61 76 42 66,71 78 68 69 73 55 57,70 74 67 66 72 51 61,~71',
+  goz: '63 64 61 62 68 27 59,70 73 47 55 57 70 71,67 64 43 54 65 67 71,66 62 41 48 51 64 75,69 76 60 64 69 62 71,70 61 46 64 63 67 74,~67,68 69 62 65 72 51 65,~66,72 82 69 67 76 34 58,70 64 68 49 65 29 66',
+  kas: '70 71 67 65 71 38 69,71 73 62 68 69 66 74,70 70 29 49 55 69 78,63 59 32 43 44 65 65,60 58 33 50 48 61 60,73 53 69 77 73 67 65,60 66 42 55 60 56 61,~70,73 71 73 76 74 56 66,63 77 60 57 63 22 65,72 84 70 66 69 32 70',
+  koc: '53 55 50 49 55 26 53,70 73 38 56 68 69 74,62 63 37 53 54 62 67,70 43 53 46 43 68 82,65 76 61 60 66 34 56,63 60 47 60 65 60 63,70 75 64 64 67 69 75,60 59 45 54 58 59 59,66 71 67 61 66 34 56,~70,66 90 61 54 71 27 61',
+  kon: '68 70 67 63 68 26 66,66 81 59 61 70 57 70,66 50 34 42 50 65 71,68 64 31 42 54 67 77,75 79 62 74 78 68 78,65 70 56 64 69 60 66,67 37 60 60 59 66 76,71 69 70 74 72 58 68,72 82 69 70 72 61 69,~72,70 81 69 59 71 36 75',
+  riz: '72 72 71 70 74 41 71,66 74 52 63 65 60 64,70 64 32 56 56 70 74,67 63 34 42 49 66 74,70 77 49 62 67 68 68,66 67 64 65 65 64 72,71 72 67 71 73 68 78,65 75 64 57 68 24 57,70 82 65 65 73 61 68,67 76 72 61 68 41 69,70 74 68 59 70 31 78',
+  gen: '71 71 70 73 71 47 70,69 70 57 65 67 66 70,66 63 33 50 59 66 70,71 40 45 48 53 72 77,67 66 25 53 53 67 71,65 72 48 58 61 62 62,66 65 55 63 64 60 67,66 71 57 66 67 56 63,68 84 68 60 69 26 61,73 81 68 67 75 44 56,~68',
+  amd: '74 71 70 69 79 47 75,67 52 36 44 51 67 74,67 37 29 47 47 67 77,69 66 29 48 52 70 69,66 71 44 58 64 62 69,71 73 68 65 72 69 76,66 69 61 68 69 54 63,65 77 63 57 68 25 72,~68,68 79 66 62 69 25 61,73 75 78 65 75 19 57',
+  cor: '69 71 64 63 75 44 71,72 68 28 49 58 73 75,74 69 47 57 64 73 79,73 66 36 59 59 74 76,75 83 73 73 76 25 65,70 45 58 60 65 68 74,73 76 68 71 78 68 71,69 69 64 68 67 65 62,70 88 61 64 66 63 70,74 78 73 61 70 36 73,73 74 72 74 73 36 54',
+  erz: '68 68 68 62 69 54 66,66 71 28 50 55 64 77,66 41 28 41 41 67 63,65 36 37 45 47 64 75,65 63 39 60 61 63 63,68 52 45 62 63 64 73,74 54 54 68 70 70 70,67 68 68 61 70 25 46,65 76 48 58 66 61 65,69 61 67 62 71 47 57,71 74 68 67 72 39 62',
+  ala: '69 70 67 65 68 49 66,67 34 42 54 60 68 72,68 61 46 57 60 66 80,68 64 31 41 44 69 68,71 75 59 68 69 64 68,71 65 66 67 72 66 80,64 42 55 62 65 61 61,66 77 65 63 66 29 54,65 74 62 58 68 28 57,70 77 72 64 72 42 72,52 46 55 42 48 18 50',
+  gfk: '66 64 63 64 67 28 66,70 82 46 59 64 64 74,68 69 41 55 57 65 81,68 61 37 48 52 70 71,69 86 70 64 68 61 69,~66,68 69 57 67 68 61 62,68 74 27 53 63 66 80,74 63 73 76 76 34 59,72 65 65 68 75 64 70,65 70 63 62 71 39 62',
+  eyp: '64 68 63 58 67 33 65,60 58 38 51 62 58 59,63 72 40 55 58 61 74,63 54 22 46 38 62 72,~66,62 74 58 61 63 61 68,~66,67 91 54 61 71 39 55,69 77 68 67 73 22 41,58 75 58 42 60 18 53,64 75 64 52 65 21 61',
+  tot: '77 77 76 76 78 45 76,83 76 73 82 79 78 75,81 54 47 75 70 82 80,81 90 60 65 72 80 81,80 72 62 78 76 77 73,85 79 74 82 80 81 84,80 67 73 79 80 75 73,81 88 76 74 86 60 74,82 87 83 76 83 34 69,78 86 80 70 79 29 64,79 70 79 66 76 42 75',
+  avl: '76 76 75 76 76 56 74,81 70 67 75 76 78 76,77 50 51 71 68 77 71,81 66 41 75 69 83 74,79 87 65 75 81 73 63,84 64 56 78 78 83 78,78 54 66 74 75 76 76,83 69 80 81 82 78 84,80 71 74 73 83 70 71,80 65 78 81 84 66 60,79 76 77 69 79 40 76',
+  new: '77 76 76 74 78 28 76,81 70 47 70 71 82 80,81 56 37 62 65 82 80,79 42 36 66 63 79 84,76 83 62 72 80 68 78,77 68 66 76 75 76 69,~76,76 75 72 74 78 72 68,83 78 64 81 82 80 68,79 76 77 78 79 60 66,80 82 81 75 81 43 66',
+  ath: '85 84 81 76 85 49 82,75 83 64 69 72 69 75,78 64 42 53 57 79 77,84 53 52 76 70 85 79,79 77 68 75 74 77 81,79 50 65 79 80 75 70,70 71 57 67 70 63 69,79 81 78 77 80 67 68,76 84 71 70 78 45 66,84 93 77 79 86 37 67,80 92 79 74 77 47 83',
+  vil: '82 81 81 71 81 43 85,73 82 66 69 71 69 74,78 78 41 65 73 79 82,78 78 60 73 72 77 82,79 82 56 75 76 75 75,76 90 70 68 77 67 73,80 72 73 75 78 78 82,79 59 72 74 75 77 77,82 86 76 77 84 51 68,79 83 80 74 82 41 74,80 81 81 78 81 59 66',
+  bet: '77 77 76 77 79 41 77,76 78 54 70 74 72 65,79 67 59 70 71 80 76,79 66 33 59 66 79 80,77 87 50 69 75 71 74,78 55 66 75 74 76 73,81 66 75 83 80 74 72,81 85 81 79 82 48 71,83 57 78 85 86 59 60,81 89 75 73 84 37 70,79 81 78 75 81 45 78',
+  nap: '80 79 80 80 80 43 81,82 83 71 73 72 79 80,83 75 51 61 64 84 80,76 70 28 63 63 77 76,80 79 77 78 84 56 52,82 72 77 76 81 79 81,75 55 59 76 77 71 52,86 80 83 77 82 80 86,79 80 77 73 84 50 68,85 59 82 89 84 66 67,78 83 78 65 73 42 79',
+  rom: '85 79 81 78 86 58 85,84 69 50 61 66 85 82,83 74 53 69 70 83 84,81 71 49 72 69 82 80,77 80 72 73 74 73 70,81 74 74 77 83 77 83,81 54 74 79 76 79 82,80 82 76 79 81 48 66,80 90 63 75 81 75 77,85 77 84 85 86 42 62,83 86 83 73 85 38 68',
+  ata: '86 84 85 76 87 30 86,74 55 26 50 58 75 78,79 73 36 59 62 80 80,78 65 62 68 69 78 80,79 73 73 78 77 75 67,79 63 76 78 77 66 75,82 81 73 78 80 80 81,76 68 70 73 79 65 69,78 88 66 74 78 65 64,81 73 78 81 82 57 67,76 60 78 58 72 27 73',
+  lev: '77 78 75 81 77 32 76,77 80 48 62 69 77 76,82 74 58 73 72 82 80,79 73 44 70 72 79 81,80 79 71 79 78 76 67,84 76 75 85 85 75 69,75 61 47 67 72 73 78,80 74 69 77 85 64 66,79 67 77 77 80 67 76,78 89 71 70 78 50 70,83 70 83 71 81 38 78',
+  rbl: '78 80 77 82 78 55 76,79 83 72 75 80 75 76,83 54 40 56 56 86 83,81 79 43 70 74 82 76,83 83 62 82 81 76 79,77 64 63 76 76 72 75,73 69 63 69 71 66 74,77 83 72 74 82 32 64,80 75 83 79 82 41 56,78 85 73 70 85 42 64,78 72 78 69 77 37 81',
+  oma: '74 73 72 74 73 56 74,78 87 75 72 77 68 67,75 80 32 61 66 74 79,80 75 50 66 65 81 81,77 71 63 75 76 74 71,80 49 71 75 74 76 82,70 69 52 66 61 69 71,75 59 72 76 77 59 71,74 75 64 71 79 59 57,79 87 78 75 80 32 70,80 77 82 77 81 45 71',
+  mon: '79 81 77 64 81 40 79,78 76 55 71 73 76 78,77 46 62 66 62 77 80,70 65 39 50 50 71 73,77 78 62 74 77 72 71,80 79 69 82 79 71 72,81 80 67 74 77 80 85,78 72 75 78 82 59 66,72 75 33 61 68 67 65,76 86 76 67 81 33 65,66 65 67 54 68 27 59',
+  ben: '70 69 67 83 72 59 68,78 88 65 72 75 73 80,78 82 30 69 72 77 79,77 53 45 69 66 77 75,75 83 52 68 76 68 70,82 50 68 74 72 83 84,78 80 76 77 80 60 72,75 87 64 65 81 44 53,80 86 75 77 84 48 57,80 81 75 75 82 42 59,82 79 82 72 80 47 82',
+  pto: '86 85 84 86 84 35 84,78 83 63 73 70 74 76,82 50 22 63 70 83 83,82 71 42 72 76 83 78,74 86 37 58 66 71 72,78 63 64 70 74 76 82,82 79 76 76 81 78 80,80 76 77 79 80 62 73,77 86 67 70 82 52 61,77 71 77 70 77 46 75,77 84 73 73 79 30 56',
+  spo: '81 82 78 77 84 31 81,76 81 51 61 75 72 72,78 81 54 68 74 78 75,80 76 37 71 73 81 81,81 85 69 76 81 71 75,77 69 65 71 73 76 77,74 66 55 65 66 71 84,79 92 74 69 82 64 62,73 73 68 70 73 67 77,66 72 57 63 70 39 44,82 83 82 69 80 42 78',
+  aja: '82 81 82 85 82 44 81,72 78 42 62 67 69 70,68 57 51 56 61 68 70,78 73 41 72 74 79 73,71 78 54 69 69 65 71,71 67 50 64 72 69 70,76 41 77 72 70 74 75,82 69 77 83 84 45 69,76 62 75 84 76 42 66,75 76 74 56 65 31 82,77 72 74 73 82 34 49',
+  psv: '77 76 76 78 77 30 77,79 87 60 75 83 72 75,74 65 43 60 66 73 73,78 70 62 70 75 78 77,77 80 71 80 76 71 70,77 67 62 75 81 70 68,81 83 66 76 82 76 60,77 52 71 77 77 65 73,74 86 70 65 76 25 68,78 79 77 74 74 65 76,81 74 80 81 79 68 77',
+  cel: '71 71 69 69 73 27 69,68 73 48 61 64 64 69,78 77 33 59 71 77 84,75 66 56 66 64 74 83,77 76 61 75 75 75 72,77 74 75 75 79 71 77,75 73 75 76 73 63 73,73 82 70 69 74 40 69,72 76 58 68 75 58 52,70 77 67 65 70 37 67,74 82 72 57 69 33 83',
+  hil: '82 80 82 76 86 38 81,65 78 47 54 58 61 72,82 72 48 62 66 82 83,74 83 36 59 64 76 74,82 89 78 78 82 76 83,85 60 75 87 79 78 80,74 73 72 73 74 70 76,78 89 74 70 82 36 54,84 61 79 81 80 77 89,80 88 76 74 82 46 69,83 78 82 72 78 51 76',
+  nas: '80 80 71 78 83 39 81,71 84 45 58 68 66 74,82 78 43 66 70 83 83,73 68 36 53 51 71 81,83 70 56 72 67 82 83,69 73 43 62 64 66 74,78 63 66 69 70 77 80,76 85 66 74 82 63 63,83 81 81 79 84 45 71,82 81 81 78 85 44 75,84 67 88 75 78 33 75',
+  mia: '73 73 68 61 75 27 73,66 74 41 54 63 64 69,69 73 27 53 57 67 78,68 62 34 56 59 67 76,71 71 67 67 72 59 67,83 75 77 83 83 75 83,83 35 74 80 69 83 78,71 70 36 61 62 70 70,77 76 77 69 76 34 73,89 76 87 89 90 33 63,78 51 81 74 76 41 75',
+  nor: '74 73 73 75 74 45 73,82 75 63 76 77 78 82,77 67 56 65 68 76 79,75 69 48 61 66 74 82,73 75 53 66 69 67 73,79 55 64 75 70 75 84,79 74 69 78 73 74 83,81 75 72 78 80 77 82,86 65 78 88 87 66 63,78 85 73 70 85 42 64,91 87 92 71 80 47 89',
+  sui: '87 88 85 64 88 44 86,78 70 39 62 64 79 78,83 75 48 70 74 84 81,~76,77 88 72 70 79 62 65,81 48 72 77 77 78 71,85 45 75 85 74 78 81,81 80 67 74 77 80 85,74 59 67 72 75 74 70,~78,76 75 71 73 76 55 67',
+  aut: '72 71 70 69 75 46 72,77 70 55 68 67 79 74,79 69 32 57 62 78 81,79 65 28 59 64 80 77,85 86 69 78 77 81 77,78 66 69 72 76 74 78,81 78 62 77 74 80 79,78 81 66 78 83 56 58,75 75 55 69 75 69 69,76 51 78 68 69 42 75,82 73 79 77 83 57 68',
+  swe: '74 75 71 70 77 40 73,75 52 37 61 64 74 78,77 50 51 71 68 77 71,74 86 67 69 71 68 76,73 85 72 65 73 49 71,79 69 76 77 80 74 64,75 68 60 72 71 71 78,78 74 68 77 78 72 71,78 87 64 73 77 72 75,86 81 87 72 78 44 87,86 81 87 72 82 39 72',
+  den: '74 75 73 75 75 49 73,79 68 67 70 72 79 80,79 39 57 71 65 80 83,~74,76 80 56 69 73 72 75,83 70 76 78 77 80 84,80 49 71 75 74 76 82,80 66 73 82 81 66 65,76 88 72 69 77 41 54,78 83 78 65 73 42 79,~73',
+  pol: '77 78 76 71 77 27 79,81 70 67 75 76 78 76,82 50 22 63 70 83 83,82 71 42 72 76 83 78,71 68 29 47 53 71 74,77 77 74 79 76 61 66,82 77 77 81 83 70 63,75 68 70 76 76 45 65,78 88 66 74 78 65 64,84 67 85 79 80 44 80,71 66 72 63 70 31 69',
+  sco: '71 72 71 69 71 47 70,75 69 56 70 74 74 64,73 75 56 64 64 69 85,75 60 32 51 56 76 80,80 72 62 78 76 77 73,75 55 59 76 77 71 52,77 68 79 74 77 73 76,71 88 66 67 75 28 52,86 80 83 77 82 80 86,83 69 80 81 82 78 84,75 59 76 66 71 36 84',
+  uru: '78 79 74 71 79 43 80,~74,75 60 41 54 61 78 78,77 73 51 69 72 77 70,75 76 62 69 73 70 69,~75,87 90 84 83 81 81 85,79 59 68 77 76 78 72,81 85 69 76 81 71 75,77 86 76 72 74 49 82,76 77 73 64 76 47 85',
+  col: '76 73 74 76 72 46 78,82 76 70 73 77 80 77,80 81 57 62 72 80 86,76 74 39 64 61 76 82,76 86 65 74 74 70 72,76 66 70 69 73 76 76,74 63 64 72 74 69 78,~79,~77,88 82 82 83 87 44 74,82 83 82 69 80 42 78',
+  mex: '77 75 74 75 79 32 78,76 82 65 66 70 76 77,~77,75 53 35 60 62 77 74,73 84 50 63 71 69 78,78 81 70 78 75 65 68,76 68 66 71 67 71 82,77 79 60 65 70 78 76,77 83 68 71 76 72 74,78 54 79 73 73 46 75,84 91 83 70 81 37 82',
+  ecu: '74 74 73 70 74 32 76,76 72 26 55 57 75 80,89 80 34 63 65 90 86,84 83 48 71 72 84 81,73 92 70 67 79 30 54,76 80 61 73 75 73 67,86 69 68 77 81 84 82,~74,73 78 69 69 74 38 59,73 80 73 66 72 48 75,~76',
+  civ: '72 72 71 70 74 41 71,78 82 61 68 74 77 84,79 77 35 62 65 80 79,77 80 50 63 65 76 81,78 72 52 71 72 76 78,~80,78 58 66 73 72 77 82,84 93 77 75 87 47 70,~72,78 87 76 73 78 33 75,81 87 80 75 84 37 69',
+  alg: '61 62 59 59 63 18 61,70 80 63 65 71 66 62,79 55 46 71 68 80 75,79 73 70 70 77 79 78,69 79 54 59 69 65 75,77 50 72 77 79 71 73,76 70 68 79 77 70 72,~83,80 74 69 77 85 64 66,81 84 52 76 84 77 69,80 77 82 77 81 45 71',
+  nga: '~73,79 87 62 71 74 77 75,70 67 48 52 59 69 78,78 77 44 63 68 77 85,71 80 47 64 67 68 72,75 64 65 71 72 73 80,80 68 77 79 82 63 72,~68,75 76 76 60 70 30 78,85 89 84 65 78 51 86,83 86 83 73 84 32 68',
+  kor: '~72,72 68 35 57 62 72 75,83 73 32 58 63 84 82,73 82 56 64 70 72 79,~72,76 62 70 76 77 63 65,72 64 67 70 74 66 75,76 65 71 73 78 66 66,80 72 76 81 83 52 63,75 78 75 55 69 43 82,81 81 81 79 80 41 74',
+  can: '73 72 71 68 74 45 72,78 82 59 73 72 73 80,74 66 45 55 59 71 84,66 63 32 45 52 67 67,72 90 61 63 73 64 71,76 90 70 68 77 67 73,74 66 67 73 72 72 73,71 66 66 69 76 58 64,72 85 66 66 75 52 59,80 79 79 71 79 38 73,71 85 72 56 66 31 69'
+};
+/* teams2:end */
+(function () { for (var k in XI2) { XI[k] = XI2[k]; RATED[k] = RATED2[k]; } })();
+squads(CLUBS2, 'real', [], 9101);
+squads(NATIONS2, 'nation', [], 9301);
+
 /* A name as it goes above a head: tidied up, and only the last part of it if the whole is too long. */
 function tidy(n) { n = String(n || '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim(); if (n.length > 14) n = n.split(' ').pop(); return n.slice(0, 14); }
 /* The same team with the player's own names in it. Blank ones keep the name the team came with. */
@@ -2537,8 +2769,27 @@ function withNames(t, names) {
 function parseNames(text) {
   return String(text).split(/[\r\n;,]+/).map(function (n) { return tidy(n.replace(/\([^)]*\)/g, ' ').replace(/^[\s\d.):#•*–-]+/, '').replace(/[\s\d.):#–-]+$/, '')); }).filter(Boolean).slice(0, 11);
 }
-var ALL = TEAMS.concat(NATIONS, CLUBS);
+var ALL = TEAMS.concat(NATIONS, CLUBS, CLUBS2, NATIONS2);
 ALL.forEach(function (t, i) { t.index = i; });
+
+/* Leagues, for picking a team the way a football game does: first the league, then the team. A country's clubs go under its
+   league; national teams go by part of the world. */
+var LEAGUES = [
+  { id: 'tr', name: 'Süper Lig' }, { id: 'en', name: 'Premier League' }, { id: 'es', name: 'La Liga' }, { id: 'it', name: 'Serie A' }, { id: 'de', name: 'Bundesliga' },
+  { id: 'fr', name: 'Ligue 1' }, { id: 'pt', name: 'Liga Portugal' }, { id: 'nl', name: 'Eredivisie' }, { id: 'row', name: 'Rest of the world' },
+  { id: 'eu', name: 'Nations: Europe' }, { id: 'am', name: 'Nations: Americas' }, { id: 'aa', name: 'Nations: Africa and Asia' }, { id: 'fc', name: 'Floodlight clubs' }
+];
+var LG = { bay: 'de', dor: 'de', ars: 'en', mci: 'en', liv: 'en', che: 'en', mun: 'en', rma: 'es', bar: 'es', atl: 'es', par: 'fr', int: 'it', mil: 'it', juv: 'it', fen: 'tr', gal: 'tr', bes: 'tr', tra: 'tr',
+  esp: 'eu', fra: 'eu', eng: 'eu', por: 'eu', bel: 'eu', ned: 'eu', ger: 'eu', ita: 'eu', cro: 'eu', tur: 'eu', arg: 'am', bra: 'am', usa: 'am', mar: 'aa', sen: 'aa', jpn: 'aa' };
+ALL.forEach(function (t) { if (!t.lg) t.lg = LG[t.id] || 'fc'; });
+/* How good a side is in one number, and in stars the way football games show it. */
+function overallOf(t) { return Math.round((t.rating.att + t.rating.mid + t.rating.def) / 3); }
+function stars(t) { var o = overallOf(t), cut = [83, 79, 75, 71, 69, 67, 65, 63, 60]; for (var i = 0; i < cut.length; i++) if (o >= cut[i]) return 5 - i * 0.5; return 0.5; }
+/* The teams of a league, strongest first (their places in the full list). */
+function inLeague(id) {
+  var out = []; ALL.forEach(function (t, i) { if (t.lg === id) out.push(i); });
+  return out.sort(function (a, b) { return overallOf(ALL[b]) - overallOf(ALL[a]) || (ALL[a].name < ALL[b].name ? -1 : 1); });
+}
 
 function rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
 function dist(a, b) { var x = rgb(a), y = rgb(b); return Math.sqrt((x[0] - y[0]) * (x[0] - y[0]) + (x[1] - y[1]) * (x[1] - y[1]) + (x[2] - y[2]) * (x[2] - y[2])); }
@@ -2573,9 +2824,122 @@ function kitsFor(home, away) {
   return out;
 }
 
-var api = { TEAMS: ALL, kitsFor: kitsFor, withNames: withNames, parseNames: parseNames, asOf: AS_OF };
+var api = { TEAMS: ALL, LEAGUES: LEAGUES, inLeague: inLeague, overall: overallOf, stars: stars, kitsFor: kitsFor, withNames: withNames, parseNames: parseNames, asOf: AS_OF };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Teams = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* Floodlight Cup: a badge for every team, drawn for this game.
+   A badge is a shape, a pattern in the team's two colours and sometimes one plain mark in a third. There are no letters and no
+   pictures in them, and none is modelled on a real club's or federation's crest: real teams are in this game by name only.
+   Every piece is one SVG path in a 100 by 100 box, so the same badge can be written as SVG or painted on a canvas. */
+(function (root) {
+'use strict';
+
+var SHAPES = {
+  shield: 'M10 6H90V50C90 76 70 90 50 97C30 90 10 76 10 50Z',
+  round: 'M50 4A46 46 0 1 1 49.9 4Z',
+  hex: 'M50 3L91 26V74L50 97L9 74V26Z',
+  diamond: 'M50 2L95 50L50 98L5 50Z',
+  arch: 'M12 96V42C12 18 28 4 50 4C72 4 88 18 88 42V96Z',
+  square: 'M18 8H82Q92 8 92 18V82Q92 92 82 92H18Q8 92 8 82V18Q8 8 18 8Z',
+  oval: 'M50 3C74 3 88 24 88 50C88 76 74 97 50 97C26 97 12 76 12 50C12 24 26 3 50 3Z',
+  notch: 'M10 6H32L50 15L68 6H90V52C90 76 70 90 50 97C30 90 10 76 10 52Z',
+  pennon: 'M12 6H88V64L50 97L12 64Z',
+  kite: 'M50 3C64 10 78 13 90 13C90 52 74 82 50 98C26 82 10 52 10 13C22 13 36 10 50 3Z'
+};
+function rays() {      // a fan of five wedges from the foot of the badge
+  var out = [], r = 150, cx = 50, cy = 98;
+  for (var k = 1; k < 10; k += 2) { var a = Math.PI * k / 10, b = Math.PI * (k + 1) / 10; out.push('M' + cx + ' ' + cy + 'L' + Math.round(cx - r * Math.cos(a)) + ' ' + Math.round(cy - r * Math.sin(a)) + 'L' + Math.round(cx - r * Math.cos(b)) + ' ' + Math.round(cy - r * Math.sin(b)) + 'Z'); }
+  return out.join(' ');
+}
+var PATTERNS = {
+  pales: 'M20 0H32V100H20Z M44 0H56V100H44Z M68 0H80V100H68Z',
+  bars: 'M0 22H100V34H0Z M0 44H100V56H0Z M0 66H100V78H0Z',
+  bend: 'M-6 20L20 -6L106 80L80 106Z',
+  perpale: 'M50 0H100V100H50Z',
+  perfess: 'M0 50H100V100H0Z',
+  chevron: 'M0 76L50 36L100 76V96L50 56L0 96Z',
+  saltire: 'M0 14L14 0L100 86L86 100Z M86 0L100 14L14 100L0 86Z',
+  cross: 'M41 0H59V100H41Z M0 38H100V56H0Z',
+  quarter: 'M0 0H50V50H0Z M50 50H100V100H50Z',
+  chief: 'M0 0H100V34H0Z',
+  pile: 'M12 0H88L50 74Z',
+  flank: 'M0 0H26V100H0Z M74 0H100V100H74Z',
+  waves: 'M0 54Q12 44 25 54Q38 64 50 54Q62 44 75 54Q88 64 100 54V65Q88 75 75 65Q62 55 50 65Q38 75 25 65Q12 55 0 65Z M0 76Q12 66 25 76Q38 86 50 76Q62 66 75 76Q88 86 100 76V87Q88 97 75 87Q62 77 50 87Q38 97 25 87Q12 77 0 87Z',
+  rays: rays(),
+  checks: 'M0 0H25V25H0Z M50 0H75V25H50Z M25 25H50V50H25Z M75 25H100V50H75Z M0 50H25V75H0Z M50 50H75V75H50Z M25 75H50V100H25Z M75 75H100V100H75Z'
+};
+var MARKS = {
+  disc: 'M50 35A15 15 0 1 1 49.9 35Z',
+  ring: 'M50 31A19 19 0 1 1 49.9 31Z M50 40A10 10 0 1 0 50.1 40Z',
+  lozenge: 'M50 29L67 50L50 71L33 50Z',
+  tri: 'M50 32L69 66H31Z',
+  bar: 'M31 44H69V56H31Z'
+};
+var MARK_DY = { chief: 14, waves: -20, chevron: -22 };      // where the mark sits, so that it stays clear of the pattern
+
+/* Which shape and pattern each team wears: "shape pattern" and, for some, a mark. No two teams share a shape and a pattern. */
+var SPEC = {
+  gal: 'shield perpale', mci: 'shield pile', tot: 'shield cross', int: 'shield pales', ata: 'shield perfess ring', dor: 'shield chevron', eyp: 'shield saltire', hil: 'shield chief disc', red: 'shield flank lozenge', gsm: 'shield waves disc',
+  bes: 'round chevron', ala: 'round bars', ars: 'round chief lozenge', mun: 'round pales', 'new': 'round bend', bar: 'round pile', rom: 'round quarter', spo: 'round perpale ring', hbc: 'round waves', sol: 'round rays',
+  fen: 'hex chevron', riz: 'hex perfess lozenge', cor: 'hex cross', liv: 'hex bend', avl: 'hex quarter', mil: 'hex bars', cro: 'hex chief disc', nas: 'hex perpale', ngr: 'hex flank disc',
+  tra: 'diamond perfess', koc: 'diamond pales', gfk: 'diamond chief', che: 'diamond saltire', ath: 'diamond chevron', juv: 'diamond perpale', par: 'diamond bars', aja: 'diamond pile', sui: 'diamond bend', usa: 'diamond quarter',
+  goz: 'arch quarter', amd: 'arch bars', nap: 'arch chevron', rbl: 'arch pile', pto: 'arch perpale lozenge', bpw: 'arch flank tri',
+  ibf: 'square pile', gen: 'square quarter', bet: 'square bend', bay: 'square chevron', ben: 'square perfess lozenge', psv: 'square pales', mia: 'square saltire', irv: 'square chief bar',
+  kon: 'oval bend', atl: 'oval saltire', vil: 'oval pile', mon: 'oval chevron', bra: 'oval perfess disc', fra: 'oval chief lozenge', nor: 'oval pales', swe: 'oval flank disc', uru: 'oval waves', kor: 'oval checks',
+  kas: 'notch chief ring', esp: 'notch bend', mar: 'notch pile', bel: 'notch pales', ita: 'notch chevron', sen: 'notch perfess tri', aut: 'notch saltire', pol: 'notch quarter', col: 'notch flank lozenge', alg: 'notch waves',
+  erz: 'pennon bend', rma: 'pennon chief disc', eng: 'pennon saltire', por: 'pennon perpale ring', ned: 'pennon bars', tur: 'pennon chevron', den: 'pennon pile', sco: 'pennon flank ring', ecu: 'pennon rays', can: 'pennon quarter',
+  sam: 'kite bars', lev: 'kite pales', cel: 'kite quarter', arg: 'kite chevron', ger: 'kite chief tri', jpn: 'kite bend', mex: 'kite flank disc', civ: 'kite waves', nga: 'kite checks', kes: 'kite pile', oma: 'kite cross'
+};
+
+function rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+function dist(a, b) { var x = rgb(a), y = rgb(b); return Math.sqrt((x[0] - y[0]) * (x[0] - y[0]) + (x[1] - y[1]) * (x[1] - y[1]) + (x[2] - y[2]) * (x[2] - y[2])); }
+function lum(h) { var c = rgb(h); return (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255; }
+function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+var LIGHT = '#f5f7fb', DARK = '#16171c', GOLD = '#f6c21a';
+
+/* What a team's badge is made of: its shape, pattern and mark, and the three colours. */
+function spec(team) {
+  var p = (SPEC[team.id] || '').split(' '), k = team.kit || {}, c1 = k.shirt || '#2a6fdb', c2 = k.trim || LIGHT;
+  if (!SHAPES[p[0]] || !PATTERNS[p[1]]) { var h = hash(String(team.id || team.name || '')), S = Object.keys(SHAPES), P = Object.keys(PATTERNS); p = [S[h % S.length], P[(h >>> 8) % P.length], '']; }
+  if (dist(c1, c2) < 90) c2 = k.shorts && dist(c1, k.shorts) >= 90 ? k.shorts : lum(c1) > 0.5 ? DARK : LIGHT;
+  var c3 = LIGHT, best = -1, cand = [LIGHT, DARK, GOLD];
+  for (var i = 0; i < cand.length; i++) { var d = Math.min(dist(cand[i], c1), dist(cand[i], c2)); if (d > best) { best = d; c3 = cand[i]; } }
+  return { shape: p[0], pattern: p[1], mark: MARKS[p[2]] ? p[2] : '', c1: c1, c2: c2, c3: c3 };
+}
+/* The pieces inside the outline, back to front: each one path, one colour, and how far down it is moved. */
+function layers(team) {
+  var s = spec(team), out = [{ d: 'M0 0H100V100H0Z', fill: s.c1, dy: 0 }, { d: PATTERNS[s.pattern], fill: s.c2, dy: 0 }];
+  if (s.mark) out.push({ d: MARKS[s.mark], fill: s.c3, dy: MARK_DY[s.pattern] || 0 });
+  return out;
+}
+var uid = 0;
+function svg(team, cls) {
+  var s = spec(team), L = layers(team), id = 'crest' + (uid++), shape = SHAPES[s.shape], body = '';
+  for (var i = 0; i < L.length; i++) body += '<path d="' + L[i].d + '" fill="' + L[i].fill + '"' + (L[i].dy ? ' transform="translate(0 ' + L[i].dy + ')"' : '') + '/>';
+  return '<svg class="' + (cls || 'crest') + '" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="' + shape + '"/></clipPath></defs>' +
+    '<g clip-path="url(#' + id + ')">' + body + '</g>' +
+    '<path d="' + shape + '" fill="none" stroke="#0a1024" stroke-opacity="0.6" stroke-width="8" stroke-linejoin="round"/><path d="' + shape + '" fill="none" stroke="#f1f4ff" stroke-width="4.5" stroke-linejoin="round"/></svg>';
+}
+/* The same badge on a canvas, size pixels square with its top left corner at (x, y). */
+var paths = {};
+function path(d) { return paths[d] || (paths[d] = new Path2D(d)); }
+function draw(ctx, team, x, y, size) {
+  if (typeof Path2D === 'undefined') return;
+  var s = spec(team), L = layers(team), shape = path(SHAPES[s.shape]);
+  ctx.save(); ctx.translate(x, y); ctx.scale(size / 100, size / 100);
+  ctx.save(); ctx.clip(shape);
+  for (var i = 0; i < L.length; i++) { ctx.save(); if (L[i].dy) ctx.translate(0, L[i].dy); ctx.fillStyle = L[i].fill; ctx.fill(path(L[i].d)); ctx.restore(); }
+  ctx.restore();
+  ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(10,16,36,0.6)'; ctx.lineWidth = 8; ctx.stroke(shape); ctx.strokeStyle = '#f1f4ff'; ctx.lineWidth = 4.5; ctx.stroke(shape);
+  ctx.restore();
+}
+
+var api = { SHAPES: SHAPES, PATTERNS: PATTERNS, MARKS: MARKS, spec: spec, layers: layers, svg: svg, draw: draw };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+root.Crests = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -4598,10 +4962,9 @@ root.Replay = api;
 var T = Teams.TEAMS;
 var $ = function (id) { return document.getElementById(id); };
 var KEY = 'floodlight-cup-v1', STEP = 1 / 60;
-var POOLS = [['real', 'Clubs'], ['nation', 'National teams'], ['club', 'Invented clubs']];
 function idx(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return i; return 0; }
-/* picks: what each tab last had chosen, as [team, opponent, shape]. cheers and squads: words and player names the player typed, by team id. */
-var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, team: idx('rma'), opp: idx('fen'), formation: '', pool: 'real', picks: {} }, cheers: {}, squads: {}, binds: null, cup: null };
+/* cheers and squads: words and player names the player typed, by team id. */
+var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, team: idx('rma'), opp: idx('fen'), formation: '' }, cheers: {}, squads: {}, binds: null, cup: null };
 var R = null, snd = new Sound(), match = null, isDemo = true, paused = false, mode = 'cup', acc = 0, last = 0, cur = 'title', helpFrom = 'title', helpTab = 'key';
 var EDGES = ['pass', 'switchP', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'skip'], IDLE = { mx: 0, my: 0, sprint: false, sprintAmt: 0, slow: false, rush: false };
 var binds = Binds.defaults(), keyIx = Binds.index(binds.key);      // which key and button does what; the player can change them
@@ -4618,32 +4981,23 @@ function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function lum(hex) { return (parseInt(hex.substr(1, 2), 16) * 0.3 + parseInt(hex.substr(3, 2), 16) * 0.59 + parseInt(hex.substr(5, 2), 16) * 0.11) / 255; }
 function setText(id, v) { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } }
-/* Indices of the teams in the pool being browsed: real clubs, national teams or invented clubs. */
-function poolIdx(group) { var g = group || st.settings.pool, out = []; for (var i = 0; i < T.length; i++) if (T[i].group === g) out.push(i); return out; }
+/* Places in the list of every team of one kind: real clubs, national teams or invented clubs. */
+function groupIdx(g) { var out = []; for (var i = 0; i < T.length; i++) if (T[i].group === g) out.push(i); return out; }
 /* A team name as HTML. Names are shown in capitals, and Türkiye needs Turkish capitals (İ, not I). */
 function nm(t) { return t.lang ? '<span lang="' + t.lang + '">' + esc(t.name) + '</span>' : esc(t.name); }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
-/* Move to another tab, remembering what this one had chosen. */
-function usePool(g) {
-  var S = st.settings, q; S.picks[S.pool] = [S.team, S.opp, S.formation];
-  q = S.picks[g] || (g === 'real' ? [idx('rma'), idx('fen'), ''] : [poolIdx(g)[0], poolIdx(g)[1], '']);
-  S.pool = g; S.team = q[0]; S.opp = q[1]; S.formation = q[2];
-}
 function load(extra) {
   var s = null;
   try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   if (extra && extra.settings) s = extra;
   if (!s || !s.settings) return;
-  var S = st.settings, k, inPool = function (i, g) { return T[i] && T[i].group === g; };
-  for (k in S) if (k !== 'picks' && s.settings[k] !== undefined && typeof s.settings[k] === typeof S[k]) S[k] = s.settings[k];
-  if (!POOLS.some(function (g) { return g[0] === S.pool; })) S.pool = 'real';
-  if (!inPool(S.team, S.pool)) S.team = poolIdx()[0];
-  if (!inPool(S.opp, S.pool) || S.opp === S.team) S.opp = poolIdx().filter(function (i) { return i !== S.team; })[0];
-  POOLS.forEach(function (g) { var q = s.settings.picks && s.settings.picks[g[0]]; if (q && inPool(q[0], g[0]) && inPool(q[1], g[0]) && q[0] !== q[1]) S.picks[g[0]] = [q[0], q[1], String(q[2] || '')]; });
+  var S = st.settings, k;
+  for (k in S) if (s.settings[k] !== undefined && typeof s.settings[k] === typeof S[k]) S[k] = s.settings[k];
+  if (!T[S.team]) S.team = idx('rma');      // a save keeps the teams it had: they never change place in the list
+  if (!T[S.opp] || S.opp === S.team) S.opp = S.team === idx('fen') ? idx('gal') : idx('fen');
   for (k in s.cheers || {}) if (typeof s.cheers[k] === 'string') st.cheers[k] = s.cheers[k].slice(0, 48);
   for (k in s.squads || {}) if (Array.isArray(s.squads[k])) st.squads[k] = s.squads[k].slice(0, 11).map(function (n) { return typeof n === 'string' ? n.slice(0, 40) : ''; });
   if (['all', 'mine', 'off'].indexOf(S.names) < 0) S.names = 'all';
-  if (s.v !== 2 && S.pool !== 'real') usePool('real');   // a save from before the real clubs: open on them, the old pick stays on its own tab
   if (s.cup && s.cup.rounds && s.cup.rounds.length === 3 && T[s.cup.me]) st.cup = s.cup;
   if (s.binds) { binds = Binds.merge(s.binds); keyIx = Binds.index(binds.key); st.binds = binds; }
 }
@@ -4676,22 +5030,18 @@ function setCursor(el) {
 function focusFirst(scr) { setCursor(scr.querySelector('.btn.primary:not([hidden])') || scr.querySelector('button:not([hidden]):not([disabled])')); }
 function showTouch() { $('touch').hidden = !(touch.on && dev === 'touch' && inPlay()); }
 
-function crest(t) {
-  var k = t.kit, id = 'cr' + (uid++), p = '';
-  if (k.pattern === 'stripes') p = '<rect x="9" width="6" height="50" fill="' + k.trim + '"/><rect x="19" width="6" height="50" fill="' + k.trim + '"/><rect x="29" width="6" height="50" fill="' + k.trim + '"/>';
-  else if (k.pattern === 'hoops') p = '<rect y="9" width="44" height="7" fill="' + k.trim + '"/><rect y="34" width="44" height="7" fill="' + k.trim + '"/>';
-  else if (k.pattern === 'halves') p = '<rect x="22" width="22" height="50" fill="' + k.trim + '"/>';
-  else if (k.pattern === 'sash') p = '<path d="M0 6 L10 0 L44 36 L44 48 Z" fill="' + k.trim + '"/>';
-  else p = '<path d="M0 34 L22 44 L44 34 V50 H0Z" fill="' + k.trim + '"/>';
-  var dark = lum(k.shirt) > 0.6;
-  return '<svg class="crest" viewBox="0 0 44 50" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="M4 3h36v24c0 11-9 17-18 21C13 44 4 38 4 27z"/></clipPath></defs>' +
-    '<g clip-path="url(#' + id + ')"><rect width="44" height="50" fill="' + k.shirt + '"/>' + p + '</g>' +
-    '<path d="M4 3h36v24c0 11-9 17-18 21C13 44 4 38 4 27z" fill="none" stroke="#f1f4ff" stroke-width="2.5"/>' +
-    '<text x="22" y="27" text-anchor="middle" font-family="Big Shoulders Display, Arial Narrow, sans-serif" font-weight="900" font-size="13" fill="' + (dark ? '#0a1024' : '#fff') + '" stroke="' + (dark ? '#fff' : '#0a1024') + '" stroke-width="2.4" paint-order="stroke">' + t.short + '</text></svg>';
+function crest(t) { return Crests.svg(t); }
+/* Five stars, lit as far as the team is good, by halves. */
+var STAR = 'M10 1.6l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L1.4 7.9l6-.8z';
+function starsHtml(n) {
+  var h = '';
+  for (var i = 0; i < 5; i++) { var lit = n >= i + 1 ? 0 : n >= i + 0.5 ? 50 : 100; h += '<svg viewBox="0 0 20 20" aria-hidden="true"><path class="dim" d="' + STAR + '"/>' + (lit < 100 ? '<path class="lit" d="' + STAR + '" style="clip-path:inset(0 ' + lit + '% 0 0)"/>' : '') + '</svg>'; }
+  return h;
 }
+function setStars(el, n) { el.innerHTML = starsHtml(n); el.setAttribute('role', 'img'); el.setAttribute('aria-label', n + ' stars'); }
 
-function drawKit(t) {
-  var cv = $('kit'), g = cv.getContext('2d'), k = t.kit;
+function drawKit(cv, k) {
+  var g = cv.getContext('2d');
   g.clearRect(0, 0, cv.width, cv.height);
   var body = function () { g.beginPath(); g.moveTo(52, 12); g.quadraticCurveTo(86, 34, 120, 12); g.lineTo(164, 40); g.lineTo(146, 78); g.lineTo(126, 66); g.lineTo(126, 138); g.lineTo(46, 138); g.lineTo(46, 66); g.lineTo(26, 78); g.lineTo(8, 40); g.closePath(); };
   g.save(); body(); g.fillStyle = k.shirt; g.fill(); g.clip(); g.fillStyle = k.trim;
@@ -4716,19 +5066,57 @@ function chips(id, items, curVal, on) {
   });
 }
 
-function buildTeams() {
-  var el = $('clubs'); el.innerHTML = '';
-  poolIdx().forEach(function (i) {
-    var t = T[i], b = document.createElement('button'); b.className = 'club'; b.type = 'button'; b.setAttribute('data-i', i);
-    var longest = Math.max.apply(null, t.name.split(' ').map(function (w) { return w.length; }));
-    b.innerHTML = crest(t) + '<span><b' + (longest > 9 ? ' class="long"' : '') + '>' + nm(t) + '</b><small>Overall ' + Math.round((t.rating.att + t.rating.mid + t.rating.def + t.rating.gk) / 4) + '</small></span>';
-    b.onclick = function () {
-      snd.ui(); snd.stopPreview(); st.settings.team = i; st.settings.formation = '';
-      if (st.settings.opp === i) st.settings.opp = poolIdx().filter(function (j) { return j !== i; })[0];
-      refreshTeams(); save();
-    };
-    el.appendChild(b);
-  });
+/* ------------------------------------------------------------------ picking teams
+   Two sides, each with a league and a team in it. Arrows step through them; a click on the league or the team opens the whole list. */
+var lastIn = { a: {}, b: {} }, pickFor = null;
+function sideTeam(side) { return side === 'a' ? st.settings.team : st.settings.opp; }
+function setTeam(side, i) {
+  var S = st.settings, other = side === 'a' ? S.opp : S.team, mine = sideTeam(side);
+  if (!T[i] || i === mine) return;
+  if (i === other) { if (mode === 'cup') return; if (side === 'a') S.opp = mine; else S.team = mine; }      // taking the other side's team swaps the two
+  if (side === 'a') { S.team = i; S.formation = ''; } else S.opp = i;
+  if (S.team === i && side !== 'a') S.formation = '';
+  lastIn.a[T[S.team].lg] = S.team; lastIn.b[T[S.opp].lg] = S.opp;
+  snd.stopPreview(); refreshTeams(); save();
+}
+function stepTeam(side, d) {
+  var me = sideTeam(side), other = side === 'a' ? st.settings.opp : st.settings.team, list = Teams.inLeague(T[me].lg), k = list.indexOf(me), n = list.length;
+  do { k = (k + d + n) % n; } while (list[k] === other && n > 1 && mode !== 'cup');
+  setTeam(side, list[k]);
+}
+function useLeague(side, id) {
+  var other = side === 'a' ? st.settings.opp : st.settings.team, list = Teams.inLeague(id).filter(function (i) { return i !== other || mode === 'cup'; }), was = lastIn[side][id];
+  if (!list.length) return false;
+  setTeam(side, list.indexOf(was) >= 0 ? was : list[0]); return true;
+}
+function stepLeague(side, d) {
+  var L = Teams.LEAGUES, n = L.length, k = 0, at = T[sideTeam(side)].lg;
+  for (var i = 0; i < n; i++) if (L[i].id === at) k = i;
+  for (var t = 0; t < n; t++) { k = (k + d + n) % n; if (useLeague(side, L[k].id)) return; }
+}
+function openPicker(side, what) {
+  var el = $('clubs'), me = sideTeam(side); el.innerHTML = ''; pickFor = { side: side, what: what };
+  var add = function (html, on, cls, fn) {
+    var b = document.createElement('button'); b.className = 'club' + cls; b.type = 'button'; b.innerHTML = html; b.setAttribute('aria-pressed', String(on));
+    b.onclick = function () { snd.ui(); closePicker(); fn(); }; el.appendChild(b); return b;
+  }, first = null;
+  if (what === 'lg') {
+    $('pk-title').textContent = side === 'a' ? 'Your league' : 'Their league';
+    Teams.LEAGUES.forEach(function (l) { var n = Teams.inLeague(l.id).length, on = T[me].lg === l.id, b = add('<span><b>' + esc(l.name) + '</b></span><small>' + n + ' teams</small>', on, ' lgrow', function () { useLeague(side, l.id); }); if (on) first = b; });
+  } else {
+    var lg = T[me].lg; $('pk-title').textContent = Teams.LEAGUES.filter(function (l) { return l.id === lg; })[0].name;
+    Teams.inLeague(lg).forEach(function (i) {
+      var t = T[i], longest = Math.max.apply(null, t.name.split(' ').map(function (w) { return w.length; }));
+      var b = add(crest(t) + '<span><b' + (longest > 9 ? ' class="long"' : '') + '>' + nm(t) + '</b><span class="stars">' + starsHtml(Teams.stars(t)) + '</span></span>', i === me, '', function () { setTeam(side, i); });
+      b.setAttribute('data-i', i); if (i === me) first = b;
+    });
+  }
+  $('picker').hidden = false; setCursor(first || el.querySelector('button')); if (first) first.scrollIntoView({ block: 'nearest' });
+}
+function closePicker() {
+  if ($('picker').hidden) return false;
+  $('picker').hidden = true; var back = pickFor && $(pickFor.side + '-' + pickFor.what); pickFor = null; if (back) setCursor(back);
+  return true;
 }
 
 function refreshCheer(typing) {
@@ -4747,27 +5135,30 @@ function hearCheer() {
   b.textContent = 'Stop'; snd.preview(cheerOf(T[st.settings.team]), function () { b.textContent = 'Hear it'; });
 }
 
+function fillSide(x, t, kit, shape) {
+  var name = $(x === 'a' ? 'p-name' : 'b-name'), bars = $(x === 'a' ? 'p-bars' : 'b-bars');
+  $(x + '-lg').textContent = Teams.LEAGUES.filter(function (l) { return l.id === t.lg; })[0].name;
+  name.innerHTML = nm(t); $(x + '-crest').innerHTML = Crests.svg(t); setStars($(x + '-stars'), Teams.stars(t));
+  bars.innerHTML = [['ATT', t.rating.att], ['MID', t.rating.mid], ['DEF', t.rating.def]].map(function (b) { return '<div><span>' + b[0] + '</span> <b>' + b[1] + '</b></div>'; }).join('');
+  $(x === 'a' ? 'p-form' : 'b-form').textContent = 'Lines up ' + shape;
+  drawKit($(x === 'a' ? 'kit' : 'kit-b'), kit);
+}
 function refreshTeams() {
-  var s = st.settings, t = T[s.team], list = $('clubs').children;
-  for (var i = 0; i < list.length; i++) list[i].setAttribute('aria-pressed', String(+list[i].getAttribute('data-i') === s.team));
-  $('teams-mode').textContent = mode === 'cup' ? 'The cup: three ties to win it' : 'Quick match';
-  chips('o-pool', POOLS, s.pool, function (v) { if (v !== s.pool) { usePool(v); buildTeams(); } });
-  $('pool-note').textContent = s.pool === 'real' ? 'Unofficial: plain kits and no badges. Line-ups as of ' + Teams.asOf + '.' : s.pool === 'nation' ? 'Plain kits in national colours. Line-ups as of ' + Teams.asOf + ', numbered 1 to 11.' : 'Made up for this game.';
-  t = T[s.team]; refreshCheer();
-  $('p-name').innerHTML = nm(t);
-  var form = s.formation || t.formation;
-  $('p-form').textContent = 'Lines up ' + form;
-  var bars = [['Attack', t.rating.att], ['Midfield', t.rating.mid], ['Defence', t.rating.def], ['Keeper', t.rating.gk]];
-  $('p-bars').innerHTML = bars.map(function (b) { return '<span class="label">' + b[0] + '</span><div class="bar"><i style="width:' + clamp((b[1] - 60) / 30 * 100, 5, 100) + '%"></i></div><b>' + b[1] + '</b>'; }).join('');
-  drawKit(t);
-  $('l-opp').hidden = $('o-opp').hidden = mode === 'cup';
-  if (mode !== 'cup') chips('o-opp', poolIdx().filter(function (i) { return i !== s.team; }).map(function (i) { return [i, T[i].short]; }), s.opp, function (v) { s.opp = v; });
+  var s = st.settings, t = T[s.team], o = T[s.opp], cup = mode === 'cup', kits = cup ? [t.kit, o.kit] : Teams.kitsFor(t, o), form = s.formation || t.formation;
+  lastIn.a[t.lg] = s.team; lastIn.b[o.lg] = s.opp;
+  $('teams-mode').textContent = cup ? 'The cup: three ties to win it' : 'Quick match';
+  $('teams-title').textContent = cup ? 'Pick your team' : 'Pick the teams';
+  fillSide('a', t, kits[0], form); fillSide('b', o, kits[1], o.formation);
+  $('side-b').hidden = cup; $('side-cup').hidden = !cup; document.querySelector('#versus .vs').hidden = cup;
+  $('pool-note').textContent = t.group === 'club' ? 'This club is made up for this game.' : 'Unofficial: plain kits, and badges drawn for this game. Line-ups as of ' + Teams.asOf + (t.group === 'nation' ? ', numbered 1 to 11.' : '.');
+  $('pad-note').hidden = !padWas; if (padWas) $('pad-note').textContent = 'Left and right change the row you are on. L1 and R1 change your league. The right stick changes the opponent: sideways for the team, up and down for the league.';
+  refreshCheer();
   chips('o-form', Object.keys(Sim.FORMATIONS).map(function (f) { return [f, f]; }), form, function (v) { s.formation = v; });
   chips('o-diff', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], s.difficulty, function (v) { s.difficulty = v; });
   chips('o-half', [[120, '2 min'], [180, '3 min'], [300, '5 min']], s.half, function (v) { s.half = v; });
   chips('o-off', [[true, 'On'], [false, 'Off']], s.offside, function (v) { s.offside = v; });
   chips('o-assist', [[true, 'On'], [false, 'Off']], s.assist, function (v) { s.assist = v; });
-  $('b-start').firstChild.textContent = mode === 'cup' ? 'Make the draw' : 'Kick off v ' + T[s.opp].short;
+  $('b-start').firstChild.textContent = cup ? 'Make the draw' : 'Kick off v ' + o.short;
 }
 
 /* ------------------------------------------------------------------ player names */
@@ -4805,7 +5196,7 @@ function closeSquad() { refreshTeams(); show('teams'); setCursor($('b-squad')); 
 /* ------------------------------------------------------------------ cup */
 function newCup() {
   // eight teams: yours plus seven drawn from the same pool
-  var me = st.settings.team, rest = poolIdx(T[me].group).filter(function (k) { return k !== me; }), i, j, x;
+  var me = st.settings.team, rest = groupIdx(T[me].group).filter(function (k) { return k !== me; }), i, j, x;
   var mix = function (a) { for (var q = a.length - 1; q > 0; q--) { j = Math.floor(Math.random() * (q + 1)); x = a[q]; a[q] = a[j]; a[j] = x; } return a; };
   var order = mix([me].concat(mix(rest).slice(0, 7)));
   var blank = function () { return { a: -1, b: -1, score: null, pens: null, w: -1 }; };
@@ -4890,7 +5281,7 @@ function tickConfetti(dt) {
 /* ------------------------------------------------------------------ matches */
 function startDemo() {
   stopSinging(); fans = null;
-  var pool = poolIdx(Math.random() < 0.6 ? 'real' : 'nation'), ai = Math.floor(Math.random() * pool.length);
+  var pool = groupIdx(Math.random() < 0.6 ? 'real' : 'nation'), ai = Math.floor(Math.random() * pool.length);
   var a = pool[ai], b = pool[(ai + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length];
   match = new Sim.Match({ home: teamOf(a), away: teamOf(b), halfSeconds: 300, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   isDemo = true; paused = false; acc = 0; demoT = -1; fullT = -1; rec = null; replay = null; document.body.classList.remove('replaying'); $('replay').hidden = true;
@@ -4912,6 +5303,7 @@ function startMatch(o) {
   R.setMatch(match, wordsFor(T[o.home], T[o.away]));
   var k = R.kits;
   $('s-k0').style.background = k[0].shirt; $('s-k1').style.background = k[1].shirt;
+  $('s-b0').innerHTML = Crests.svg(T[o.home]); $('s-b1').innerHTML = Crests.svg(T[o.away]);
   setText('s-n0', match.teams[0].data.short); setText('s-n1', match.teams[1].data.short);
   setText('pn0', match.teams[0].data.short); setText('pn1', match.teams[1].data.short);
   $('pens').hidden = true; $('banner').classList.remove('on'); $('lower').classList.remove('on');
@@ -5029,7 +5421,7 @@ function showBreak() {
   var title = kind === 'half' ? 'Half-time' : kind === 'pens' ? 'Level. Penalties' : 'Full-time';
   if (kind === 'full' && you) title = m.winner < 0 ? 'Full-time: a draw' : (m.winner === m.human ? 'Full-time: you win' : 'Full-time: beaten');
   $('br-title').textContent = title;
-  $('br-n0').innerHTML = nm(a.data); $('br-n1').innerHTML = nm(b.data);
+  $('br-n0').innerHTML = nm(a.data) + Crests.svg(a.data); $('br-n1').innerHTML = Crests.svg(b.data) + nm(b.data);
   $('br-sc').textContent = a.score + ' - ' + b.score;
   var g0 = [], g1 = [];
   m.goals.forEach(function (g) { (g.team === 0 ? g0 : g1).push(esc(g.name) + ' ' + g.minute + "'" + (g.og ? ' (og)' : '')); });
@@ -5138,10 +5530,12 @@ addEventListener('keydown', function (e) {
   if (c === 'Escape') {
     if (cur === 'pause') togglePause();
     else if (cur === 'help') show(helpFrom);
-    else if (cur === 'teams') show('title');
+    else if (cur === 'teams') { if (!closePicker()) show('title'); }
     else if (cur === 'squad') closeSquad();
-  } else if (cur === 'pause' && (binds.key.pause || []).indexOf(c) >= 0) togglePause();
+  } else if (ARROWS[c] && cur && !(e.target && /^(SELECT|TEXTAREA)$/.test(e.target.tagName))) { e.preventDefault(); setDev('key'); moveFocus(ARROWS[c]); }
+  else if (cur === 'pause' && (binds.key.pause || []).indexOf(c) >= 0) togglePause();
 });
+var ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 addEventListener('keyup', function (e) {
   var c = e.code, acts = keyIx[c];
   if (acts && keys[c] && inPlay() && acts.some(function (a) { return CHARGES[a]; })) edge.shootUp = true;
@@ -5185,17 +5579,23 @@ function lostPad(was) {
 }
 
 /* Menus: the d-pad or left stick moves, cross selects, circle goes back, L1 and R1 change tab. */
+var rsDir = '';
 function menuPad(a, b, dt) {
   var hit = function (n) { return b[n] && !a[n]; };
   var dir = b.up || b.ly > 0.6 ? 'up' : b.down || b.ly < -0.6 ? 'down' : b.left || b.lx < -0.6 ? 'left' : b.right || b.lx > 0.6 ? 'right' : '';
   if (dir !== navDir) { navDir = dir; navT = 0.38; if (dir) moveFocus(dir); }
   else if (dir && (navT -= dt) <= 0) { navT = 0.12; moveFocus(dir); }
   var scr = cur && $('scr-' + cur); if (!scr) return;
+  if (cur === 'teams' && $('picker').hidden) {      // the right stick is the opponent's: sideways for the team, up and down for the league
+    var rs = Math.abs(b.rx) > 0.6 ? (b.rx > 0 ? 'r' : 'l') : Math.abs(b.ry) > 0.6 ? (b.ry > 0 ? 'u' : 'd') : '';
+    if (rs !== rsDir) { rsDir = rs; if (rs && mode !== 'cup') { snd.ui(); if (rs === 'r' || rs === 'l') stepTeam('b', rs === 'r' ? 1 : -1); else stepLeague('b', rs === 'd' ? 1 : -1); } }
+  }
   if (hit('cross')) { if (cursor && scr.contains(cursor) && cursor.offsetParent !== null) cursor.click(); else focusFirst(scr); }
-  else if (hit('circle')) { if (cur === 'teams') show('title'); else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'pause') togglePause(); }
+  else if (hit('circle')) { if (cur === 'teams') { if (!closePicker()) show('title'); } else if (cur === 'squad') closeSquad(); else if (cur === 'cup') $('b-cup-quit').click(); else if (cur === 'help') $('b-help-ok').click(); else if (cur === 'pause') togglePause(); }
   else if (hit('options')) { var p = scr.querySelector('.btn.primary:not([hidden]):not([disabled])'); if (p) p.click(); }
   else if (hit('l1') || hit('r1')) {
-    var tabs = $(cur === 'teams' ? 'o-pool' : cur === 'help' ? 'help-tabs' : 'o-pool').children, on = 0, n = tabs.length; if (cur !== 'teams' && cur !== 'help') return;
+    if (cur === 'teams') { if ($('picker').hidden) { snd.ui(); stepLeague(cursor && $('side-b').contains(cursor) && mode !== 'cup' ? 'b' : 'a', hit('r1') ? 1 : -1); } return; }
+    var tabs = $('help-tabs').children, on = 0, n = tabs.length; if (cur !== 'help') return;
     for (var i = 0; i < n; i++) if (tabs[i].getAttribute('aria-pressed') === 'true') on = i;
     tabs[(on + (hit('r1') ? 1 : n - 1)) % n].click();
   }
@@ -5203,9 +5603,12 @@ function menuPad(a, b, dt) {
 /* The nearest button in that direction, preferring ones in line with where we are. */
 function moveFocus(dir) {
   var scr = cur && $('scr-' + cur); if (!scr) return;
-  var all = [].filter.call(scr.querySelectorAll('button'), function (el) { return !el.disabled && el.offsetParent !== null; }), at = cursor;
-  if (all.indexOf(at) < 0) { focusFirst(scr); return; }
-  var r = at.getBoundingClientRect(), side = dir === 'left' || dir === 'right', fwd = dir === 'right' || dir === 'down', best = null, bs = 1e9;
+  var box = cur === 'teams' && !$('picker').hidden ? $('picker') : scr, side = dir === 'left' || dir === 'right';
+  var all = [].filter.call(box.querySelectorAll('button'), function (el) { return !el.disabled && el.offsetParent !== null && !el.classList.contains('arrow'); }), at = cursor;
+  if (all.indexOf(at) < 0) { setCursor(box === scr ? (scr.querySelector('.btn.primary:not([hidden])') || all[0]) : all[0]); return; }
+  var spin = at.getAttribute('data-spin');
+  if (spin && side) { snd.ui(); $(spin + (dir === 'right' ? '-next' : '-prev')).click(); return; }      // on a league or a team, sideways changes it
+  var r = at.getBoundingClientRect(), fwd = dir === 'right' || dir === 'down', best = null, bs = 1e9;
   all.forEach(function (el) {
     if (el === at) return;
     var q = el.getBoundingClientRect(), along = side ? (fwd ? q.left - r.right : r.left - q.right) : (fwd ? q.top - r.bottom : r.top - q.bottom);
@@ -5521,7 +5924,7 @@ function boot(data) {
     document.fonts.ready.then(function () { R.setFont(fam); });
   }
   snd.muted = !st.settings.sound; $('t-sound').textContent = st.settings.sound ? 'SND' : 'OFF';
-  buildTeams(); refreshTeams(); refreshTitle(); setupTouch();
+  refreshTeams(); refreshTitle(); setupTouch();
   startDemo(); show('title');
 
   var click = function (id, fn) { $(id).addEventListener('click', function () { snd.init(); snd.ui(); fn(); }); };
@@ -5531,6 +5934,13 @@ function boot(data) {
   click('b-help', function () { openHelp('title'); });
   click('b-help-ok', function () { capture = null; show(helpFrom); });
   click('b-back', function () { show('title'); });
+  ['a', 'b'].forEach(function (x) {
+    click(x + '-lg-prev', function () { stepLeague(x, -1); }); click(x + '-lg-next', function () { stepLeague(x, 1); });
+    click(x + '-tm-prev', function () { stepTeam(x, -1); }); click(x + '-tm-next', function () { stepTeam(x, 1); });
+    click(x + '-lg', function () { openPicker(x, 'lg'); }); click(x + '-tm', function () { openPicker(x, 'tm'); });
+  });
+  click('pk-close', closePicker);
+  $('picker').addEventListener('click', function (e) { if (e.target === $('picker')) closePicker(); });
   click('b-squad', openSquad);
   click('b-sq-ok', closeSquad);
   click('b-sq-reset', function () { delete st.squads[T[st.settings.team].id]; save(); openSquad(); });
@@ -5598,7 +6008,12 @@ window.__fc = {
   until: function (fn, maxSec) { var n = 0, lim = (maxSec || 60) * 60; while (n < lim && match && !fn(match)) { hookStep(); n++; } return n / 60; },
   get replay() { return replay; }, get binds() { return binds; }, get capture() { return capture; },
   press: function (name) { edge[name] = true; }, keys: function () { return keys; }, screen: function () { return cur; },
-  get fans() { return fans; }, sound: snd
+  get fans() { return fans; }, sound: snd,
+  /* put a team on each side, by name or scoreboard code */
+  pick: function (home, away) {
+    var find = function (q) { var i; for (i = 0; i < T.length; i++) if (T[i].name === q || T[i].short === q) return i; for (i = 0; i < T.length; i++) if (T[i].name.indexOf(q) >= 0) return i; return -1; };
+    if (home) setTeam('a', find(home)); if (away) setTeam('b', find(away));
+  }
 };
 
 /* On its own web address the game can be put on a phone's home screen and played with no connection, and the screen is kept awake

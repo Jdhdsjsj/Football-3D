@@ -30,7 +30,7 @@ async function open(opts = {}) {
   page.done = async name => { check(name + ': no script errors', errors.length === 0, errors); await ctx.close(); };
   return page;
 }
-const pick = (page, home, away) => page.ev(([h, a]) => { const c = [...document.querySelectorAll('#clubs .club')], o = [...document.querySelectorAll('#o-opp .chip')]; c.find(b => b.textContent.includes(h)).click(); if (a) [...document.querySelectorAll('#o-opp .chip')].find(b => b.textContent === a).click(); }, [home, away]);
+const pick = (page, home, away) => page.ev(([h, a]) => __fc.pick(h, a), [home, away]);      // by name or scoreboard code; the screen's own controls are tried in teamSelect
 const kickOff = page => page.ev(() => { __fc.until(m => m.state === 'restart' && m.restart.ready, 8); __fc.press('pass'); __fc.until(m => m.state === 'play' && m.ball.owner, 6); return __fc.match.state; });
 /* put the ball at a player's feet with nobody near */
 const place = (page, side, x, y) => page.ev(([side, x, y]) => { const m = __fc.match, t = m.teams[side === 'me' ? m.human : 1 - m.human], p = t.players[9], b = m.ball; for (const q of m.players) { q.x = (q.team ? 40 : -40) + q.idx % 5; q.y = -28 + q.idx * 5; q.vx = q.vy = 0; q.state = 'run'; q.stun = q.kickCd = q.tackleCd = 0; } p.x = x * t.dir; p.y = y; Object.assign(b, { owner: p, held: false, x: p.x + 0.6 * t.dir, y, z: 0, vx: 0, vy: 0, vz: 0, lastTeam: t.i, lastTouch: p, passTarget: null, offside: [], shot: false }); p.aiT = 9; if (side === 'me') m.setCtrl(t, p); }, [side, x, y]);
@@ -77,7 +77,7 @@ const tests = {
     const sp = await p.ev(() => { const t = __fc.match.teams[0], f = n => t.players.find(q => q.name === n); return [f('Mbappé').pace, f('Tchouaméni').pace, f('Mbappé').ovr, f('Huijsen').shot, f('Mbappé').shot]; });
     check('in the match Mbappé is quicker than Tchouaméni and a far better finisher than a centre-back', sp[0] > sp[1] + 0.25 && sp[2] === 91 && sp[4] > sp[3] + 0.3, sp);
     check('the player card shows the overall of the man you control', /\d\d/.test(await p.txt('#me-pos')), await p.txt('#me-pos'));
-    await p.click('#t-pause'); await p.click('#b-quit'); await p.click('#b-quick'); await chip(p, '#o-pool', 'Invented clubs'); await p.waitForTimeout(100); await p.click('#b-squad'); await p.waitForTimeout(120);
+    await p.click('#t-pause'); await p.click('#b-quit'); await p.click('#b-quick'); await pick(p, 'Harbor City'); await p.waitForTimeout(100); await p.click('#b-squad'); await p.waitForTimeout(120);
     check('invented clubs have no ratings to show', await p.ev(() => document.querySelectorAll('#sq-rows em').length === 0 && document.querySelector('#sq-rows input').getBoundingClientRect().width > 100));
     await p.done('ratings');
   },
@@ -225,17 +225,55 @@ const tests = {
   },
   async clubs() {
     const p = await open(); await p.click('#b-quick');
-    check('team select opens on the real clubs', (await p.txt('#o-pool .chip[aria-pressed=true]')) === 'Clubs', await p.txt('#o-pool'));
-    check('eighteen clubs to pick from', (await p.ev(() => document.querySelectorAll('#clubs .club').length)) === 18);
+    check('team select opens on a real club under its league', (await p.txt('#p-name')) === 'Real Madrid' && (await p.txt('#a-lg')) === 'La Liga', [await p.txt('#p-name'), await p.txt('#a-lg')]);
+    check('fifty-four real clubs and thirty-two countries to pick from', await p.ev(() => Teams.TEAMS.filter(t => t.group === 'real').length === 54 && Teams.TEAMS.filter(t => t.group === 'nation').length === 32));
     await pick(p, 'Fenerbahçe', 'GAL'); check('the derby can be chosen', /GAL/.test(await p.txt('#b-start')), await p.txt('#b-start'));
-    await p.ev(() => [...document.querySelectorAll('#o-pool .chip')].find(c => c.textContent === 'National teams').click()); await pick(p, 'Türkiye');
-    await p.ev(() => [...document.querySelectorAll('#o-pool .chip')].find(c => c.textContent === 'Clubs').click());
-    check('each tab remembers its own pick', (await p.txt('#p-name')) === 'Fenerbahçe', await p.txt('#p-name'));
-    check('the page says it is unofficial', /unofficial/i.test(await p.txt('#pool-note')));
+    check('the page says it is unofficial', /unofficial/i.test(await p.txt('#pool-note')), await p.txt('#pool-note'));
     await p.click('#b-start'); await kickOff(p);
     check('scoreboard shows the derby', (await p.txt('#s-n0')) + (await p.txt('#s-n1')) === 'FENGAL');
+    check('with each side\'s badge beside its name, and no writing in the badges', await p.ev(() => { const v = [...document.querySelectorAll('#score svg.crest')]; return v.length === 2 && v.every(x => !x.querySelector('text') && x.getBoundingClientRect().width >= 16) && v[0].innerHTML !== v[1].innerHTML; }));
+    await p.ev(() => { __fc.until(m => m.state === 'break' || m.state === 'full', 400); }); await p.waitForFunction(() => __fc.screen() === 'break', null, { timeout: 9000 }).catch(() => {});
+    check('the half-time screen shows both badges too', await p.ev(() => document.querySelectorAll('#scr-break .final svg.crest').length === 2), await p.ev(() => __fc.match.state + ' ' + __fc.screen()));
     check('your player is shown with his number and name', /^\d+ \p{Lu}\p{L}+/u.test(await p.txt('#me-name')), await p.txt('#me-name'));
     await p.done('clubs');
+  },
+  async teamSelect() {
+    const p = await open(); await p.click('#b-quick'); const both = async () => [await p.txt('#a-lg'), await p.txt('#p-name'), await p.txt('#b-lg'), await p.txt('#b-name')];
+    check('the screen has two sides, you and your opponent', await p.vis('#side-a') && await p.vis('#side-b'));
+    check('it opens on Real Madrid against Fenerbahçe, each under its league', (await both()).join('|') === 'La Liga|Real Madrid|Süper Lig|Fenerbahçe', await both());
+    check('each side shows a big badge with no writing in it', await p.ev(() => ['a-crest', 'b-crest'].every(id => { const v = document.querySelector('#' + id + ' svg'); return v && !v.querySelector('text') && v.getBoundingClientRect().width >= 70; })));
+    check('stars and three numbers say how strong a side is', (await p.ev(() => document.querySelector('#a-stars').getAttribute('aria-label'))) === '5 stars' && /ATT ?\d\d.*MID ?\d\d.*DEF ?\d\d/.test(await p.txt('#p-bars')), [await p.ev(() => document.querySelector('#a-stars').getAttribute('aria-label')), await p.txt('#p-bars')]);
+    check('and the opponent has them too', (await p.ev(() => document.querySelector('#b-stars').getAttribute('aria-label'))) === '4.5 stars' && /ATT ?\d\d.*MID ?\d\d.*DEF ?\d\d/.test(await p.txt('#b-bars')), await p.txt('#b-bars'));
+    await p.click('#a-tm-next'); check('the arrow moves to the next team of the league', (await p.txt('#p-name')) === 'Atlético Madrid', await p.txt('#p-name'));
+    await p.click('#a-tm-prev'); await p.click('#a-tm-prev'); check('and back the other way', (await p.txt('#p-name')) === 'Barcelona', await p.txt('#p-name'));
+    await p.click('#a-lg-next'); check('the league arrow moves to the next league and its strongest team', (await p.txt('#a-lg')) === 'Serie A' && (await p.txt('#p-name')) === 'Inter', await both());
+    await p.click('#a-lg-prev'); check('coming back to a league brings back the team you had there', (await p.txt('#p-name')) === 'Barcelona', await p.txt('#p-name'));
+    await p.click('#b-lg-prev'); check('leagues go round: before the first comes the last', (await p.txt('#b-lg')) === 'Floodlight clubs', await p.txt('#b-lg'));
+    await p.click('#b-lg-next'); check('and back again to the same opponent', (await p.txt('#b-name')) === 'Fenerbahçe', await p.txt('#b-name'));
+    await p.click('#a-lg'); check('clicking the league opens a list of all thirteen', await p.vis('#picker') && (await p.ev(() => document.querySelectorAll('#clubs button').length)) === 13, await p.ev(() => document.querySelectorAll('#clubs button').length));
+    await p.ev(() => [...document.querySelectorAll('#clubs button')].find(b => /Süper Lig/.test(b.textContent)).click());
+    check('choosing one closes the list and takes its strongest team', !(await p.vis('#picker')) && (await p.txt('#p-name')) === 'Galatasaray', await both());
+    await p.click('#a-tm-next'); check('stepping through a league skips the team the other side has', (await p.txt('#p-name')) === 'Beşiktaş', await p.txt('#p-name'));
+    await p.click('#a-tm'); check('clicking the team opens the whole league: eighteen Süper Lig clubs', await p.vis('#picker') && (await p.ev(() => document.querySelectorAll('#clubs button').length)) === 18, await p.ev(() => document.querySelectorAll('#clubs button').length));
+    check('each with its badge and stars', await p.ev(() => [...document.querySelectorAll('#clubs button')].every(b => b.querySelector('svg.crest') && !b.querySelector('text') && b.querySelector('.stars'))));
+    await p.keyboard.press('Escape'); check('Escape closes the list and stays on this screen', !(await p.vis('#picker')) && (await p.ev(() => __fc.screen())) === 'teams');
+    await p.click('#a-tm'); await p.ev(() => [...document.querySelectorAll('#clubs button')].find(b => /Fenerbahçe/.test(b.textContent)).click());
+    check('taking the other side\'s team swaps the two', (await p.txt('#p-name')) === 'Fenerbahçe' && (await p.txt('#b-name')) === 'Beşiktaş', await both());
+    await p.click('#b-lg'); await p.ev(() => [...document.querySelectorAll('#clubs button')].find(b => /Nations: Europe/.test(b.textContent)).click());
+    check('a club can meet a national team', (await p.txt('#b-name')) === 'France', await p.txt('#b-name'));
+    check('the kick-off button names the opponent', /FRA/.test(await p.txt('#b-start')), await p.txt('#b-start'));
+    check('both kits are shown, and they can be told apart', await p.ev(() => { const px = id => { const c = document.getElementById(id), d = c.getContext('2d').getImageData(c.width / 2, c.height * 0.3, 1, 1).data; return [d[0], d[1], d[2]]; }, a = px('kit'), b = px('kit-b'); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 120; }));
+    await p.click('#b-start'); await kickOff(p);
+    check('the match is the one chosen', (await p.txt('#s-n0')) + (await p.txt('#s-n1')) === 'FENFRA', (await p.txt('#s-n0')) + (await p.txt('#s-n1')));
+    await p.click('#t-pause'); await p.click('#b-quit'); await p.click('#b-cup');
+    check('in the cup only your own side is picked', await p.vis('#side-a') && !(await p.vis('#b-tm')) && /draw/i.test(await p.txt('#b-start')) && (await p.txt('#p-name')) === 'Fenerbahçe', await p.txt('#b-start'));
+    await p.click('#b-start'); check('and the seven others are drawn from clubs, not countries', await p.ev(() => { const c = __fc.st.cup, ids = [].concat(...c.rounds[0].map(t => [t.a, t.b])); return ids.length === 8 && new Set(ids).size === 8 && ids.every(i => Teams.TEAMS[i].group === 'real'); }));
+    await p.done('team select');
+    const m = await open({ size: { width: 390, height: 780 }, touch: true }); await m.click('#b-quick');
+    check('on a phone both sides fit the width of the screen', await m.ev(() => document.documentElement.scrollWidth <= innerWidth + 1 && ['side-a', 'side-b'].every(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && r.width > 150; })), await m.ev(() => [document.documentElement.scrollWidth, innerWidth]));
+    check('and the arrows are big enough for a thumb', await m.ev(() => ['a-tm-prev', 'a-tm-next', 'b-lg-prev', 'b-lg-next'].every(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.width >= 40 && r.height >= 40; })));
+    await m.ev(() => document.getElementById('b-tm-next').click()); check('a tap on an arrow changes the opponent', (await m.txt('#b-name')) === 'Beşiktaş', await m.txt('#b-name'));
+    await m.done('team select on a phone');
   },
   async oldSave() {
     const tie = (a, b, w) => ({ a, b, score: w === undefined ? null : [1, 0], pens: null, w: w === undefined ? -1 : w });
@@ -247,8 +285,7 @@ const tests = {
     await p.click('#b-cup-quit'); await p.click('#b-quick');
     check('settings are kept', await p.ev(() => __fc.st.settings.difficulty === 'hard' && __fc.st.settings.offside === false));
     check('and an older save starts with assist and names on', await p.ev(() => __fc.st.settings.assist === true && __fc.st.settings.names === 'all'));
-    await p.ev(() => [...document.querySelectorAll('#o-pool .chip')].find(c => c.textContent === 'National teams').click());
-    check('the old team pick is kept on its own tab', (await p.txt('#p-name')) === 'Türkiye', await p.txt('#p-name'));
+    check('the old team pick is kept, with its opponent', (await p.txt('#p-name')) === 'Türkiye' && (await p.txt('#a-lg')) === 'Nations: Europe' && (await p.txt('#b-name')) === 'Spain', [await p.txt('#p-name'), await p.txt('#b-name')]);
     await p.done('old save');
   },
   async menusByPad() {
@@ -258,9 +295,18 @@ const tests = {
     check('the d-pad moves to the next button', (await p.ev(() => document.activeElement.id)) === 'b-quick', await p.ev(() => document.activeElement.id));
     check('and the focused button is outlined', await p.ev(() => getComputedStyle(document.activeElement).outlineStyle === 'solid'));
     await p.tap('cross'); check('cross opens it', (await p.ev(() => __fc.screen())) === 'teams');
-    await p.tap('r1'); check('R1 changes tab', (await p.txt('#o-pool .chip[aria-pressed=true]')) === 'National teams'); await p.tap('l1');
-    await p.ev(() => document.querySelector('#clubs .club').focus()); await p.tap('down'); await p.tap('cross');
-    check('a club can be picked with the pad', (await p.ev(() => __fc.st.settings.team)) !== 24 && (await p.ev(() => document.activeElement.classList.contains('club'))), await p.ev(() => [__fc.st.settings.team, document.activeElement.className]));
+    await p.tap('r1'); check('R1 moves your side to the next league', (await p.txt('#a-lg')) === 'Serie A', await p.txt('#a-lg')); await p.tap('l1'); check('and L1 back, to the team you had', (await p.txt('#p-name')) === 'Real Madrid', await p.txt('#p-name'));
+    await p.ev(() => document.getElementById('a-tm').focus()); await p.tap('right');
+    check('on the team row, right is the next team and the cursor stays put', (await p.txt('#p-name')) === 'Atlético Madrid' && (await p.ev(() => document.activeElement.id)) === 'a-tm', [await p.txt('#p-name'), await p.ev(() => document.activeElement.id)]);
+    await p.tap('left'); await p.tap('up'); check('up goes to the league row', (await p.ev(() => document.activeElement.id)) === 'a-lg', await p.ev(() => document.activeElement.id));
+    await p.tap('right'); check('where right is the next league', (await p.txt('#a-lg')) === 'Serie A', await p.txt('#a-lg')); await p.tap('left');
+    await p.ev(() => stick(0, 0, 1, 0)); await p.waitForTimeout(90); await p.ev(() => stick(0, 0, 0, 0)); await p.waitForTimeout(70);
+    check('the right stick changes the opponent', (await p.txt('#b-name')) === 'Beşiktaş', await p.txt('#b-name'));
+    await p.ev(() => stick(0, 0, 0, 1)); await p.waitForTimeout(90); await p.ev(() => stick(0, 0, 0, 0)); await p.waitForTimeout(70);
+    check('and, pushed up or down, the opponent\'s league', (await p.txt('#b-lg')) !== 'Süper Lig', await p.txt('#b-lg'));
+    await p.tap('down'); await p.tap('cross'); check('cross on the team opens the list of the league', await p.vis('#picker') && (await p.ev(() => document.activeElement.closest('#picker') !== null)), await p.ev(() => document.activeElement.id + '.' + document.activeElement.className));
+    await p.tap('down'); await p.tap('cross'); check('a club can be picked from it with the pad', !(await p.vis('#picker')) && (await p.txt('#p-name')) !== 'Real Madrid' && (await p.ev(() => document.activeElement.id)) === 'a-tm', [await p.txt('#p-name'), await p.ev(() => document.activeElement.id)]);
+    await p.tap('cross'); await p.tap('circle'); check('circle closes the list first', !(await p.vis('#picker')) && (await p.ev(() => __fc.screen())) === 'teams');
     await p.tap('circle'); check('circle goes back', (await p.ev(() => __fc.screen())) === 'title');
     await p.done('menus by pad');
   },

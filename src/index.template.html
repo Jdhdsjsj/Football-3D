@@ -78,9 +78,50 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
 
 <!-- ============ Team select ============ -->
 <style>
-#scr-teams{flex-direction:column;gap:clamp(10px,1.6vw,18px);overflow:hidden}
+#scr-teams{flex-direction:column;gap:clamp(8px,1.4vw,16px);overflow:hidden}
+.tscroll{display:flex;flex-direction:column;gap:clamp(8px,1.2vw,14px);min-height:0;flex:1;overflow:auto;padding:2px}
+.versus{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(8px,1.4vw,20px);align-items:stretch}
+.vs{align-self:center;font:900 clamp(22px,3vw,40px)/1 var(--display);color:var(--muted);text-transform:uppercase}
+.tside{background:var(--slab);border:1px solid var(--line);border-top:4px solid var(--line);padding:clamp(8px,1.1vw,14px);display:flex;flex-direction:column;gap:8px;min-width:0}
+#side-a{border-top-color:var(--amber)}
+.tside .who{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.spin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:stretch}
+.arrow{min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--slab-2);cursor:pointer;padding:0;display:grid;place-items:center}
+.arrow svg{width:11px;height:18px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:square}
+.arrow:hover{background:#22305c}
+.arrow:active{background:var(--amber);color:#17120a}
+.mid{border:1px solid var(--line);background:var(--night);cursor:pointer;min-width:0;padding:6px 10px}
+.mid:hover{border-color:var(--amber)}
+.mid.lg{font:700 clamp(13px,1.35vw,16px)/1.1 var(--body);letter-spacing:.12em;text-transform:uppercase}
+.mid.tm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(8px,1.4vw,18px);align-items:center;text-align:left;padding:8px clamp(8px,1.2vw,14px)}
+.badge{display:block;width:clamp(64px,min(8vw,13vh),104px);aspect-ratio:1}
+.badge svg{width:100%;height:100%;display:block}
+.mid.tm b{display:block;font:900 clamp(19px,2.9vw,40px)/.95 var(--display);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
+.stars{display:inline-flex;gap:2px;margin-top:7px;vertical-align:top}
+.stars svg{width:clamp(13px,1.6vw,20px);height:auto;display:block}
+.stars .dim{fill:#2a3767}.stars .lit{fill:var(--amber)}
+.foot{display:flex;gap:10px;align-items:center}
+.foot canvas{width:50px;height:56px;flex:none}
+.foot .chip{white-space:nowrap}
+.amd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:1;min-width:0}
+.amd div{background:var(--night);border:1px solid var(--line);padding:5px 8px 4px;display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0}
+.amd span{font:700 11px/1 var(--body);letter-spacing:.12em;color:var(--muted)}
+.amd b{font:900 clamp(17px,2.1vw,26px)/1 var(--display);font-variant-numeric:tabular-nums}
+.cupnote{justify-content:center;gap:10px}.cupnote p{margin:0;color:#d3daf2;max-width:44ch}
+.cupnote[hidden]{display:none}
+.panel.setup{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px clamp(14px,2.4vw,30px);align-items:start}
+.setup .cheer{border-block:0;padding:0;grid-template-columns:minmax(0,1fr)}.setup .cheer .fine{grid-column:1}
+@media (max-width:1000px){.panel.setup{grid-template-columns:minmax(0,1fr)}}
+.picker{position:absolute;inset:0;z-index:4;background:rgba(7,11,24,.94);display:flex;padding:clamp(10px,3vw,40px);overflow:auto}
+.picker[hidden]{display:none}
+.pcard{margin:auto;width:min(1040px,100%);background:var(--slab);border:1px solid var(--line);border-top:5px solid var(--amber);padding:clamp(10px,1.6vw,18px);display:flex;flex-direction:column;gap:12px}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:12px}.phead h3{font-size:clamp(24px,3.4vw,40px);font-weight:900}
+.club.lgrow{grid-template-columns:minmax(0,1fr) auto;min-height:52px}
+.club .stars{margin-top:3px}.club .stars svg{width:12px}
+@media (max-width:760px){.versus{grid-template-columns:minmax(0,1fr)}.vs{display:none}.badge{width:64px}.mid.tm b{font-size:clamp(19px,6vw,30px)}.foot{flex-wrap:wrap}.amd{flex:1 1 100%}}
+@media (max-height:560px) and (min-width:761px){.badge{width:64px}#scr-teams h2{font-size:clamp(28px,4.4vw,48px)}}
 #scr-teams header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
-#scr-teams h2{font-size:clamp(36px,6vw,72px);font-weight:900}
+#scr-teams h2{font-size:clamp(32px,min(6vw,9vh),72px);font-weight:900}
 .pick{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(12px,2vw,24px);min-height:0;flex:1;overflow:auto;align-items:start;padding:2px}
 @media (max-width:760px){.pick{grid-template-columns:minmax(0,1fr)}}
 .clubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;align-content:start}
@@ -90,7 +131,7 @@ h1,h2,h3{font-family:var(--display);text-transform:uppercase;margin:0;line-heigh
 .club b{display:block;font:800 clamp(14px,1.75vw,18px)/1.04 var(--display);text-transform:uppercase;letter-spacing:.03em;overflow-wrap:break-word}
 .club small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .club b.long{font-size:clamp(12px,1.45vw,15px)}
-.crest{width:44px;height:50px;display:block}
+.crest{width:44px;height:44px;display:block}
 .panel{background:var(--slab);border:1px solid var(--line);padding:clamp(10px,1.3vw,16px) clamp(12px,1.6vw,20px);display:flex;flex-direction:column;gap:9px;min-width:0}
 .panel h3{font-size:clamp(28px,3.6vw,44px);font-weight:900}
 .tabs{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
@@ -119,28 +160,42 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 </style>
 <section class="screen scrim" id="scr-teams" hidden>
   <header>
-    <div><span class="label" id="teams-mode">The cup</span><h2>Pick your team</h2></div>
+    <div><span class="label" id="teams-mode">The cup</span><h2 id="teams-title">Pick the teams</h2></div>
     <div class="row"><button class="btn" id="b-back"><span>Back</span></button><button class="btn primary" id="b-start"><span>Kick off</span></button></div>
   </header>
-  <div class="tabs"><div class="chips" id="o-pool"></div><span class="fine" id="pool-note"></span></div>
-  <div class="pick">
-    <div class="clubs" id="clubs"></div>
-    <div class="panel">
-      <div class="head"><canvas id="kit" width="172" height="192"></canvas><div><span class="label" id="p-form">4-3-3</span><h3 id="p-name">Club</h3></div><button class="chip" type="button" id="b-squad">Player names</button></div>
-      <div class="bars" id="p-bars"></div>
-      <div class="cheer">
-        <label class="label" for="cheer-in">Fans sing</label>
-        <div><input id="cheer-in" type="text" maxlength="48" autocomplete="off" spellcheck="false"><button class="chip" type="button" id="cheer-play">Hear it</button><button class="chip" type="button" id="cheer-reset" hidden>Undo</button></div>
-        <span class="fine">Type your own, spelled the way it sounds.</span>
-      </div>
-      <div class="opt two">
-        <span class="label" id="l-opp">Opponent</span><div class="chips all" id="o-opp"></div>
-        <span class="label">Shape</span><div class="chips all" id="o-form"></div>
-        <span class="label">Level</span><div class="chips" id="o-diff"></div><span class="label">Assist</span><div class="chips" id="o-assist"></div>
-        <span class="label">Each half</span><div class="chips" id="o-half"></div><span class="label">Offside</span><div class="chips" id="o-off"></div>
-      </div>
+  <div class="tscroll">
+  <div class="versus" id="versus">
+    <div class="tside" id="side-a">
+      <div class="who"><span class="label">You</span><span class="label" id="p-form">4-3-3</span></div>
+      <div class="spin"><button class="arrow" type="button" id="a-lg-prev" aria-label="Previous league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid lg" type="button" id="a-lg" data-spin="a-lg">League</button><button class="arrow" type="button" id="a-lg-next" aria-label="Next league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      <div class="spin"><button class="arrow" type="button" id="a-tm-prev" aria-label="Previous team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid tm" type="button" id="a-tm" data-spin="a-tm"><span class="badge" id="a-crest"></span><span class="nm"><b id="p-name">Club</b><span class="stars" id="a-stars"></span></span></button><button class="arrow" type="button" id="a-tm-next" aria-label="Next team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      <div class="foot"><div class="amd" id="p-bars"></div><canvas id="kit" width="172" height="192"></canvas><button class="chip" type="button" id="b-squad">Player names</button></div>
+    </div>
+    <div class="vs" aria-hidden="true">v</div>
+    <div class="tside" id="side-b">
+      <div class="who"><span class="label">Opponent</span><span class="label" id="b-form">4-3-3</span></div>
+      <div class="spin"><button class="arrow" type="button" id="b-lg-prev" aria-label="Previous league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid lg" type="button" id="b-lg" data-spin="b-lg">League</button><button class="arrow" type="button" id="b-lg-next" aria-label="Next league" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      <div class="spin"><button class="arrow" type="button" id="b-tm-prev" aria-label="Previous team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M8 1.5L2 8l6 6.5"/></svg></button><button class="mid tm" type="button" id="b-tm" data-spin="b-tm"><span class="badge" id="b-crest"></span><span class="nm"><b id="b-name">Club</b><span class="stars" id="b-stars"></span></span></button><button class="arrow" type="button" id="b-tm-next" aria-label="Next team" tabindex="-1"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.5L8 8l-6 6.5"/></svg></button></div>
+      <div class="foot"><div class="amd" id="b-bars"></div><canvas id="kit-b" width="172" height="192"></canvas></div>
+    </div>
+    <div class="tside cupnote" id="side-cup" hidden><span class="label">The cup</span><p>Eight teams and three ties to win it. Your seven rivals are drawn from the same kind of team as yours: clubs meet clubs, countries meet countries.</p></div>
+  </div>
+  <span class="fine" id="pool-note"></span>
+  <span class="fine" id="pad-note" hidden></span>
+  <div class="panel setup">
+    <div class="cheer">
+      <label class="label" for="cheer-in">Fans sing</label>
+      <div><input id="cheer-in" type="text" maxlength="48" autocomplete="off" spellcheck="false"><button class="chip" type="button" id="cheer-play">Hear it</button><button class="chip" type="button" id="cheer-reset" hidden>Undo</button></div>
+      <span class="fine">Type your own, spelled the way it sounds.</span>
+    </div>
+    <div class="opt two">
+      <span class="label">Shape</span><div class="chips all" id="o-form"></div>
+      <span class="label">Level</span><div class="chips" id="o-diff"></div><span class="label">Assist</span><div class="chips" id="o-assist"></div>
+      <span class="label">Each half</span><div class="chips" id="o-half"></div><span class="label">Offside</span><div class="chips" id="o-off"></div>
     </div>
   </div>
+  </div>
+  <div class="picker" id="picker" hidden><div class="pcard"><div class="phead"><h3 id="pk-title">Pick</h3><button class="chip" type="button" id="pk-close">Close</button></div><div class="clubs" id="clubs"></div></div></div>
 </section>
 
 <!-- ============ Cup bracket ============ -->
@@ -155,7 +210,7 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 .tie.mine{border-color:var(--amber)}
 .side{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;font:800 18px/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
 .side+.side{border-top:1px solid var(--line)}
-.side .crest{width:26px;height:30px}
+.side .crest{width:28px;height:28px}
 .side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--amber)}
 .side.lost{color:var(--muted)}.side.lost em{color:var(--muted)}
@@ -177,6 +232,8 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 #score{position:absolute;left:clamp(10px,2vw,26px);top:clamp(10px,2vw,22px);display:flex;align-items:stretch;font:800 clamp(18px,2.2vw,26px)/1 var(--display);letter-spacing:.04em;text-transform:uppercase;box-shadow:0 6px 24px rgba(0,0,0,.45)}
 #score>div{display:flex;align-items:center;padding:8px 11px;background:rgba(9,14,32,.92)}
 #score .kitbar{width:7px;padding:0}
+#score .sb{padding:4px 0 4px 8px}#score .sb .crest{width:1.3em;height:1.3em}#s-b0+div{padding-left:7px}#s-b1{padding:4px 8px 4px 0}#score #s-n1{padding-right:7px}
+.final .crest{display:inline-block;width:.9em;height:.9em;vertical-align:-.08em;margin:0 .22em}
 #score .num{background:var(--amber);color:#17120a;min-width:1.5em;justify-content:center;font-weight:900;font-variant-numeric:tabular-nums}
 #score .clock{background:rgba(23,34,68,.95);font-variant-numeric:tabular-nums;min-width:3.6em;justify-content:center}
 #score .half{background:rgba(9,14,32,.92);color:var(--muted);font-size:.72em}
@@ -217,8 +274,8 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
 </style>
 <div id="hud" hidden>
   <div id="score">
-    <div class="kitbar" id="s-k0"></div><div id="s-n0">HOM</div><div class="num" id="s-g0">0</div>
-    <div class="num" id="s-g1">0</div><div id="s-n1">AWY</div><div class="kitbar" id="s-k1"></div>
+    <div class="kitbar" id="s-k0"></div><div class="sb" id="s-b0"></div><div id="s-n0">HOM</div><div class="num" id="s-g0">0</div>
+    <div class="num" id="s-g1">0</div><div id="s-n1">AWY</div><div class="sb" id="s-b1"></div><div class="kitbar" id="s-k1"></div>
     <div class="clock" id="s-clock">00:00</div><div class="half" id="s-half">1st</div>
   </div>
   <div id="pens" hidden><span id="pn0">HOM</span><div class="dots" id="pd0"></div><span id="pn1">AWY</span><div class="dots" id="pd1"></div></div>
@@ -421,6 +478,7 @@ body.replaying #hint,body.replaying #me,body.replaying #touch,body.replaying #ba
 
 <script src="sim.js"></script>
 <script src="teams.js"></script>
+<script src="crests.js"></script>
 <script src="render.js"></script>
 <script src="cheers.js"></script>
 <script src="binds.js"></script>
