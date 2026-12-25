@@ -367,7 +367,9 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
   <div id="me"><span class="label" id="me-pos">Midfield</span><b id="me-name"></b><span class="foot" id="me-foot"></span><div class="st"><i id="me-st"></i></div></div>
   <div id="me2" hidden><span class="label" id="me2-pos"></span><b id="me2-name"></b><span class="foot" id="me2-foot"></span><div class="st"><i id="me2-st"></i></div></div>
   <div id="corner"><div id="sung"><i></i><span></span></div><div id="hint"></div></div>
-  <div id="replay" hidden><i></i><b>Replay</b><span id="replay-skip">Any key skips</span><u id="replay-bar"></u></div>
+  <div id="replay" hidden><i></i><b id="replay-tag">Replay</b><span id="replay-skip">Any key skips</span><u id="replay-bar"></u></div>
+  <div id="comm" hidden lang="tr"><span class="label">Spiker</span><p id="comm-text"></p></div>
+  <div id="lineups" hidden><div class="lu" id="lu-0"></div><div class="lu" id="lu-1"></div></div>
 </div>
 
 <!-- ============ Touch controls ============ -->
@@ -449,7 +451,7 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
     <div class="scorers" id="br-scorers"></div>
     <div class="stats" id="br-stats"></div>
     <p id="br-motm" hidden></p>
-    <div class="row"><button class="btn primary" id="b-br-go"><span>Second half</span></button><button class="btn" id="b-br-alt" hidden><span>Rematch</span></button></div>
+    <div class="row"><button class="btn primary" id="b-br-go"><span>Second half</span></button><button class="btn" id="b-br-hl" hidden><span>Goals again</span></button><button class="btn" id="b-br-alt" hidden><span>Rematch</span></button></div>
   </div>
 </section>
 
@@ -470,6 +472,7 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
       <span class="label">Names</span><div class="chips" id="o-pnames"></div>
       <span class="label">Goal replays</span><div class="chips" id="o-preplay"></div>
       <span class="label">Graphics</span><div class="chips" id="o-pgfx"></div>
+      <span class="label">Commentary</span><div class="chips" id="o-pcomm"></div>
     </div>
     <p class="fine" id="pause-note"></p>
   </div>
@@ -541,6 +544,16 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
 /* a goal shown again */
 #replay{position:absolute;left:50%;top:clamp(58px,11vh,104px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(9,14,32,.92);border-left:5px solid #ff5a4d;padding:9px 16px 11px;z-index:5;cursor:pointer;pointer-events:auto;white-space:nowrap}
 #replay[hidden]{display:none}
+/* The commentator's line, bottom left above the player's name; the two line-ups before kick-off. */
+#comm{position:absolute;left:clamp(10px,2vw,26px);bottom:calc(clamp(10px,2vw,22px) + 92px);max-width:min(52vw,560px);background:rgba(9,14,32,.9);border-left:4px solid #4fd8ff;padding:6px 12px 8px;pointer-events:none}
+#comm .label{font-size:10px;color:#4fd8ff}#comm p{margin:2px 0 0;font:600 15px/1.25 var(--body);color:#eef2ff}
+@media (max-width:620px){#comm{max-width:86vw}#comm p{font-size:13px}}
+body.touch #comm{bottom:auto;top:calc(clamp(10px,2vw,22px) + 112px)}
+#lineups{position:absolute;left:50%;top:clamp(150px,26vh,200px);transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(620px,94vw);pointer-events:none}
+.lu{background:rgba(9,14,32,.9);border-top:3px solid var(--amber);padding:8px 12px 10px;min-width:0}.lu h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:800 18px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+.lu h3 .crest{width:24px;height:24px;flex:none}.lu h3 em{margin-left:auto;font:700 11px var(--body);font-style:normal;color:var(--muted);letter-spacing:.08em}
+.lu ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 10px;font:600 13px/1.35 var(--body)}.lu li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lu li b{display:inline-block;width:22px;color:var(--amber);font-variant-numeric:tabular-nums}
+@media (max-height:470px){#lineups{top:92px}.lu{padding:5px 10px 6px}.lu h3{font-size:14px;margin-bottom:3px}.lu ol{font-size:11px;line-height:1.25}}
 #replay i{width:10px;height:10px;border-radius:50%;background:#ff5a4d;animation:recblink 1s steps(2) infinite}
 #replay b{font:800 clamp(17px,2.1vw,24px)/1 var(--display);letter-spacing:.08em;text-transform:uppercase}
 #replay span{font:600 13px/1 var(--body);color:var(--muted)}
@@ -583,6 +596,7 @@ body.replaying #hint,body.replaying #me,body.replaying #touch,body.replaying #ba
 <script src="sim.js"></script>
 <script src="teams.js"></script>
 <script src="season.js"></script>
+<script src="commentary.js"></script>
 <script src="crests.js"></script>
 <script src="render.js"></script>
 <script src="render3d.js"></script>

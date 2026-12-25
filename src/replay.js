@@ -48,6 +48,8 @@ function Clip(rec, t0, t1, slowFrom, rate) {
 Clip.prototype = {
   speed: function (t) { return this.rate ? this.rate : (this.slowFrom >= 0 && t >= this.slowFrom ? 0.4 : 1); },
   get progress() { return this.t1 > this.t0 ? Math.min(1, (this.t - this.t0) / (this.t1 - this.t0)) : 1; },
+  /* Back to the start, to be shown again. */
+  rewind: function () { this.t = this.t0; this.done = false; this.i = 0; return this.at(this.t0); },
   advance: function (dt) { this.t += dt * this.speed(this.t); if (this.t >= this.t1) { this.t = this.t1; this.done = true; } return this.at(this.t); },
   /* The match as it was at time t. */
   at: function (t) {

@@ -6,7 +6,7 @@ var $ = function (id) { return document.getElementById(id); };
 var KEY = 'floodlight-cup-v1', STEP = 1 / 60;
 function idx(id) { for (var i = 0; i < T.length; i++) if (T[i].id === id) return i; return 0; }
 /* cheers and squads: words and player names the player typed, by team id. */
-var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, binds: null, cup: null, league: null, tour: null };
+var st = { v: 2, settings: { difficulty: 'normal', half: 180, offside: true, sound: true, rumble: true, assist: true, names: 'all', replays: true, comm: 'voice', gfx: '3d', team: idx('rma'), opp: idx('fen'), formation: '', legs: 2, swap2: false, tac: { mentality: 0, press: 0, line: 0, width: 0 } }, cheers: {}, squads: {}, takers: {}, binds: null, cup: null, league: null, tour: null };
 var R = null, snd = new Sound(), match = null, isDemo = true, paused = false, mode = 'cup', acc = 0, last = 0, cur = 'title', helpFrom = 'title', helpTab = 'key';
 var EDGES = ['pass', 'driven', 'switchP', 'shootDown', 'shootUp', 'through', 'lob', 'slide', 'skill', 'skip'], IDLE = { mx: 0, my: 0, sprint: false, sprintAmt: 0, slow: false, rush: false };
 var binds = Binds.defaults(), keyIx = Binds.index(binds.key);      // which key and button does what; the player can change them
@@ -42,6 +42,7 @@ function load(extra) {
   for (k in s.squads || {}) if (Array.isArray(s.squads[k])) st.squads[k] = s.squads[k].slice(0, 11).map(function (n) { return typeof n === 'string' ? n.slice(0, 40) : ''; });
   if (['all', 'mine', 'off'].indexOf(S.names) < 0) S.names = 'all';
   if (S.gfx !== 'classic') S.gfx = '3d';
+  if (['voice', 'text', 'off'].indexOf(S.comm) < 0) S.comm = 'voice';
   if (s.cup && s.cup.rounds && s.cup.rounds.length === 3 && T[s.cup.me]) st.cup = s.cup;
   var known = function (id) { return typeof id === 'string' && idx(id) >= 0; };      // a saved season or cup is kept only if every side in it is still in the game
   if (s.league && s.league.kind === 'league' && Array.isArray(s.league.ids) && s.league.ids.every(known) && known(s.league.me) && Array.isArray(s.league.rounds)) st.league = s.league;
@@ -477,7 +478,7 @@ function startDemo() {
   var pool = groupIdx(Math.random() < 0.6 ? 'real' : 'nation'), ai = Math.floor(Math.random() * pool.length);
   var a = pool[ai], b = pool[(ai + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length];
   match = new Sim.Match({ home: teamOf(a), away: teamOf(b), halfSeconds: 300, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
-  isDemo = true; two = false; document.body.classList.remove('two'); $('me2').hidden = true; paused = false; acc = 0; demoT = -1; fullT = -1; rec = null; replay = null; document.body.classList.remove('replaying'); $('replay').hidden = true;
+  isDemo = true; two = false; booth = null; highlights = []; hideComm(); $('lineups').hidden = true; lineT = 0; document.body.classList.remove('two'); $('me2').hidden = true; paused = false; acc = 0; demoT = -1; fullT = -1; rec = null; replay = null; document.body.classList.remove('replaying'); $('replay').hidden = true;
   wordsNow = wordsFor(T[a], T[b]); R.setMatch(match, wordsNow);
   $('demo-teams').innerHTML = nm(T[a]) + ' v ' + nm(T[b]);
   $('hud').hidden = true; $('touch').hidden = true;
@@ -493,6 +494,7 @@ function startMatch(o) {
   document.body.classList.toggle('two', two); $('me2').hidden = !two; cache = {};
   match = new Sim.Match(opts); isDemo = false; paused = false; acc = 0; fullT = -1; demoT = -1; cache = {}; lastHint = null;
   [o.home, o.away].forEach(function (ti, k) { if (match.teams[k].isHuman && st.takers[T[ti].id]) match.setTakers(k, st.takers[T[ti].id]); });      // the men I named for set pieces
+  booth = new Commentary.Booth({ rng: Sim.makeRng(opts.seed ^ 0x5bd1) }); highlights = []; hideComm(); showLineups(); comment({ type: 'start' });
   rec = new Replay.Recorder(match, { seconds: 16 }); replay = null; skipped = false; document.body.classList.remove('replaying'); $('replay').hidden = true;
   keys = {}; edge = {}; flick = null; buzzes = [];
   stopSinging(); var defs = [cheerOf(T[o.home]), cheerOf(T[o.away])];
@@ -527,6 +529,7 @@ function drain() {
   for (var i = 0; i < list.length; i++) {
     var e = list[i];
     if (e.type === 'cut') { R.cut(); continue; }
+    comment(e);
     if (e.type === 'goal') R.goal(isDemo ? undefined : e.team);
     if (isDemo) {
       if (e.type === 'half' || e.type === 'pens') m.resume();
@@ -640,7 +643,7 @@ function showBreak() {
   var go = $('b-br-go'), alt = $('b-br-alt');
   go.firstChild.textContent = kind === 'half' ? 'Second half' : kind === 'extra' ? 'Play extra time' : kind === 'extra2' ? 'Second half of extra time' : kind === 'pens' ? 'Take the penalties' : (lastOpts && lastOpts.comp === 'league' ? 'Back to the table' : lastOpts && (lastOpts.cup || lastOpts.comp) ? 'Back to the cup' : 'Menu');
   var best = kind === 'full' ? m.motm() : null; $('br-motm').hidden = !best; if (best) $('br-motm').innerHTML = 'Man of the match: <b>' + esc(best.name) + '</b> · ' + esc(m.teams[best.team].data.name) + (best.st.goals ? ' · ' + best.st.goals + (best.st.goals > 1 ? ' goals' : ' goal') : '') + (best.st.assists ? ' · ' + best.st.assists + (best.st.assists > 1 ? ' assists' : ' assist') : '') + (best.st.saves ? ' · ' + best.st.saves + ' saves' : '');
-  alt.hidden = !(kind === 'full' && !(lastOpts && (lastOpts.cup || lastOpts.comp)));
+  alt.hidden = !(kind === 'full' && !(lastOpts && (lastOpts.cup || lastOpts.comp))); $('b-br-hl').hidden = !(kind === 'full' && highlights.length);
   go.disabled = true; breakLock = 0.8;
   if (kind === 'full' && lastOpts && lastOpts.cup) {
     var tie = myTie();
@@ -661,7 +664,8 @@ function breakGo() {
     var pens = m.breakKind === 'pens';
     m.resume(); show('');
     if (pens) { $('pens').hidden = false; banner('Penalty shootout', 'Hold shoot for power, aim up or down for a corner', 3.5); }
-    else banner(m.half === 2 ? 'Second half' : m.half === 3 ? 'Extra time' : 'Extra time: second half', two ? m.teams[0].data.short + ' now attack ' + (m.teams[0].dir > 0 ? 'right' : 'left') : 'You now attack ' + (m.teams[m.human].dir > 0 ? 'right' : 'left'), 2.6);
+    if (m.half === 2 && !pens) comment({ type: 'second' });
+    if (!pens) banner(m.half === 2 ? 'Second half' : m.half === 3 ? 'Extra time' : 'Extra time: second half', two ? m.teams[0].data.short + ' now attack ' + (m.teams[0].dir > 0 ? 'right' : 'left') : 'You now attack ' + (m.teams[m.human].dir > 0 ? 'right' : 'left'), 2.6);
     return;
   }
   if (lastOpts && lastOpts.comp) { startDemo(); showComp(lastOpts.comp); }
@@ -673,7 +677,7 @@ function togglePause(why) {
   if (!match || isDemo) return;
   if (cur === 'pause') { paused = false; show(''); keys = {}; return; }
   if (cur !== '' || match.state === 'full') return;
-  paused = true; keys = {}; stopSinging();
+  paused = true; keys = {}; stopSinging(); hush();
   $('pause-note').textContent = (typeof why === 'string' ? why + ' ' : '') + match.teams[0].data.name + ' ' + match.teams[0].score + ' - ' + match.teams[1].score + ' ' + match.teams[1].data.name + ' · ' + match.clockText();
   pauseOpts(); show('pause');
 }
@@ -751,6 +755,7 @@ function pauseOpts() {
   chips('o-pnames', [['all', 'All'], ['mine', 'My team'], ['off', 'Off']], s.names, function (v) { s.names = v; pauseOpts(); });
   chips('o-preplay', [[true, 'On'], [false, 'Off']], s.replays, function (v) { s.replays = v; save(); pauseOpts(); });
   chips('o-pgfx', GFX, R === R3 ? '3d' : 'classic', function (v) { pickGfx(v); pauseOpts(); });
+  chips('o-pcomm', [['voice', trVoice ? 'Voice' : 'Voice (no Turkish voice here)'], ['text', 'Text'], ['off', 'Off']], s.comm, function (v) { s.comm = v; if (v !== 'voice') hush(); if (v === 'off') hideComm(); save(); pauseOpts(); });
 }
 function toggleSound() {
   st.settings.sound = !st.settings.sound; snd.init(); snd.setMuted(!st.settings.sound);
@@ -1035,7 +1040,50 @@ function tick() {
   if (!isDemo && cur === '') { if (two) feedTwo(); else feed(); }
   var was = match.state, m = match; if (was === 'goal' && (m.inputs[0].skip || m.inputs[1].skip)) skipped = true;
   m.step(STEP); if (rec && !isDemo) rec.push(); drain();
-  if (match === m && was === 'goal' && m.state !== 'goal') { if (rec && !isDemo && m.state === 'restart' && st.settings.replays && !skipped) startReplay('goal'); skipped = false; }
+  if (match === m && was === 'goal' && m.state !== 'goal') {
+    var gc = rec && !isDemo ? rec.goalClip() : null, gl = m.goals[m.goals.length - 1];
+    if (gc && gl) { highlights.push({ clip: gc, what: gl.minute + "' " + gl.name + (gl.og ? ' (og)' : '') + ' \u00b7 ' + m.teams[0].data.short + ' ' + m.teams[0].score + '-' + m.teams[1].score + ' ' + m.teams[1].data.short }); if (highlights.length > 10) highlights.shift(); }
+    if (rec && !isDemo && m.state === 'restart' && st.settings.replays && !skipped) startReplay('goal'); skipped = false;
+  }
+}
+/* ------------------------------------------------------------------ the commentator, the line-ups and the goals again
+   Commentary (commentary.js) picks the words, in Turkish; here they are put on the screen and, if the device has a Turkish voice
+   and the setting says so, read out. */
+var booth = null, commT = 0, trVoice = null, highlights = [], lineT = 0;
+function loadVoices() { try { trVoice = (speechSynthesis.getVoices() || []).filter(function (v) { return /^tr([-_]|$)/i.test(v.lang || ''); })[0] || null; } catch (e) { trVoice = null; } }
+if ('speechSynthesis' in window) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {} }
+function hush() { try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {} }
+function hideComm() { commT = 0; $('comm').hidden = true; }
+function comment(e) {
+  if (!booth || !match || isDemo || st.settings.comm === 'off') return;
+  var m = match, l = booth.say(e, { home: m.teams[0].data.name, away: m.teams[1].data.name, score: [m.teams[0].score, m.teams[1].score], minute: m.minute(), goals: m.goals, winner: m.winner, pens: m.pens || null }, m.time);
+  if (!l) return;
+  $('comm-text').textContent = l.text; $('comm').hidden = false; commT = l.pri >= 3 ? 6 : 4.2;
+  if (st.settings.comm !== 'voice' || !st.settings.sound || !trVoice) return;
+  try {
+    if (l.pri >= 3) speechSynthesis.cancel(); else if (speechSynthesis.speaking || speechSynthesis.pending) return;      // he does not queue up small talk behind what he is still saying
+    var u = new SpeechSynthesisUtterance(l.text); u.lang = 'tr-TR'; u.voice = trVoice; u.rate = 1.12; u.pitch = 1.05; speechSynthesis.speak(u);
+  } catch (err) {}
+}
+/* Both elevens, shown over the pitch until the kick-off is taken (or a few seconds have gone by). */
+function showLineups() {
+  if (!match || isDemo) return;
+  for (var k = 0; k < 2; k++) {
+    var t = match.teams[k];
+    $('lu-' + k).innerHTML = '<h3>' + Crests.svg(t.data) + '<span>' + nm(t.data) + '</span><em>' + esc(t.data.formation || '') + '</em></h3><ol>' + t.players.map(function (p) { return '<li><b>' + p.num + '</b>' + esc(p.name) + '</li>'; }).join('') + '</ol>';
+  }
+  $('lineups').hidden = false; lineT = 9;
+}
+function tickPresent(dt) {
+  if (commT > 0 && !paused) { commT -= dt; if (commT <= 0) $('comm').hidden = true; }
+  if (lineT > 0) { lineT -= dt; if (lineT <= 0 || !match || isDemo || (match.state !== 'restart' && match.state !== 'intro') || cur !== '') { lineT = 0; $('lineups').hidden = true; } }
+}
+function playHighlight(k) {
+  var h = highlights[k]; if (!h) return false;
+  h.clip.rewind(); replay = { clip: h.clip, kind: 'hl', k: k }; R.cut(); R.trail.length = 0; edge = {}; flick = null; show('');
+  document.body.classList.add('replaying'); $('replay').hidden = false; $('replay-bar').style.width = '0'; $('replay-tag').textContent = h.what;
+  $('replay-skip').textContent = (k + 1) + ' of ' + highlights.length + ' \u00b7 ' + (dev === 'touch' ? 'tap for the next' : dev === 'pad' ? 'any button for the next' : 'any key for the next');
+  return true;
 }
 /* ------------------------------------------------------------------ replays */
 function startReplay(kind) {
@@ -1046,9 +1094,10 @@ function startReplay(kind) {
   return true;
 }
 function endReplay() {
-  if (!replay) return; var kind = replay.kind; replay = null; R.cut(); R.trail.length = 0; edge = {}; keys = {}; flick = null; acc = 0;
-  document.body.classList.remove('replaying'); $('replay').hidden = true;
+  if (!replay) return; var kind = replay.kind, nextHl = replay.k + 1; replay = null; R.cut(); R.trail.length = 0; edge = {}; keys = {}; flick = null; acc = 0;
+  document.body.classList.remove('replaying'); $('replay').hidden = true; $('replay-tag').textContent = 'Replay';
   if (kind === 'instant') { show('pause'); setCursor($('b-replay')); }
+  if (kind === 'hl') { if (nextHl < highlights.length) playHighlight(nextHl); else { show('break'); setCursor($('b-br-hl')); } }      // the goals one after another, then back to the final score
 }
 
 function setupTouch() {
@@ -1258,6 +1307,7 @@ function frame(ts) {
   if (document.hidden || !match) return;
   pollPad(dt); tickBuzz(dt); tickDirect(); tickTester(); watchGfx();
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
+  tickPresent(dt);
   if (capture) { capture.t -= dt; if (capture.t <= 0) stopCapture(); }
   if (!paused) {
     var scale = (match.state === 'goal' && match.stateT < 0.4) ? 0.35 : 1;
@@ -1340,7 +1390,7 @@ function boot(data) {
   click('b-cup-play', cupPlay);
   click('b-cup-quit', function () { stopConfetti(); refreshTitle(); show('title'); });
   $('b-br-go').addEventListener('click', breakGo);
-  click('b-br-alt', function () { startMatch(lastOpts); });
+  click('b-br-alt', function () { startMatch(lastOpts); }); click('b-br-hl', function () { playHighlight(0); });
   click('b-resume', togglePause);
   click('b-p-help', function () { openHelp('pause'); });
   click('b-subs', openSubs); click('b-sub-ok', makeSub); click('b-sub-back', function () { pauseOpts(); show('pause'); });
@@ -1399,7 +1449,7 @@ window.__fc = {
   get replay() { return replay; }, get binds() { return binds; }, get capture() { return capture; },
   press: function (name) { edge[name] = true; }, keys: function () { return keys; }, screen: function () { return cur; },
   get fans() { return fans; }, sound: snd,
-  showComp: function (k) { showComp(k); }, cycleTactic: cycleTactic, get two() { return two; }, seats: function () { return seatNow; },
+  showComp: function (k) { showComp(k); }, cycleTactic: cycleTactic, get highlights() { return highlights; }, get booth() { return booth; }, get two() { return two; }, seats: function () { return seatNow; },
   /* put a team on each side, by name or scoreboard code */
   pick: function (home, away) {
     var find = function (q) { var i; for (i = 0; i < T.length; i++) if (T[i].name === q || T[i].short === q) return i; for (i = 0; i < T.length; i++) if (T[i].name.indexOf(q) >= 0) return i; return -1; };

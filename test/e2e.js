@@ -27,6 +27,11 @@ async function open(opts = {}) {
   await page.addInitScript(g => { if (g !== 'auto') window.__gfx = g; }, opts.gfx || 'classic');      // the classic picture unless a test asks for 3D; 'auto' leaves the choice to the game
   if (opts.slow) await page.addInitScript(ms => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const end = performance.now() + ms; while (performance.now() < end); cb(t); }); }, opts.slow);      // a device that cannot keep up
   if (opts.noGL) await page.addInitScript(() => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, o) { return kind === 'webgl2' ? null : real.call(this, kind, o); }; });
+  if (opts.voice) await page.addInitScript(kind => {      // a pretend speaking voice: Turkish and English, or English only; everything asked of it is kept in window.spoken
+    window.spoken = []; const voices = kind === 'tr' ? [{ lang: 'en-US', name: 'Test English' }, { lang: 'tr-TR', name: 'Test Turkish' }] : [{ lang: 'en-US', name: 'Test English' }];
+    const fake = { speaking: false, pending: false, getVoices: () => voices, speak: u => { window.spoken.push({ text: u.text, lang: u.lang, voice: u.voice && u.voice.name }); }, cancel: () => { window.spoken.push({ cancel: true }); }, addEventListener: () => {} };
+    Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+  }, opts.voice);
   await page.addInitScript(fakePads); if (opts.save) await page.addInitScript(s => { if (!localStorage.getItem('floodlight-cup-v1')) localStorage.setItem('floodlight-cup-v1', s); }, JSON.stringify(opts.save));
   await page.goto(opts.url || FILE); await page.waitForTimeout(250);
   page.errors = errors; page.tap = async (n, ms = 60) => { await page.evaluate(n => btn(n, 1), n); await page.waitForTimeout(ms); await page.evaluate(n => btn(n, 0), n); await page.waitForTimeout(60); };
@@ -350,6 +355,40 @@ const tests = {
     await p.keyboard.press('Escape'); await p.click('#b-p-help'); await p.waitForTimeout(100); await chip(p, '#help-tabs', 'Skills'); await p.waitForTimeout(60);
     check('the skills page explains the new ways to play and which moves need stars', /Driven pass/.test(await p.txt('#help-body')) && /Shield the ball/.test(await p.txt('#help-body')) && /Roulette ★★★/.test(await p.txt('#help-body')) && /Rainbow flick ★★★★/.test(await p.txt('#help-body')) && /weaker foot/.test(await p.txt('#help-body')));
     await p.done('depth');
+  },
+  async booth() {
+    const fullTime = async pg => { await pg.ev(() => { const m = __fc.match; __fc.until(m => m.state === 'play', 40); m.half = 2; m.clock = m.halfSeconds + 9; m.ball.x = 0; m.ball.owner = null; __fc.until(m => m.state === 'full', 12); }); await pg.waitForFunction(() => __fc.screen() === 'break', null, { timeout: 6000 }).catch(() => {}); };
+    const goal = async (pg, side) => { await pg.ev(() => { __fc.until(m => m.state !== 'goal', 40); }); return score(pg, side); };
+    const said = pg => pg.ev(() => window.spoken.filter(x => !x.cancel));
+    const p = await derby({ voice: 'tr' }); await p.click('#b-start'); await p.waitForTimeout(350);
+    check('before kick-off both elevens are shown, with numbers and the shape they line up in', await p.ev(() => { const l = document.getElementById('lineups'), m = __fc.match; return !l.hidden && [0, 1].every(k => { const b = document.getElementById('lu-' + k); return b.querySelectorAll('li').length === 11 && b.querySelector('h3 span').textContent === m.teams[k].data.name && /^\d-\d/.test(b.querySelector('h3 em').textContent) && b.querySelector('li').textContent === m.teams[k].players[0].num + m.teams[k].players[0].name; }); }));
+    let sp = await said(p);
+    check('the commentator opens the match in Turkish, on the screen and aloud', (await p.vis('#comm')) && /Fenerbahçe/.test(await p.txt('#comm-text')) && /Galatasaray/.test(await p.txt('#comm-text')) && sp.length === 1 && sp[0].lang === 'tr-TR' && sp[0].voice === 'Test Turkish' && sp[0].text === (await p.txt('#comm-text')), (await p.txt('#comm-text')) + ' ' + JSON.stringify(sp));
+    await kickOff(p); await p.waitForTimeout(150); check('the line-ups go when the ball is kicked off', !(await p.vis('#lineups')));
+    await score(p, 'me'); await p.waitForTimeout(120); sp = await said(p); const g = await p.ev(() => __fc.match.goals[0].name);
+    check('a goal is called with the scorer and the score, and read out over whatever he was saying', new RegExp(g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(await p.txt('#comm-text')) && /1-0|Fenerbahçe 1/.test(await p.txt('#comm-text')) && sp[sp.length - 1].text === (await p.txt('#comm-text')) && await p.ev(() => { const s = window.spoken, k = s.map(x => !!x.cancel).lastIndexOf(true); return k >= 0 && k === s.length - 2; }), (await p.txt('#comm-text')) + ' | ' + JSON.stringify(sp.slice(-1)));
+    await p.waitForTimeout(6600); check('the line leaves the screen after a few seconds', !(await p.vis('#comm')));
+    await p.ev(() => { __fc.until(m => m.state === 'play', 40); }); await p.keyboard.press('Escape'); await p.waitForTimeout(80);
+    check('the pause menu has the commentary setting, on Voice to begin with', (await p.ev(() => [...document.querySelectorAll('#o-pcomm .chip')].map(c => c.textContent + ':' + c.getAttribute('aria-pressed')).join('|'))) === 'Voice:true|Text:false|Off:false');
+    await chip(p, '#o-pcomm', 'Text'); await p.keyboard.press('Escape'); const n1 = (await said(p)).length; await goal(p, 'me'); await p.waitForTimeout(120);
+    check('on Text he is shown but not heard', (await p.vis('#comm')) && /2-0|Fenerbahçe 2/.test(await p.txt('#comm-text')) && (await said(p)).length === n1, await p.txt('#comm-text'));
+    await p.ev(() => { __fc.until(m => m.state === 'play', 40); }); await p.keyboard.press('Escape'); await p.waitForTimeout(80); await chip(p, '#o-pcomm', 'Off'); await p.keyboard.press('Escape');
+    check('Off takes him off the screen', !(await p.vis('#comm'))); await goal(p, 'them'); await p.waitForTimeout(120); check('and he stays off', !(await p.vis('#comm')) && (await said(p)).length === n1);
+    await fullTime(p);
+    check('at full time the goals can be seen again', (await p.vis('#b-br-hl')) && (await p.txt('#b-br-hl')) === 'Goals again' && (await p.ev(() => __fc.highlights.length)) === 3);
+    await p.waitForTimeout(900); await p.click('#b-br-hl'); await p.waitForTimeout(150);
+    const first = await p.ev(() => [__fc.screen(), !!__fc.replay && __fc.replay.kind, document.getElementById('replay-tag').textContent, document.getElementById('replay-skip').textContent, !document.getElementById('replay').hidden]);
+    check('the first goal is shown, with the minute, the scorer and the score it made', first[0] === '' && first[1] === 'hl' && new RegExp("^\\d+' " + g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' · FEN 1-0 GAL$').test(first[2]) && /^1 of 3 · any key for the next$/.test(first[3]) && first[4], first);
+    await p.keyboard.press('Space'); await p.waitForTimeout(120); check('a key moves on to the next goal', await p.ev(() => __fc.replay && __fc.replay.k === 1 && / · FEN 2-0 GAL$/.test(document.getElementById('replay-tag').textContent)), await p.txt('#replay-tag'));
+    await p.ev(() => { let n = 0; while (__fc.replay && __fc.replay.k === 1 && n++ < 600) __fc.advance(0.1); }); await p.waitForTimeout(120); check('left alone, a clip runs out and the next begins', await p.ev(() => __fc.replay && __fc.replay.k === 2 && / · FEN 2-1 GAL$/.test(document.getElementById('replay-tag').textContent)), await p.txt('#replay-tag'));
+    await p.keyboard.press('Space'); await p.waitForTimeout(150); check('after the last one the final score is back', (await p.ev(() => __fc.screen())) === 'break' && !(await p.ev(() => __fc.replay)) && (await p.txt('#replay-tag')) === 'Replay');
+    await p.done('booth');
+    // a device with no Turkish voice: the words are still shown, nothing is read out in the wrong voice
+    const q = await derby({ voice: 'en' }); await q.click('#b-start'); await q.waitForTimeout(350);
+    check('with no Turkish voice he is shown but nothing is spoken', (await q.vis('#comm')) && (await q.ev(() => window.spoken.length)) === 0);
+    await kickOff(q); await q.keyboard.press('Escape'); await q.waitForTimeout(80); check('and the setting says why', /^Voice \(no Turkish voice here\)$/.test(await q.ev(() => document.querySelector('#o-pcomm .chip').textContent)));
+    await q.keyboard.press('Escape'); await fullTime(q); check('a match with no goals has none to show again', !(await q.vis('#b-br-hl')));
+    await q.done('booth without a voice');
   },
   async laws() {
     const p = await derby(); await chip(p, '#o-diff', 'Legend'); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p);
