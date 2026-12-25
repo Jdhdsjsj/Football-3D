@@ -271,7 +271,7 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 .opt.mp .mid{min-height:40px;border:1px solid var(--line);background:#0a0f20;color:var(--light);font:700 14px var(--body);cursor:pointer;padding:0 10px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.opt.mp .mid i{font-style:normal;color:var(--muted)}
 .attrs{display:grid;grid-template-columns:auto 36px minmax(40px,1fr) 28px 36px;gap:5px 8px;align-items:center;font:700 14px var(--body)}
 .attrs .bar{height:8px;background:#1d2850}.attrs .bar i{display:block;height:100%;background:#49d0a0}.attrs .v{text-align:right;font-variant-numeric:tabular-nums}.attrs .pm{min-width:36px;min-height:34px;border:1px solid var(--line);background:var(--slab-2);color:var(--light);font:900 18px var(--body);cursor:pointer}
-.attrs .pm:disabled{opacity:.35;cursor:default}.attrs .left{grid-column:1/-1;font:700 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
+.attrs .pm:disabled{opacity:.35;cursor:default}.attrs .hint{grid-column:1/-1;font:500 12px/1.35 var(--body);color:var(--muted);margin-top:2px}.attrs .left{grid-column:1/-1;font:700 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
 /* less room: the card shrinks to one line across the top, and the choices and the numbers share the rest */
 @media (max-width:1010px),(max-height:520px){.mecols{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 14px}
   .mecard{grid-column:1/-1;grid-template-columns:auto auto 1fr;gap:0 12px;padding:5px 10px;border-top-width:3px}.mecard canvas,.mecard .six{display:none}
@@ -561,9 +561,9 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
 #br-motm{margin:0;font-size:14px;color:var(--muted)}#br-motm b{color:var(--light)}
 .after{display:flex;flex-direction:column;gap:4px}#br-earn{margin:0;font-size:14px;color:var(--amber)}#br-earn span[hidden]{display:none}
 /* the buttons of the interval and full-time card stay in reach however much there is to read above them */
-#scr-break .card,#scr-help .card,#scr-squad .card{padding-bottom:0}
+#scr-break .card,#scr-help .card,#scr-squad .card{padding-bottom:0;scroll-padding-bottom:104px}      /* what the cursor lands on is brought up clear of the pinned row */
 #scr-break .card>.row:last-child,#scr-help .card>.row:last-child,#scr-squad .card>.row:last-child{position:sticky;bottom:0;z-index:1;background:var(--slab);padding:10px 0 clamp(14px,2.2vw,26px);margin-top:-6px;box-shadow:0 -12px 12px -12px rgba(0,0,0,.55)}
-@media (max-height:470px){#scr-break .card{gap:8px;padding-top:10px}#scr-break h2{font-size:clamp(22px,4vw,34px)}#scr-break .btn,#scr-help .btn,#scr-squad .btn{padding-block:8px}#scr-break .card>.row:last-child,#scr-help .card>.row:last-child,#scr-squad .card>.row:last-child{padding:6px 0 8px}}
+@media (max-height:470px){#scr-break .card{gap:8px;padding-top:10px}#scr-break h2{font-size:clamp(22px,4vw,34px)}#scr-break .btn,#scr-help .btn,#scr-squad .btn{padding-block:8px}#scr-break .card>.row:last-child,#scr-help .card>.row:last-child,#scr-squad .card>.row:last-child{padding:6px 0 8px}#scr-break .card,#scr-help .card,#scr-squad .card{scroll-padding-bottom:62px}}
 .final{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;font:800 clamp(20px,2.8vw,30px)/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
 .final .r{text-align:right}
 .final .sc{font-size:clamp(40px,6vw,68px);font-weight:900;color:var(--amber);font-variant-numeric:tabular-nums;white-space:nowrap}

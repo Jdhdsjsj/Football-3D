@@ -792,7 +792,7 @@ function openMe() { var me = meNow(); if (!has(me.team)) { me.team = T[st.settin
 function fillMe() {
   var me = meNow(), t = T[idx(me.team)], cur2 = T[st.settings.team], men = Teams.withNames(t, st.squads[t.id]).players, f = Sim.FORMATIONS[t.formation] || [], at = cursor && cursor.id, K = Modes.KEYS;
   $('mp-club').textContent = 'My player \u00b7 ' + t.name;
-  $('mp-card').innerHTML = '<span class="ov">' + Modes.overall(me) + '</span><canvas id="mp-kit" width="172" height="292"></canvas><span class="ps">' + POSN[me.pos] + ' \u00b7 ' + (me.foot === 'L' ? 'left' : 'right') + ' foot</span><span class="nm">' + me.num + ' ' + esc(me.name) + '</span><div class="six">' +
+  $('mp-card').innerHTML = '<span class="ov">' + Modes.overall(me) + '</span><canvas id="mp-kit" width="172" height="292"></canvas><span class="ps">' + POSN[me.pos] + ' \u00b7 ' + (me.foot === 'L' ? 'left' : 'right') + ' foot \u00b7 skills ' + '\u2605\u2605\u2605\u2605\u2605'.slice(0, Modes.stars(me)) + '</span><span class="nm">' + me.num + ' ' + esc(me.name) + '</span><div class="six">' +
     K.map(function (k) { return '<span title="' + Modes.NAMES[k] + '"><b>' + me.a[k] + '</b>' + k.toUpperCase() + '</span>'; }).join('') + '</div>';
   drawMan($('mp-kit'), t.kit, Renderer.SKIN[me.skin], Renderer.HAIR[me.hair], Renderer.BOOT_PICK[me.boots]);
   if (document.activeElement !== $('mp-name')) $('mp-name').value = me.name;
@@ -805,7 +805,7 @@ function fillMe() {
   $('mp-swap').innerHTML = men[me.swap].num + ' ' + esc(men[me.swap].name) + '<i> \u00b7 ' + (ROLE[f[me.swap] ? f[me.swap][0] : 'MID'] || '') + '</i>';
   $('mp-attrs').innerHTML = '<span class="left">' + me.pts + (me.pts === 1 ? ' point' : ' points') + ' to spend</span>' + K.map(function (k) {
     return '<span>' + Modes.NAMES[k] + '</span><button type="button" class="pm" id="mp-' + k + '-dn" aria-label="Less ' + Modes.NAMES[k] + '"' + (me.a[k] <= Modes.START ? ' disabled' : '') + '>\u2212</button><div class="bar"><i style="width:' + Math.round((me.a[k] - 40) / 55 * 100) + '%"></i></div><span class="v">' + me.a[k] +
-      '</span><button type="button" class="pm" id="mp-' + k + '-up" aria-label="More ' + Modes.NAMES[k] + '"' + (me.pts < 1 || me.a[k] >= Modes.TOP ? ' disabled' : '') + '>+</button>'; }).join('');
+      '</span><button type="button" class="pm" id="mp-' + k + '-up" aria-label="More ' + Modes.NAMES[k] + '"' + (me.pts < 1 || me.a[k] >= Modes.TOP ? ' disabled' : '') + '>+</button>'; }).join('') + '<span class="hint">Dribbling also gives the stars for skill moves: three at 76, four at 83, five at 88.</span>';
   K.forEach(function (k) { [['dn', -1], ['up', 1]].forEach(function (w) { $('mp-' + k + '-' + w[0]).onclick = function () { if (Modes.spend(me, k, w[1])) { snd.ui(); save(); fillMe(); } }; }); });
   if (at && $(at) && cur === 'me' && !$(at).disabled) restore($(at));
   $('mp-note').textContent = 'He gets better by playing: a point for every match, one a goal, one an assist, one for man of the match. ' + (me.played ? 'So far: ' + me.played + (me.played === 1 ? ' match, ' : ' matches, ') + me.goals + (me.goals === 1 ? ' goal, ' : ' goals, ') + me.assists + (me.assists === 1 ? ' assist.' : ' assists.') : 'He has not played yet.');

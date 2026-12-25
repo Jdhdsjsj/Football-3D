@@ -67,6 +67,13 @@ test('what a match was for him: the goals and assists that were his, even if he 
   assert.equal(Modes.played(m, 1, me), null, 'he was never in the other side'); me.on = false; assert.equal(Modes.played(start(), 0, me), null);
 });
 
+test('his skill stars come from his dribbling, and the page says the same as the pitch', () => {
+  for (const [dri, stars] of [[60, 2], [75, 2], [76, 3], [82, 3], [83, 4], [87, 4], [88, 5], [95, 5]]) {
+    const me = Modes.newPlayer(); Object.assign(me, { on: true, team: 'fen', swap: 9 }); me.a.dri = dri; assert.equal(Modes.stars(me), stars, 'dribbling ' + dri);
+    const m = new Sim.Match({ home: Modes.withPlayer(fen, me), away: TEAMS[1], human: 0, seed: 2 }); assert.equal(m.teams[0].players[9].stars, stars, 'on the pitch with dribbling ' + dri);
+  }
+});
+
 test('a match earns him points: one for playing, one a goal, one an assist, one for man of the match, five at most', () => {
   const me = Modes.newPlayer(); me.pts = 0;
   assert.equal(Modes.earn(me, { goals: 0, assists: 0, motm: false }), 1); assert.equal(Modes.earn(me, { goals: 2, assists: 1, motm: true }), 5); assert.equal(Modes.earn(me, { goals: 9, assists: 9, motm: true }), 5);

@@ -271,7 +271,7 @@ body.pad .cur{outline:3px solid #fff;outline-offset:3px}
 .opt.mp .mid{min-height:40px;border:1px solid var(--line);background:#0a0f20;color:var(--light);font:700 14px var(--body);cursor:pointer;padding:0 10px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.opt.mp .mid i{font-style:normal;color:var(--muted)}
 .attrs{display:grid;grid-template-columns:auto 36px minmax(40px,1fr) 28px 36px;gap:5px 8px;align-items:center;font:700 14px var(--body)}
 .attrs .bar{height:8px;background:#1d2850}.attrs .bar i{display:block;height:100%;background:#49d0a0}.attrs .v{text-align:right;font-variant-numeric:tabular-nums}.attrs .pm{min-width:36px;min-height:34px;border:1px solid var(--line);background:var(--slab-2);color:var(--light);font:900 18px var(--body);cursor:pointer}
-.attrs .pm:disabled{opacity:.35;cursor:default}.attrs .left{grid-column:1/-1;font:700 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
+.attrs .pm:disabled{opacity:.35;cursor:default}.attrs .hint{grid-column:1/-1;font:500 12px/1.35 var(--body);color:var(--muted);margin-top:2px}.attrs .left{grid-column:1/-1;font:700 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
 /* less room: the card shrinks to one line across the top, and the choices and the numbers share the rest */
 @media (max-width:1010px),(max-height:520px){.mecols{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 14px}
   .mecard{grid-column:1/-1;grid-template-columns:auto auto 1fr;gap:0 12px;padding:5px 10px;border-top-width:3px}.mecard canvas,.mecard .six{display:none}
@@ -561,9 +561,9 @@ body.touch #corner{right:auto;bottom:auto;left:clamp(10px,2vw,26px);top:calc(cla
 #br-motm{margin:0;font-size:14px;color:var(--muted)}#br-motm b{color:var(--light)}
 .after{display:flex;flex-direction:column;gap:4px}#br-earn{margin:0;font-size:14px;color:var(--amber)}#br-earn span[hidden]{display:none}
 /* the buttons of the interval and full-time card stay in reach however much there is to read above them */
-#scr-break .card,#scr-help .card,#scr-squad .card{padding-bottom:0}
+#scr-break .card,#scr-help .card,#scr-squad .card{padding-bottom:0;scroll-padding-bottom:104px}      /* what the cursor lands on is brought up clear of the pinned row */
 #scr-break .card>.row:last-child,#scr-help .card>.row:last-child,#scr-squad .card>.row:last-child{position:sticky;bottom:0;z-index:1;background:var(--slab);padding:10px 0 clamp(14px,2.2vw,26px);margin-top:-6px;box-shadow:0 -12px 12px -12px rgba(0,0,0,.55)}
-@media (max-height:470px){#scr-break .card{gap:8px;padding-top:10px}#scr-break h2{font-size:clamp(22px,4vw,34px)}#scr-break .btn,#scr-help .btn,#scr-squad .btn{padding-block:8px}#scr-break .card>.row:last-child,#scr-help .card>.row:last-child,#scr-squad .card>.row:last-child{padding:6px 0 8px}}
+@media (max-height:470px){#scr-break .card{gap:8px;padding-top:10px}#scr-break h2{font-size:clamp(22px,4vw,34px)}#scr-break .btn,#scr-help .btn,#scr-squad .btn{padding-block:8px}#scr-break .card>.row:last-child,#scr-help .card>.row:last-child,#scr-squad .card>.row:last-child{padding:6px 0 8px}#scr-break .card,#scr-help .card,#scr-squad .card{scroll-padding-bottom:62px}}
 .final{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;font:800 clamp(20px,2.8vw,30px)/1 var(--display);text-transform:uppercase;letter-spacing:.03em}
 .final .r{text-align:right}
 .final .sc{font-size:clamp(40px,6vw,68px);font-weight:900;color:var(--amber);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -3697,6 +3697,8 @@ function newPlayer() {
   return { on: false, name: 'My Player', num: 10, pos: 'FWD', foot: 'R', skin: 0, hair: 0, boots: 0, a: a, pts: 30, team: '', swap: 9, played: 0, goals: 0, assists: 0 };
 }
 function overall(me) { var w = WEIGHTS[me.pos] || WEIGHTS.FWD, s = 0; KEYS.forEach(function (k) { s += me.a[k] * w[k]; }); return Math.round(s); }
+/* How many stars of skill moves he has: by his dribbling, the same way the match engine counts them for any rated player. */
+function stars(me) { var d = me.a.dri; return d >= 88 ? 5 : d >= 83 ? 4 : d >= 76 ? 3 : 2; }
 /* One point into an attribute, or one back out of it. Never above 95, and nothing comes back out below the 60 he began with. */
 function spend(me, key, by) {
   if (KEYS.indexOf(key) < 0) return false;
@@ -3777,7 +3779,7 @@ FreeKicks.prototype = {
   }
 };
 
-var api = { KEYS: KEYS, NAMES: NAMES, TOP: TOP, START: START, newPlayer: newPlayer, overall: overall, spend: spend, tidy: tidy, withPlayer: withPlayer, played: played, earn: earn, SKINS: SKINS, HAIRS: HAIRS, BOOTS: BOOTS, FreeKicks: FreeKicks, SPOTS: SPOTS };
+var api = { KEYS: KEYS, NAMES: NAMES, TOP: TOP, START: START, newPlayer: newPlayer, overall: overall, stars: stars, spend: spend, tidy: tidy, withPlayer: withPlayer, played: played, earn: earn, SKINS: SKINS, HAIRS: HAIRS, BOOTS: BOOTS, FreeKicks: FreeKicks, SPOTS: SPOTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Modes = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -7648,7 +7650,7 @@ function openMe() { var me = meNow(); if (!has(me.team)) { me.team = T[st.settin
 function fillMe() {
   var me = meNow(), t = T[idx(me.team)], cur2 = T[st.settings.team], men = Teams.withNames(t, st.squads[t.id]).players, f = Sim.FORMATIONS[t.formation] || [], at = cursor && cursor.id, K = Modes.KEYS;
   $('mp-club').textContent = 'My player \u00b7 ' + t.name;
-  $('mp-card').innerHTML = '<span class="ov">' + Modes.overall(me) + '</span><canvas id="mp-kit" width="172" height="292"></canvas><span class="ps">' + POSN[me.pos] + ' \u00b7 ' + (me.foot === 'L' ? 'left' : 'right') + ' foot</span><span class="nm">' + me.num + ' ' + esc(me.name) + '</span><div class="six">' +
+  $('mp-card').innerHTML = '<span class="ov">' + Modes.overall(me) + '</span><canvas id="mp-kit" width="172" height="292"></canvas><span class="ps">' + POSN[me.pos] + ' \u00b7 ' + (me.foot === 'L' ? 'left' : 'right') + ' foot \u00b7 skills ' + '\u2605\u2605\u2605\u2605\u2605'.slice(0, Modes.stars(me)) + '</span><span class="nm">' + me.num + ' ' + esc(me.name) + '</span><div class="six">' +
     K.map(function (k) { return '<span title="' + Modes.NAMES[k] + '"><b>' + me.a[k] + '</b>' + k.toUpperCase() + '</span>'; }).join('') + '</div>';
   drawMan($('mp-kit'), t.kit, Renderer.SKIN[me.skin], Renderer.HAIR[me.hair], Renderer.BOOT_PICK[me.boots]);
   if (document.activeElement !== $('mp-name')) $('mp-name').value = me.name;
@@ -7661,7 +7663,7 @@ function fillMe() {
   $('mp-swap').innerHTML = men[me.swap].num + ' ' + esc(men[me.swap].name) + '<i> \u00b7 ' + (ROLE[f[me.swap] ? f[me.swap][0] : 'MID'] || '') + '</i>';
   $('mp-attrs').innerHTML = '<span class="left">' + me.pts + (me.pts === 1 ? ' point' : ' points') + ' to spend</span>' + K.map(function (k) {
     return '<span>' + Modes.NAMES[k] + '</span><button type="button" class="pm" id="mp-' + k + '-dn" aria-label="Less ' + Modes.NAMES[k] + '"' + (me.a[k] <= Modes.START ? ' disabled' : '') + '>\u2212</button><div class="bar"><i style="width:' + Math.round((me.a[k] - 40) / 55 * 100) + '%"></i></div><span class="v">' + me.a[k] +
-      '</span><button type="button" class="pm" id="mp-' + k + '-up" aria-label="More ' + Modes.NAMES[k] + '"' + (me.pts < 1 || me.a[k] >= Modes.TOP ? ' disabled' : '') + '>+</button>'; }).join('');
+      '</span><button type="button" class="pm" id="mp-' + k + '-up" aria-label="More ' + Modes.NAMES[k] + '"' + (me.pts < 1 || me.a[k] >= Modes.TOP ? ' disabled' : '') + '>+</button>'; }).join('') + '<span class="hint">Dribbling also gives the stars for skill moves: three at 76, four at 83, five at 88.</span>';
   K.forEach(function (k) { [['dn', -1], ['up', 1]].forEach(function (w) { $('mp-' + k + '-' + w[0]).onclick = function () { if (Modes.spend(me, k, w[1])) { snd.ui(); save(); fillMe(); } }; }); });
   if (at && $(at) && cur === 'me' && !$(at).disabled) restore($(at));
   $('mp-note').textContent = 'He gets better by playing: a point for every match, one a goal, one an assist, one for man of the match. ' + (me.played ? 'So far: ' + me.played + (me.played === 1 ? ' match, ' : ' matches, ') + me.goals + (me.goals === 1 ? ' goal, ' : ' goals, ') + me.assists + (me.assists === 1 ? ' assist.' : ' assists.') : 'He has not played yet.');

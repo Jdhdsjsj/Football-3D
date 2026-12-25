@@ -15,6 +15,8 @@ function newPlayer() {
   return { on: false, name: 'My Player', num: 10, pos: 'FWD', foot: 'R', skin: 0, hair: 0, boots: 0, a: a, pts: 30, team: '', swap: 9, played: 0, goals: 0, assists: 0 };
 }
 function overall(me) { var w = WEIGHTS[me.pos] || WEIGHTS.FWD, s = 0; KEYS.forEach(function (k) { s += me.a[k] * w[k]; }); return Math.round(s); }
+/* How many stars of skill moves he has: by his dribbling, the same way the match engine counts them for any rated player. */
+function stars(me) { var d = me.a.dri; return d >= 88 ? 5 : d >= 83 ? 4 : d >= 76 ? 3 : 2; }
 /* One point into an attribute, or one back out of it. Never above 95, and nothing comes back out below the 60 he began with. */
 function spend(me, key, by) {
   if (KEYS.indexOf(key) < 0) return false;
@@ -95,7 +97,7 @@ FreeKicks.prototype = {
   }
 };
 
-var api = { KEYS: KEYS, NAMES: NAMES, TOP: TOP, START: START, newPlayer: newPlayer, overall: overall, spend: spend, tidy: tidy, withPlayer: withPlayer, played: played, earn: earn, SKINS: SKINS, HAIRS: HAIRS, BOOTS: BOOTS, FreeKicks: FreeKicks, SPOTS: SPOTS };
+var api = { KEYS: KEYS, NAMES: NAMES, TOP: TOP, START: START, newPlayer: newPlayer, overall: overall, stars: stars, spend: spend, tidy: tidy, withPlayer: withPlayer, played: played, earn: earn, SKINS: SKINS, HAIRS: HAIRS, BOOTS: BOOTS, FreeKicks: FreeKicks, SPOTS: SPOTS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Modes = api;
 })(typeof window !== 'undefined' ? window : globalThis);
