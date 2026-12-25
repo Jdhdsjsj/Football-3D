@@ -135,7 +135,11 @@ function reward(o) {
 function drillReward(scored) { return 10 * clamp(scored | 0, 0, 10); }
 
 function cleanName(v) { return String(v === undefined || v === null ? '' : v).replace(/<[^>]*>/g, ' ').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 16).trim(); }
-function cleanShort(v, name) { var s = String(v || '').toUpperCase().replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '').slice(0, 3); if (s.length < 2) s = String(name || '').toUpperCase().replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '').slice(0, 3); return s.length < 2 ? 'MYS' : s; }
+/* Up to three capitals for the scoreboard. tr: put into capitals the Turkish way (i becomes İ, ı becomes I). */
+function cleanShort(v, name, tr) {
+  var up = function (x) { x = String(x || ''); return (tr ? x.toLocaleUpperCase('tr') : x.toUpperCase()).replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '').slice(0, 3); }, s = up(v);
+  if (s.length < 2) s = up(name); return s.length < 2 ? 'MYS' : s;
+}
 /* A saved club made safe to use. Cards that no longer exist are dropped, the eleven is mended, numbers are put back in range.
    Nothing at all, or too few cards to field a side, is no club. */
 function tidy(o, list) {

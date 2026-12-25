@@ -22,7 +22,7 @@ function fakePads() {
 }
 const browserP = chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu', '--autoplay-policy=no-user-gesture-required'] });
 async function open(opts = {}) {
-  const b = await browserP, ctx = await b.newContext({ viewport: opts.size || { width: 1280, height: 720 }, hasTouch: !!opts.touch, isMobile: !!opts.touch }), page = await ctx.newPage(), errors = [];
+  const b = await browserP, ctx = await b.newContext(Object.assign({ viewport: opts.size || { width: 1280, height: 720 }, hasTouch: !!opts.touch, isMobile: !!opts.touch }, opts.locale ? { locale: opts.locale } : {})), page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(g => { if (g !== 'auto') window.__gfx = g; }, opts.gfx || 'classic');      // the classic picture unless a test asks for 3D; 'auto' leaves the choice to the game
   if (opts.slow) await page.addInitScript(ms => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const end = performance.now() + ms; while (performance.now() < end); cb(t); }); }, opts.slow);      // a device that cannot keep up
@@ -567,6 +567,17 @@ const tests = {
     await p.keyboard.press('Escape'); await p.waitForTimeout(80); await typeIn('#cheer-in', 'Haydi bastır');
     check('the cheer: words with a space can be typed', await p.ev(() => document.getElementById('cheer-in').value === 'Haydi bastır' && document.activeElement.id === 'cheer-in' && __fc.screen() === 'teams'), await p.ev(() => document.getElementById('cheer-in').value + ' | ' + document.activeElement.id + ' | ' + __fc.screen()));
     await p.done('typing');
+    // on a device set to Turkish, what is typed is put in capitals the Turkish way: i becomes İ, ı becomes I
+    const t = await open({ locale: 'tr-TR' }); const typeT = async (sel, text) => { await t.click(sel); await t.keyboard.press('Control+A'); await t.keyboard.type(text, { delay: 15 }); await t.waitForTimeout(40); };
+    await t.click('#b-club'); await t.waitForTimeout(60); await chip(t, '#cl-tabs', 'Club'); await typeT('#cl-name', 'Birlik'); await typeT('#cl-short', 'bir');
+    const tr = await t.ev(() => { const team = __fc.teams.find(x => x.id === 'mine'), h = document.getElementById('cl-title'); return { short: __fc.st.club.short, lang: team.lang, cheer: team.cheer[0], title: h.querySelector('[lang=tr]') ? h.querySelector('[lang=tr]').textContent : '', inputLang: document.getElementById('cl-short').lang, nav: navigator.language }; });
+    check('Turkish device: the letters keep their dot, and the club is treated as a Turkish name', tr.nav === 'tr-TR' && tr.short === 'BİR' && tr.lang === 'tr' && tr.title === 'Birlik' && tr.inputLang === 'tr', JSON.stringify(tr));
+    await t.done('typing: Turkish');
+    const e = await open(); const typeE = async (sel, text) => { await e.click(sel); await e.keyboard.press('Control+A'); await e.keyboard.type(text, { delay: 15 }); await e.waitForTimeout(40); };
+    await e.click('#b-club'); await e.waitForTimeout(60); await chip(e, '#cl-tabs', 'Club'); await typeE('#cl-name', 'United'); await typeE('#cl-short', 'uni');
+    check('elsewhere a plain name stays plain', await e.ev(() => __fc.st.club.short === 'UNI' && !__fc.teams.find(x => x.id === 'mine').lang));
+    await typeE('#cl-name', 'Şimşek'); check('and a name with Turkish letters is Turkish whatever the device says', await e.ev(() => __fc.teams.find(x => x.id === 'mine').lang === 'tr' && !!document.querySelector('#cl-title [lang=tr]')));
+    await e.done('typing: plain');
   },
   /* Long runs with my squad and my own player in it: whole matches with keys pressed at random, a whole season and a whole group cup
      played out. Nothing is asked of the football here: only that it gets to the end, pays what it should and throws no errors. */

@@ -3922,7 +3922,11 @@ function reward(o) {
 function drillReward(scored) { return 10 * clamp(scored | 0, 0, 10); }
 
 function cleanName(v) { return String(v === undefined || v === null ? '' : v).replace(/<[^>]*>/g, ' ').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 16).trim(); }
-function cleanShort(v, name) { var s = String(v || '').toUpperCase().replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '').slice(0, 3); if (s.length < 2) s = String(name || '').toUpperCase().replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '').slice(0, 3); return s.length < 2 ? 'MYS' : s; }
+/* Up to three capitals for the scoreboard. tr: put into capitals the Turkish way (i becomes İ, ı becomes I). */
+function cleanShort(v, name, tr) {
+  var up = function (x) { x = String(x || ''); return (tr ? x.toLocaleUpperCase('tr') : x.toUpperCase()).replace(/[^A-Z0-9ÇĞİÖŞÜ]/g, '').slice(0, 3); }, s = up(v);
+  if (s.length < 2) s = up(name); return s.length < 2 ? 'MYS' : s;
+}
 /* A saved club made safe to use. Cards that no longer exist are dropped, the eleven is mended, numbers are put back in range.
    Nothing at all, or too few cards to field a side, is no club. */
 function tidy(o, list) {
@@ -7650,7 +7654,7 @@ function openMe() { var me = meNow(); if (!has(me.team)) { me.team = T[st.settin
 function fillMe() {
   var me = meNow(), t = T[idx(me.team)], cur2 = T[st.settings.team], men = Teams.withNames(t, st.squads[t.id]).players, f = Sim.FORMATIONS[t.formation] || [], at = cursor && cursor.id, K = Modes.KEYS;
   $('mp-club').textContent = 'My player \u00b7 ' + t.name;
-  $('mp-card').innerHTML = '<span class="ov">' + Modes.overall(me) + '</span><canvas id="mp-kit" width="172" height="292"></canvas><span class="ps">' + POSN[me.pos] + ' \u00b7 ' + (me.foot === 'L' ? 'left' : 'right') + ' foot \u00b7 skills ' + '\u2605\u2605\u2605\u2605\u2605'.slice(0, Modes.stars(me)) + '</span><span class="nm">' + me.num + ' ' + esc(me.name) + '</span><div class="six">' +
+  $('mp-card').innerHTML = '<span class="ov">' + Modes.overall(me) + '</span><canvas id="mp-kit" width="172" height="292"></canvas><span class="ps">' + POSN[me.pos] + ' \u00b7 ' + (me.foot === 'L' ? 'left' : 'right') + ' foot \u00b7 skills ' + '\u2605\u2605\u2605\u2605\u2605'.slice(0, Modes.stars(me)) + '</span><span class="nm"' + (trText(me.name) ? ' lang="tr"' : '') + '>' + me.num + ' ' + esc(me.name) + '</span><div class="six">' +
     K.map(function (k) { return '<span title="' + Modes.NAMES[k] + '"><b>' + me.a[k] + '</b>' + k.toUpperCase() + '</span>'; }).join('') + '</div>';
   drawMan($('mp-kit'), t.kit, Renderer.SKIN[me.skin], Renderer.HAIR[me.hair], Renderer.BOOT_PICK[me.boots]);
   if (document.activeElement !== $('mp-name')) $('mp-name').value = me.name;
@@ -7674,8 +7678,11 @@ function fillMe() {
    made again whenever the club changes. */
 var POOL = Cards.pool(T, Sim.FORMATIONS), clubMade = false, packRng = null, clubTab = 'eleven', sheetBack = null, TIER = ['t0', 't1', 't2', 't3'], PICK = { GK: 'the keeper', DEF: 'a defender', MID: 'a midfielder', FWD: 'a forward' };
 Teams.LEAGUES.push({ id: 'my', name: 'My squad' });
+/* Is this text to be treated as Turkish (for capitals, and for how the crowd says it)? Yes if it has Turkish letters, or the device is set to Turkish. */
+var TR_DEVICE = /^tr\b/i.test(String(navigator.language || ''));
+function trText(s) { return TR_DEVICE || /[çğıöşüÇĞİÖŞÜ]/.test(String(s || '')); }
 function coinsText(n) { return n.toLocaleString('en-US') + (n === 1 ? ' coin' : ' coins'); }
-function clubSync() { var t = Cards.team(st.club, POOL), k = -1, i; for (i = 0; i < T.length; i++) if (T[i].id === 'mine') k = i; if (k < 0) { k = T.length; T.push(t); } else T[k] = t; t.index = k; st.mineAt = k; return k; }      // mineAt goes into the save: my squad is the last side in the list, and the list may grow
+function clubSync() { var t = Cards.team(st.club, POOL), k = -1, i; if (trText(st.club.name)) t.lang = 'tr'; for (i = 0; i < T.length; i++) if (T[i].id === 'mine') k = i; if (k < 0) { k = T.length; T.push(t); } else T[k] = t; t.index = k; st.mineAt = k; return k; }      // mineAt goes into the save: my squad is the last side in the list, and the list may grow
 function clubIdx() { for (var i = 0; i < T.length; i++) if (T[i].id === 'mine') return i; return clubSync(); }
 function clubChanged() { clubSync(); save(); fillClub(); }
 function clubPay(n) { if (n > 0) { st.club.coins += n; save(); } return n; }
@@ -7683,7 +7690,7 @@ function openClub() { clubTab = 'eleven'; $('cl-sheet').hidden = true; sheetBack
 function cardLine(c) { return c.role + ' \u00b7 ' + c.club; }
 function fillClub() {
   var c = st.club, by = Cards.index(POOL), form = Sim.FORMATIONS[c.formation], at = cursor && cursor.id, t = T[clubIdx()], rows = { FWD: [], MID: [], DEF: [], GK: [] };
-  $('cl-title').textContent = c.name; $('cl-sub').textContent = 'My squad \u00b7 overall ' + Cards.overall(c, POOL) + ' \u00b7 ' + c.owned.length + ' of ' + POOL.length.toLocaleString('en-US') + ' cards'; $('cl-coins').textContent = coinsText(c.coins);
+  $('cl-title').innerHTML = nm(t); $('cl-short').lang = t.lang || ''; $('cl-sub').textContent = 'My squad \u00b7 overall ' + Cards.overall(c, POOL) + ' \u00b7 ' + c.owned.length + ' of ' + POOL.length.toLocaleString('en-US') + ' cards'; $('cl-coins').textContent = coinsText(c.coins);
   chips('cl-tabs', [['eleven', 'Eleven'], ['packs', 'Packs'], ['club', 'Club']], clubTab, function (v) { clubTab = v; fillClub(); });
   $('cl-eleven').hidden = clubTab !== 'eleven'; $('cl-packs').hidden = clubTab !== 'packs'; $('cl-club').hidden = clubTab !== 'club';
   // the eleven, forwards at the top and the keeper at the bottom, each line from one touchline to the other
@@ -8419,7 +8426,7 @@ function boot(data) {
   click('b-cl-play', function () { var k = clubIdx(); mode = 'quick'; if (st.settings.team !== k) setTeam('a', k); refreshTeams(); show('teams'); });
   $('cl-sheet').addEventListener('click', function (e) { if (e.target === $('cl-sheet')) closeSheet(); });
   $('cl-name').addEventListener('input', function () { st.club.name = Cards.cleanName(this.value) || 'My Squad'; clubChanged(); });
-  $('cl-short').addEventListener('input', function () { st.club.short = Cards.cleanShort(this.value, st.club.name); clubChanged(); });
+  $('cl-short').addEventListener('input', function () { st.club.short = Cards.cleanShort(this.value, st.club.name, trText(st.club.name)); clubChanged(); });
   click('b-me', openMe); click('b-mp-done', function () { var me = meNow(); me.name = Modes.tidy(me).name; save(); refreshTitle(); show('title'); });
   $('mp-name').addEventListener('input', function () { var me = meNow(); me.name = $('mp-name').value; me.name = Modes.tidy(me).name; save(); fillMe(); });
   [['mp-num', function (d) { var me = meNow(); me.num = clamp(me.num + d, 1, 99); }], ['mp-swap', function (d) { var me = meNow(); me.swap = (me.swap - 1 + d + 10) % 10 + 1; }]].forEach(function (sp) {

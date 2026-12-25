@@ -31,6 +31,7 @@ test('put in a side, he takes the place I chose with his own name, number, foot 
   const side = Modes.withPlayer(fen, me); assert.notEqual(side, fen); assert.equal(fen.players[9].name !== 'Ege', true, 'the club itself is not changed');
   assert.equal(side.players[9].name, 'Ege'); assert.equal(side.players[9].num, 77); assert.equal(side.players[9].r.ovr, Modes.overall(me)); assert.equal(side.players[9].r.sho, 90);
   assert.equal(side.players.filter(p => p.num === 77).length, 1, 'nobody else keeps his number');
+  const taken = fen.players[3].num, twin = Modes.withPlayer(fen, Object.assign({}, me, { num: taken })); assert.equal(twin.players[9].num, taken); assert.equal(twin.players.filter(p => p.num === taken).length, 1, 'a number somebody already wears becomes his alone'); assert.equal(new Set(twin.players.map(p => p.num)).size, 11, 'and the man who wore it gets the one that came free');
   const m = new Sim.Match({ home: side, away: TEAMS[1], human: 0, seed: 2 }), p = m.teams[0].players[9];
   assert.equal(p.name, 'Ege'); assert.equal(p.foot, 'L'); assert.equal(p.ovr, Modes.overall(me)); assert.ok(p.shot > 0.9 && p.pace > m.teams[0].players[3].pace, 'his shooting and pace are his own');
   assert.equal(Modes.withPlayer(TEAMS[1], me), TEAMS[1], 'another club is left alone'); me.on = false; assert.equal(Modes.withPlayer(fen, me), fen, 'and so is his own while he is not in the side');
@@ -119,6 +120,17 @@ test('a kick is over when it is scored, saved, gone out of play, or nothing has 
   wait(); m.input.shootDown = true; m.step(DT); for (let k = 0; k < 20; k++) m.step(DT); m.input.shootUp = true;
   n = 0; while (!d.live && n++ < 300) { m.step(DT); m.events.length = 0; d.tick(DT); } assert.ok(d.live, 'once it is struck the kick is on');
   d.note({ type: 'save' }); d.tick(DT); assert.equal(d.results[1], 'saved', 'the keeper saving it ends it');
+});
+
+test('the other side getting hold of the ball ends the kick as a miss; a goal for them is no goal of mine', () => {
+  const mk = () => { const m = new Sim.Match({ home: fen, away: TEAMS.find(t => t.id === 'gal'), human: 0, halfSeconds: 3600, seed: 9 }), d = new Modes.FreeKicks(m, { kicks: 3, rng: Sim.makeRng(1) }); d.start();
+    let n = 0; while (!(m.state === 'restart' && m.restart.ready) && n++ < 600) { m.step(DT); m.events.length = 0; d.tick(DT); }
+    m.input.shootDown = true; m.step(DT); for (let k = 0; k < 20; k++) m.step(DT); m.input.shootUp = true; n = 0; while (!d.live && n++ < 300) { m.step(DT); m.events.length = 0; d.tick(DT); } assert.ok(d.live); return [m, d]; };
+  let [m, d] = mk(); const foe = m.teams[1].players[4]; let t = 0;      // a defender has it at his feet: no need to wait out the five seconds
+  while (!d.results.length && t < 3) { m.state = 'play'; m.ball.owner = foe; d.tick(DT); t += DT; }
+  assert.deepEqual(d.results, ['miss']); assert.ok(t > 0.3 && t < 1, 'after ' + t.toFixed(2) + ' s'); assert.equal(d.scored, 0);
+  [m, d] = mk(); d.note({ type: 'goal', team: 1 }); d.tick(DT); assert.deepEqual(d.results, ['miss'], 'their goal'); assert.equal(d.scored, 0);
+  [m, d] = mk(); d.note({ type: 'goal', team: 0 }); d.tick(DT); assert.deepEqual(d.results, ['goal']); assert.equal(d.scored, 1);
 });
 
 test('a ball that goes in off the keeper, or is put in on the rebound, is a goal all the same', () => {

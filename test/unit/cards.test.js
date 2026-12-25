@@ -146,3 +146,17 @@ test('a saved club is made safe: cards that no longer exist are dropped and the 
   assert.equal(Cards.team(fresh(12), POOL).crest, '', 'a new club takes the badge the game gives it');
   const same = Cards.tidy(JSON.parse(JSON.stringify(c)), POOL); assert.deepEqual(same.xi, c.xi); assert.deepEqual(same.owned, c.owned); assert.equal(same.coins, 1000);
 });
+
+test('the club\'s three letters are put in capitals the way the language asks: a Turkish i keeps its dot', () => {
+  assert.equal(Cards.cleanShort('bir'), 'BIR'); assert.equal(Cards.cleanShort('bir', '', true), 'BİR'); assert.equal(Cards.cleanShort('ığı', '', true), 'IĞI'); assert.equal(Cards.cleanShort('BİR'), 'BİR', 'and one already written with it is left alone');
+  assert.equal(Cards.cleanShort('', 'istanbul gücü', true), 'İST'); assert.equal(Cards.cleanShort('x', 'My Squad'), 'MYS'); assert.equal(Cards.cleanShort('e-f.k!'), 'EFK');
+});
+
+test('the cards of a pack are laid out from the worst to the best, so the best is turned over last', () => {
+  for (let seed = 1; seed <= 12; seed++) { const c = fresh(1); c.coins = 99999; const got = Cards.open(c, Cards.PACKS[seed % 3].id, POOL, Sim.makeRng(seed * 5)).cards.map(x => x.card.ovr); assert.deepEqual(got, got.slice().sort((a, b) => a - b), 'seed ' + seed + ': ' + got.join(' ')); }
+});
+
+test('a kit of one colour twice is given a second colour that can be seen on it', () => {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), far = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  for (let k = 0; k < Cards.COLORS.length; k++) { const c = fresh(2); c.shirt = k; c.trim = k; const t = Cards.team(c, POOL); assert.equal(t.kit.shirt, Cards.COLORS[k].hex); assert.ok(far(t.kit.shirt, t.kit.trim) > 150, Cards.COLORS[k].name + ' on ' + Cards.COLORS[k].name + ' became ' + t.kit.trim); assert.ok(far(t.kit.shirt, t.alt.shirt) > 150, 'and the change kit is unlike the first: ' + Cards.COLORS[k].name); }
+});
