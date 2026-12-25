@@ -157,6 +157,78 @@ const tests = {
     }
   },
   /* Red cards, substitutions, extra time, advantage, man of the match and the Legend level, as the player meets them. */
+  async season() {
+    const fullTime = async pg => { await pg.ev(() => { const m = __fc.match; __fc.until(m => m.state === 'play', 40); m.half = 2; m.clock = m.halfSeconds + 9; m.ball.x = 0; m.ball.owner = null; __fc.until(m => m.state === 'full', 12); }); await pg.waitForFunction(() => __fc.screen() === 'break', null, { timeout: 6000 }).catch(() => {}); };
+    const goal = async (pg, side) => { await pg.ev(() => { __fc.until(m => m.state !== 'goal', 40); }); return score(pg, side); };
+    const tbl = pg => pg.ev(() => [...document.querySelectorAll('#cp-body > div:first-child .lgt tbody tr')].map(r => ({ me: r.classList.contains('me'), name: r.querySelector('.n span').textContent, cells: [...r.querySelectorAll('td')].map(td => td.textContent) })));
+    const inPage = () => { window.simT = Season.simWith({ team: id => Teams.TEAMS.find(t => t.id === id), quick: Sim.quickSim, formations: Sim.FORMATIONS }); window.rngT = Sim.makeRng(7); };
+    const p = await open();
+    check('the title offers a league season and a group cup', (await p.txt('#b-league')) === 'League season' && (await p.txt('#b-tour')) === 'Group cup');
+    await p.click('#b-league'); await pick(p, 'Fenerbahçe');
+    check('a season is for one team: the other side is put away and the league is named', (await p.ev(() => __fc.screen())) === 'teams' && !(await p.vis('#side-b')) && (await p.txt('#side-cup .label')) === 'Süper Lig' && /34 matchdays between 18 sides/.test(await p.txt('#side-cup p')), await p.txt('#side-cup'));
+    await chip(p, '#o-legs', 'Once each'); check('playing everybody once halves it', /17 matchdays/.test(await p.txt('#side-cup p')), await p.txt('#side-cup p')); await chip(p, '#o-legs', 'Home and away');
+    await pick(p, 'TUR'); check('a country has no league: the button is off and the page says why', (await p.ev(() => document.getElementById('b-start').disabled)) && /no league/.test(await p.txt('#side-cup p')), await p.txt('#side-cup p'));
+    await pick(p, 'Paris'); check('a club from a small league plays in a shared one', (await p.txt('#side-cup .label')) === 'Continental League' && /between 16 sides/.test(await p.txt('#side-cup p')) && !(await p.ev(() => document.getElementById('b-start').disabled)), await p.txt('#side-cup'));
+    await pick(p, 'Fenerbahçe'); check('the button starts the season', (await p.txt('#b-start')) === 'Start the season'); await p.click('#b-start'); await p.waitForTimeout(150);
+    let rows = await tbl(p);
+    check('the season opens on the table: eighteen sides, mine marked, nobody has played', (await p.ev(() => __fc.screen())) === 'comp' && rows.length === 18 && rows.filter(r => r.me).length === 1 && rows.find(r => r.me).name === 'Fenerbahçe' && rows.every(r => r.cells[2] === '0'), JSON.stringify(rows.slice(0, 2)));
+    check('it says which matchday it is and who is next', /^Süper Lig · Matchday 1 of 34$/.test(await p.txt('#cp-stage')) && /^Kick off v \S{2,4}$/.test(await p.txt('#b-cp-play')) && /^Next (at home|away) to /.test(await p.txt('#cp-note')), (await p.txt('#cp-stage')) + ' | ' + (await p.txt('#b-cp-play')) + ' | ' + (await p.txt('#cp-note')));
+    check('the nine fixtures of the matchday are listed, mine picked out', await p.ev(() => { const b = document.querySelector('#cp-body .cpbox'); return b.querySelectorAll('.fx').length === 9 && b.querySelectorAll('.fx.mine').length === 1 && [...b.querySelectorAll('.fx b')].every(x => x.textContent === 'v'); }));
+    await p.click('#b-cp-sim'); await p.waitForTimeout(100); rows = await tbl(p);
+    check('a simulated matchday moves the season on: everybody has played once, there are results and scorers', /Matchday 2 of 34/.test(await p.txt('#cp-stage')) && rows.every(r => r.cells[2] === '1') && await p.ev(() => { const bx = [...document.querySelectorAll('#cp-body .cpbox')]; return bx.length === 3 && /results/.test(bx[1].querySelector('.label').textContent) && [...bx[1].querySelectorAll('.fx b')].every(x => /^\d+ - \d+$/.test(x.textContent)) && bx[2].querySelectorAll('.scr').length > 0; }), JSON.stringify(rows[0]));
+    const was = rows.find(r => r.me).cells.map(Number), fx = await p.ev(() => { const c = __fc.st.league, f = Season.next(c); return [f.home, f.away]; });
+    await p.click('#b-cp-play'); await p.waitForTimeout(300);
+    const sides = await p.ev(() => { const m = __fc.match; return [m.teams[0].data.id, m.teams[1].data.id, m.human, m.knockout]; });
+    check('my match is the fixture, and I play my own side of it', sides[0] === fx[0] && sides[1] === fx[1] && sides[2] === (fx[0] === 'fen' ? 0 : 1) && sides[3] === false, sides);
+    await kickOff(p); await goal(p, 'me'); await goal(p, 'me'); await goal(p, 'me'); await fullTime(p);
+    const res = await p.ev(() => { const m = __fc.match; return [m.teams[m.human].score, m.teams[1 - m.human].score, m.goals.filter(g => !g.og && g.team === m.human).map(g => g.name)]; });
+    check('full time hands back to the table', (await p.txt('#b-br-go')) === 'Back to the table' && !(await p.vis('#b-br-alt')) && res[0] >= 3, (await p.txt('#b-br-go')) + ' ' + res);
+    await p.waitForTimeout(900); await p.click('#b-br-go'); await p.waitForTimeout(250); rows = await tbl(p); const now = rows.find(r => r.me).cells.map(Number);
+    check('the result I played is in the table', (await p.ev(() => __fc.screen())) === 'comp' && /Matchday 3 of 34/.test(await p.txt('#cp-stage')) && now[2] === 2 && now[6] === was[6] + res[0] && now[7] === was[7] + res[1] && rows.every(r => r.cells[2] === '2'), JSON.stringify([was, now, res]));
+    check('my scorer has his goals on the list, and the season is saved', await p.ev(name => { const c = JSON.parse(localStorage.getItem('floodlight-cup-v1')).league; return c.round === 2 && c.goals['fen|' + name] >= 3 && [...document.querySelectorAll('#cp-body .scr span')].some(x => x.textContent === name); }, res[2][0]), res[2]);
+    const save = await p.ev(() => JSON.parse(localStorage.getItem('floodlight-cup-v1'))); await p.done('season: league');
+    // the season is still there after the page is closed, and it can be played to its end
+    const q = await open({ save }); await q.ev(inPage);
+    check('a saved season is picked up from the title', (await q.txt('#b-league')) === 'Continue season'); await q.click('#b-league'); await q.waitForTimeout(120);
+    check('and it carries on where it stopped', (await q.ev(() => __fc.screen())) === 'comp' && /Matchday 3 of 34/.test(await q.txt('#cp-stage')));
+    await q.ev(() => { const c = __fc.st.league; while (c.round < c.rounds.length - 1) { const f = Season.next(c); Season.play(c, { score: f.home === c.me ? [5, 0] : [0, 5], pens: null, goals: [] }, simT, rngT); } __fc.showComp('league'); });
+    check('the last matchday is announced as such', /Matchday 34 of 34/.test(await q.txt('#cp-stage'))); await q.click('#b-cp-sim'); await q.waitForTimeout(150); rows = await tbl(q);
+    check('the season ends with a final table, a champion and confetti for mine', /Final table/.test(await q.txt('#cp-stage')) && (await q.txt('#cp-title')) === 'Champions' && rows[0].me && rows.every(r => r.cells[2] === '34') && !(await q.ev(() => document.getElementById('confetti').hidden)) && !(await q.vis('#b-cp-sim')) && (await q.txt('#b-cp-play')) === 'New season', (await q.txt('#cp-title')) + ' ' + JSON.stringify(rows[0]));
+    await q.click('#b-cp-play'); check('a new season starts from the team screen', (await q.ev(() => __fc.screen())) === 'teams' && (await q.txt('#b-start')) === 'Start the season' && (await q.txt('#teams-mode')) === 'League season');
+    await q.ev(() => plug()); await q.waitForTimeout(100); await q.tap('circle'); await q.click('#b-league'); await q.waitForTimeout(100);
+    check('a finished season is not offered again: the button starts a new one', (await q.txt('#b-league')) === 'League season' && (await q.ev(() => __fc.screen())) === 'teams');
+    await q.done('season: end');
+    // the group cup, for countries
+    const t = await open(); await t.ev(inPage); await t.click('#b-tour'); await pick(t, 'TUR'); await chip(t, '#o-legs', 'Once each');
+    check('the group cup for countries is the World Finals', (await t.txt('#side-cup .label')) === 'World Finals' && (await t.txt('#b-start')) === 'Make the draw' && /thirty-two countries/.test(await t.txt('#side-cup p')), await t.txt('#side-cup'));
+    await t.click('#b-start'); await t.waitForTimeout(150);
+    const groups = await t.ev(() => [...document.querySelectorAll('#cp-body .groups .lgt')].map(g => g.querySelectorAll('tbody tr').length));
+    check('the draw: eight groups of four, mine marked, my three group games listed', groups.length === 8 && groups.every(n => n === 4) && /^World Finals · Group [A-H], matchday 1 of 3$/.test(await t.txt('#cp-stage')) && await t.ev(() => document.querySelectorAll('#cp-body .groups tr.me').length === 1 && document.querySelectorAll('#cp-body .cpbox .fx').length === 6 && document.querySelectorAll('#cp-body .cpbox .fx.mine').length === 3), (await t.txt('#cp-stage')) + ' ' + groups);
+    await t.ev(() => { const c = __fc.st.tour; for (let k = 0; k < 2; k++) { const f = Season.next(c); Season.play(c, { score: f.home === c.me ? [2, 0] : [0, 2], pens: null, goals: [] }, simT, rngT); } __fc.showComp('tour'); });
+    check('two wins: top of the group with six points', await t.ev(() => { const r = document.querySelector('#cp-body .groups tr.me'); return r.querySelector('.pos').textContent === '1' && r.querySelector('.pts').textContent === '6'; }) && /matchday 3 of 3/.test(await t.txt('#cp-stage')));
+    await t.click('#b-cp-play'); await t.waitForTimeout(300); await kickOff(t); await goal(t, 'me'); await fullTime(t);
+    check('a group game is not a knockout, and full time goes back to the cup', (await t.ev(() => __fc.match.knockout)) === false && (await t.txt('#b-br-go')) === 'Back to the cup');
+    await t.waitForTimeout(900); await t.click('#b-br-go'); await t.waitForTimeout(250);
+    check('after the groups comes the last sixteen: a bracket of fifteen ties with mine in it', (await t.txt('#cp-title')) === 'Round of 16' && await t.ev(() => document.querySelectorAll('#cp-body .bracket.four .tie').length === 15 && document.querySelectorAll('#cp-body .bracket.four .tie.mine').length === 1 && document.querySelectorAll('#cp-body .bracket.four .round').length === 4) && /extra time, then penalties/.test(await t.txt('#cp-note')), (await t.txt('#cp-title')) + ' | ' + (await t.txt('#cp-note')));
+    await t.click('#b-cp-play'); await t.waitForTimeout(300); check('a tie in the last sixteen is a knockout match', (await t.ev(() => __fc.match.knockout)) === true);
+    await kickOff(t); await goal(t, 'me'); await fullTime(t); await t.waitForTimeout(900); await t.click('#b-br-go'); await t.waitForTimeout(250);
+    check('winning it puts me in the quarter-finals', (await t.txt('#cp-title')) === 'Quarter-finals' && await t.ev(() => { const c = __fc.st.tour; return c.koRound === 1 && !c.out && c.ko[1].some(x => x.a === c.me || x.b === c.me) && document.querySelectorAll('#cp-body .bracket.four .tie.mine').length === 2; }), await t.txt('#cp-title'));
+    await t.ev(() => { const c = __fc.st.tour; for (let k = 0; k < 3; k++) { const f = Season.next(c); Season.play(c, { score: [1, 1], pens: f.home === c.me ? [4, 2] : [2, 4], goals: [] }, simT, rngT); } __fc.showComp('tour'); });
+    check('three more wins, on penalties, and the cup is mine', (await t.txt('#cp-title')) === 'Champions' && (await t.txt('#b-cp-play')) === 'New cup' && !(await t.ev(() => document.getElementById('confetti').hidden)) && await t.ev(() => { const fin = [...document.querySelectorAll('#cp-body .bracket.four .round')][3]; return /\(4\)/.test(fin.textContent) && /\(2\)/.test(fin.textContent); }), await t.txt('#cp-title'));
+    await t.done('season: world finals');
+    // the group cup for clubs, on a phone held sideways, and going out of it
+    const c = await open({ size: { width: 740, height: 360 } }); await c.ev(inPage); await c.click('#b-tour'); await pick(c, 'Fenerbahçe'); await chip(c, '#o-legs', 'Home and away');
+    check('for clubs it is the Continental Cup', (await c.txt('#side-cup .label')) === 'Continental Cup' && /thirty-one strongest other clubs/.test(await c.txt('#side-cup p')), await c.txt('#side-cup'));
+    await c.click('#b-start'); await c.waitForTimeout(150);
+    check('home and away makes six group matchdays, between real clubs only', /matchday 1 of 6/.test(await c.txt('#cp-stage')) && await c.ev(() => __fc.st.tour.ids.length === 32 && __fc.st.tour.ids.includes('fen') && __fc.st.tour.ids.every(id => Teams.TEAMS.find(x => x.id === id).group === 'real')));
+    check('on a phone held sideways nothing runs off the side and the buttons are in reach', await c.ev(() => { const s = document.getElementById('scr-comp'), b = document.getElementById('b-cp-play').getBoundingClientRect(); return s.scrollWidth <= s.clientWidth + 1 && b.right <= innerWidth && b.bottom <= innerHeight && b.width > 40; }), await c.ev(() => { const s = document.getElementById('scr-comp'), b = document.getElementById('b-cp-play').getBoundingClientRect(); return [s.scrollWidth, s.clientWidth, b.right, b.bottom].map(Math.round); }));
+    await c.ev(() => { const x = __fc.st.tour; while (x.stage === 'groups') { const f = Season.next(x); Season.play(x, { score: f.home === x.me ? [0, 3] : [3, 0], pens: null, goals: [] }, simT, rngT); } __fc.showComp('tour'); });
+    check('bottom of the group: out, with the choice to see how it ends', (await c.txt('#cp-title')) === 'Knocked out' && (await c.txt('#b-cp-play')) === 'See who wins it' && !(await c.vis('#b-cp-sim')) && /top two of the group went through/.test(await c.txt('#cp-note')), (await c.txt('#cp-title')) + ' | ' + (await c.txt('#cp-note')));
+    await c.click('#b-cp-play'); await c.waitForTimeout(150);
+    check('the rest is played out and somebody else lifts it', / win it$/.test(await c.txt('#cp-title')) && (await c.txt('#b-cp-play')) === 'New cup' && await c.ev(() => { const x = __fc.st.tour; return x.stage === 'done' && x.champion !== x.me && [...document.querySelectorAll('#cp-body .bracket.four .side em')].every(e => e.textContent !== ''); }), await c.txt('#cp-title'));
+    await c.click('#b-cp-quit'); check('the menu button goes back to the title, where a finished cup is no longer "continue"', (await c.ev(() => __fc.screen())) === 'title' && (await c.txt('#b-tour')) === 'Group cup');
+    await c.done('season: continental cup');
+  },
   async laws() {
     const p = await derby(); await chip(p, '#o-diff', 'Legend'); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p);
     check('Legend is a level you can pick, and the computer plays at it', await p.ev(() => __fc.match.teams[1 - __fc.match.human].diff === Sim.DIFF.legend && __fc.st.settings.difficulty === 'legend'));
@@ -440,9 +512,10 @@ const tests = {
     const p = await open(); await p.ev(() => plug()); await p.waitForTimeout(80); await p.tap('ps');
     check('says a DualSense is connected', /DualSense connected/.test(await p.txt('#toast')) && await p.vis('#toast'), await p.txt('#toast'));
     await p.ev(() => document.getElementById('b-cup').focus()); await p.tap('right');
-    check('the d-pad moves to the next button', (await p.ev(() => document.activeElement.id)) === 'b-quick', await p.ev(() => document.activeElement.id));
+    check('the d-pad moves to the next button', (await p.ev(() => document.activeElement.id)) === 'b-league', await p.ev(() => document.activeElement.id));
     check('and the focused button is outlined', await p.ev(() => getComputedStyle(document.activeElement).outlineStyle === 'solid'));
-    await p.tap('cross'); check('cross opens it', (await p.ev(() => __fc.screen())) === 'teams');
+    await p.tap('down'); check('down goes to the row below', ['b-quick', 'b-help'].includes(await p.ev(() => document.activeElement.id)), await p.ev(() => document.activeElement.id));
+    await p.ev(() => document.getElementById('b-quick').focus()); await p.tap('cross'); check('cross opens it', (await p.ev(() => __fc.screen())) === 'teams');
     await p.tap('r1'); check('R1 moves your side to the next league', (await p.txt('#a-lg')) === 'Serie A', await p.txt('#a-lg')); await p.tap('l1'); check('and L1 back, to the team you had', (await p.txt('#p-name')) === 'Real Madrid', await p.txt('#p-name'));
     await p.ev(() => document.getElementById('a-tm').focus()); await p.tap('right');
     check('on the team row, right is the next team and the cursor stays put', (await p.txt('#p-name')) === 'Atlético Madrid' && (await p.ev(() => document.activeElement.id)) === 'a-tm', [await p.txt('#p-name'), await p.ev(() => document.activeElement.id)]);
