@@ -1878,17 +1878,18 @@ class Match {
         if (att[5]) { att[5].x = ex * (HX - 9); att[5].y = sy * (HY - 11); }
         if (att[6]) { att[6].x = ex * (HX - 21); att[6].y = sy * 5; }
         var defs = opp.out.slice().sort(function (a, c) { return a.slot.x - c.slot.x; });
-        for (i = 0; i < 5; i++) { defs[i].x = ex * (HX - spots[i][0] + 1.1); defs[i].y = spots[i][1] * 0.85; }
-        defs[5].x = ex * (HX - 1.5); defs[5].y = sy * 3.2;
-        defs[6].x = ex * (HX - 4); defs[6].y = -sy * 3.4;
-        defs[7].x = ex * (HX - 17); defs[7].y = sy * 2;
+        for (i = 0; i < 5 && i < defs.length; i++) { defs[i].x = ex * (HX - spots[i][0] + 1.1); defs[i].y = spots[i][1] * 0.85; }
+        if (defs[5]) { defs[5].x = ex * (HX - 1.5); defs[5].y = sy * 3.2; }      // the posts and the edge of the area, as far as the men go round
+        if (defs[6]) { defs[6].x = ex * (HX - 4); defs[6].y = -sy * 3.4; }
+        if (defs[7]) { defs[7].x = ex * (HX - 17); defs[7].y = sy * 2; }
         for (i = 0; i < opp.out.length; i++) this._pushAway(opp.out[i], r.x, r.y, 9.3);
       } else if (r.type === 'freekick') {
         var direct = this._direct(r);
         taker = direct ? t.out.slice().sort(function (a, c) { return c.shot - a.shot; })[0] : (r.fouled && r.fouled.team === r.team && r.fouled.role !== 'GK') ? r.fouled : this._closestTo(t, r.x, r.y, null);
         var ux = gx - r.x, uy = -r.y, un = hyp(ux, uy) || 1; ux /= un; uy /= un;
         taker.x = r.x - ux * 1.0; taker.y = r.y - uy * 1.0;
-        for (i = 0; i < opp.out.length; i++) { this._pushAway(opp.out[i], r.x, r.y, 9.3); if (t.out[i] !== taker) this._pushAway(t.out[i], r.x, r.y, 3); }
+        for (i = 0; i < opp.out.length; i++) this._pushAway(opp.out[i], r.x, r.y, 9.3);
+        for (i = 0; i < t.out.length; i++) if (t.out[i] !== taker) this._pushAway(t.out[i], r.x, r.y, 3);      // each side by its own count: one of them may be men short
       } else if (r.type === 'penalty') {
         taker = t.out.slice().sort(function (a, c) { return c.shot - a.shot; })[0];
         for (ti = 0; ti < 2; ti++) for (i = 0; i < this.teams[ti].out.length; i++) {

@@ -47,6 +47,27 @@ test('with men sent off the match still runs to the end, kick-offs, set pieces a
   assert.equal(m.state, 'full'); assert.ok(m.teams[1].players.every(p => !p.off));
 });
 
+test('a side that is men short can still be given a free kick, and can still defend a corner', () => {
+  const m = start(), t = m.teams[0], opp = m.teams[1], d = t.dir;
+  m._sendOff(t.players[5]); m._sendOff(t.players[6]); assert.equal(t.out.length, 8); assert.equal(opp.out.length, 10);
+  const fk = { type: 'freekick', team: 0, x: 10 * d, y: 4 }; m._placeRestart(fk);      // the side with fewer men takes it
+  assert.ok(fk.taker && fk.taker.team === 0); for (const p of opp.out) assert.ok(Math.hypot(p.x - fk.x, p.y - fk.y) >= 9.2, 'the other side stands back');
+  for (const p of m.players) assert.ok(isFinite(p.x) && isFinite(p.y));
+  m._sendOff(t.players[7]); assert.equal(t.out.length, 7);
+  const ck = { type: 'corner', team: 1, x: -52.5 * d, y: 34 }; m._placeRestart(ck);      // three men short, and the others have a corner
+  assert.ok(ck.taker && ck.taker.team === 1); for (const p of m.players) assert.ok(isFinite(p.x) && isFinite(p.y));
+});
+
+test('however many are sent off, and from whichever side, a match is played to its end', () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const m = new Sim.Match({ home: TEAMS[30 + seed], away: TEAMS[50 + seed], halfSeconds: 45, knockout: seed % 2 === 0, seed }); on(m);
+    const off = [[3, 0], [0, 3], [2, 1], [1, 3], [3, 3], [1, 0], [3, 2], [0, 1]][seed - 1];
+    for (let ti = 0; ti < 2; ti++) for (let k = 0; k < off[ti]; k++) m._sendOff(m.teams[ti].players[3 + k]);
+    let n = 0; while (m.state !== 'full' && n++ < 60 * 600) { if (m.state === 'break') m.resume(); m.step(DT); m.events.length = 0; }
+    assert.equal(m.state, 'full', 'seed ' + seed + ' stopped in ' + m.state); for (const p of m.players) assert.ok(isFinite(p.x) && isFinite(p.y));
+  }
+});
+
 test('a drawn cup tie goes to extra time, two short halves, and to penalties only if still level', () => {
   const m = new Sim.Match({ home: TEAMS[36], away: TEAMS[39], halfSeconds: 30, seed: 5, knockout: true }), seen = []; let n = 0, kinds = [];
   const fix = () => { m.teams[0].score = m.teams[1].score = 1; };
