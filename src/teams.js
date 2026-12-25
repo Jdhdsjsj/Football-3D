@@ -380,6 +380,111 @@ function parseNames(text) {
   return String(text).split(/[\r\n;,]+/).map(function (n) { return tidy(n.replace(/\([^)]*\)/g, ' ').replace(/^[\s\d.):#•*–-]+/, '').replace(/[\s\d.):#–-]+$/, '')); }).filter(Boolean).slice(0, 11);
 }
 var ALL = TEAMS.concat(NATIONS, CLUBS, CLUBS2, NATIONS2);
+/* bench:begin (written by tools/bench.js; do not edit by hand) */
+var BENCH = {
+  fen: "34 Günok GK, 22 Mercan DEF, 21 Oppong DEF, 17 Kahveci MID, 5 Yüksek MID, 10 Asensio MID, 9 Lukaku FWD",
+  gal: "19 Güvenç GK, 17 Elmalı DEF, 90 Singo DEF, 99 Lemina MID, 21 Gül FWD, 27 Leão FWD, 10 Sané FWD",
+  bes: "80 Alemdar GK, 35 Djaló DEF, 11 Ouattara DEF, 22 Bulut DEF, 29 Fakili MID, 4 Ndidi MID, 9 Hyeon-Gyu FWD",
+  tra: "1 Yıldırım GK, 39 Özkacar DEF, 11 Tufan MID, 3 Mendy MID, 8 Bouchouari MID, 19 Eskihellaç FWD, 58 Şimşir FWD",
+  rma: "13 Lunin GK, 22 Rüdiger DEF, 24 Dumfries DEF, 18 Carreras DEF, 20 Bernardo MID, 6 Camavinga MID, 9 Endrick FWD",
+  bar: "25 Livaković GK, 12 Espart DEF, 15 Christensen DEF, 20 Olmo MID, 22 Bernal MID, 6 Gavi MID, 14 Adeyemi FWD",
+  atl: "1 Musso GK, 21 Romero DEF, 24 Le Normand DEF, 12 Kang-In MID, 5 Cardoso MID, 23 Hjulmand MID, 11 Lookman FWD",
+  bay: "40 Urbig GK, 3 Min-Jae DEF, 19 Davies DEF, 11 Brown MID, 42 Karl MID, 8 Bischof MID, 7 Gnabry FWD",
+  dor: "33 Meyer GK, 5 Bensebaïni DEF, 39 Mané DEF, 19 Karetsas MID, 17 Chukwuemeka MID, 21 Fábio FWD, 18 Nwaneri FWD",
+  par: "12 Chevalier GK, 6 Zabarnyi DEF, 21 Hernández DEF, 11 Akliouche MID, 8 Ruiz MID, 9 Torres FWD, 24 Mayulu FWD",
+  int: "49 Provedel GK, 30 Augusto DEF, 28 Pavard DEF, 7 Zieliński MID, 22 Mkhitaryan MID, 94 Esposito FWD, 99 Spence FWD",
+  mil: "96 Torriani GK, 2 Estupiñán DEF, 13 Bocoum DEF, 70 Cissè MID, 15 Pulišić MID, 30 Jashari MID, 20 Hutchinson FWD",
+  juv: "33 Neto GK, 4 Gatti DEF, 29 Sarr MID, 31 González MID, 17 Alajbegović FWD, 27 Woltemade FWD, 7 Conceição FWD",
+  ars: "13 Kepa GK, 49 Lewis-Skelly DEF, 12 Timber DEF, 5 Hincapié DEF, 17 Tzolis MID, 10 Eze MID, 14 Gyökeres FWD",
+  mci: "28 Rulli GK, 27 M. Nunes DEF, 33 O'Reilly DEF, 82 Lewis DEF, 32 Bouaddi MID, 42 Semenyo MID, 7 Ndiaye FWD",
+  liv: "25 Mamardashvili GK, 21 Tsimikas DEF, 30 Frimpong DEF, 42 Nyoni MID, 38 Gravenberch MID, 73 Ngumoha FWD, 23 Muñoz FWD",
+  che: "39 Penders GK, 5 Lacroix DEF, 3 Fofana DEF, 21 Hato DEF, 14 Henderson MID, 41 Estêvão MID, 18 Welbeck FWD",
+  mun: "12 Darlow GK, 23 Shaw DEF, 3 Mazraoui DEF, 26 Heaven DEF, 17 Santos MID, 7 Mount MID, 9 Rashford FWD",
+  esp: "12 Martínez GK, 13 Grimaldo DEF, 14 Huijsen DEF, 15 García DEF, 16 Merino MID, 17 Fermín MID, 18 Torres FWD",
+  tur: "12 Günok GK, 13 Söyüncü DEF, 14 Topçu DEF, 15 Kabak DEF, 16 Özcan MID, 17 Kabasakal MID, 18 Gül FWD",
+  arg: "12 Musso GK 82, 13 Medina DEF, 14 Vega DEF, 15 Perrone MID, 16 Nico Paz FWD, 17 Prestianni FWD",
+  fra: "12 Samba GK 81, 13 Gusto DEF, 14 Jacquet DEF, 15 Cherki MID, 16 da Cunha MID, 17 Doué FWD",
+  eng: "12 Henderson GK 82, 13 James DEF 84, 14 Trent DEF 84, 15 Palmer MID 85, 16 Eze MID 84, 17 Foden MID 84, 18 Saka FWD 87",
+  mar: "12 Bono GK, 13 Maamar DEF, 14 Aguerd DEF, 15 Salah-Eddine DEF, 16 Ezzalzouli MID",
+  por: "12 Rui Silva GK 81, 13 Matheus Nunes DEF 83, 14 Rúben Neves MID 85, 15 Bernardo Silva MID 84, 16 Trincão MID 83, 17 Gonçalves MID 82, 18 Rafael Leão FWD 83",
+  bra: "12 Lucas Perri GK, 13 Vanderson DEF, 14 Jonathan Jesus DEF, 15 João Gomes MID, 16 Estêvão FWD, 17 Endrick FWD",
+  bel: "12 Lammens GK 82, 13 Saelemaekers DEF 80, 14 Onana MID 81, 15 Vanaken MID 81, 16 Lukaku FWD 82, 17 Carrasco FWD 82, 18 Openda FWD 80",
+  ger: "12 ter Stegen GK, 13 Thiaw DEF, 14 Mittelstädt DEF, 15 Gruda MID, 16 Scherhant MID",
+  cro: "12 Kotarski GK 75, 13 Kramarić MID 81, 14 Vlašić MID 80, 15 Pašalić MID 79, 16 Budimir FWD 82, 17 Livaja FWD 77, 18 Musa FWD 77",
+  jpn: "12 Kokubo GK 74, 13 Sugawara DEF, 14 Watanabe DEF, 15 Sakamoto MID, 16 Soma MID, 17 Goto FWD",
+  ita: "12 Carnesecchi GK, 13 Ahanor DEF, 14 Coppola DEF, 15 Di Lorenzo DEF, 16 Romano MID, 17 Mandragora MID, 18 Raspadori FWD",
+  tot: "12 Dúbravka GK 77, 13 Senesi DEF 82, 14 Udogie DEF 79, 15 Maddison MID 82, 17 Kulusevski MID 81, 21 Simons MID 81, 24 Sarr MID 79",
+  avl: "12 Martínez GK 85, 13 Ruggeri DEF 78, 15 Wan-Bissaka DEF 78, 16 Onana MID 81, 17 Barkley MID 77, 18 Bailey MID 77",
+  new: "13 Pope GK 78, 14 Livramento DEF 81, 15 Schär DEF 81, 16 Joelinton MID 80, 17 Woltemade FWD 80, 18 Wissa FWD 80, 19 Elanga FWD 79",
+  ath: "12 Padilla GK 69, 13 Vivian DEF 82, 18 Yeray DEF 80, 19 Sancet MID 82, 20 Jauregizar MID 79, 21 Prados MID 77, 22 Guruzeta FWD 78",
+  vil: "13 Júnior GK 78, 16 Romero DEF 80, 19 Foyth DEF 79, 20 Costa DEF 76, 21 Moreno FWD 81, 24 Pépé FWD 81, 26 Akhomach FWD 75",
+  bet: "12 Conde GK 76, 13 Llorente DEF 79, 14 Lo Celso MID 80, 15 Ruibal MID 77, 16 Fidalgo MID 77, 17 Riquelme MID 76, 18 Parrott FWD 78",
+  nap: "12 Meret GK 81, 14 Buongiorno DEF 81, 15 Spinazzola DEF 80, 17 Beukema DEF 78, 18 Olivera DEF 77, 20 Lobotka MID 83, 23 Neres FWD 81",
+  rom: "12 Gollini GK 74, 13 Koulierakis DEF 76, 15 Pellegrini MID 78, 16 Mora MID 77, 19 Rensch MID 75, 24 Castro FWD 77",
+  lev: "13 Blaswich GK 74, 15 Andrich DEF 78, 16 Badé DEF 77, 17 Palacios MID 83, 18 Tella MID 78, 19 Terrier MID 77, 20 Kofane FWD 77",
+  rbl: "12 Nyland GK 74, 13 Henrichs DEF 78, 14 Baumgartner MID 82, 15 Seiwald MID 81, 16 Reitz MID 77, 18 Ouédraogo MID 76, 19 Vermeeren MID 76",
+  oma: "13 Van Neck GK 63, 14 Balerdi DEF 79, 15 Meïté DEF 75, 16 Timber MID 79, 17 Kondogbia MID 76, 18 Gomes MID 75, 19 Maupay FWD 74",
+  mon: "12 Köhn GK 77, 13 Kehrer DEF 77, 14 Salisu DEF 76, 16 Minamino MID 77, 17 Fati MID 77, 18 Balogun FWD 80, 19 Biereth FWD 76",
+  ben: "12 Trubin GK 80, 13 Aursnes MID 81, 15 Ríos MID 78, 16 Barreiro MID 77, 17 Kamiński MID 77, 18 Lukébakio FWD 80, 19 Durán FWD 78",
+  pto: "14 Ramos GK 73, 15 Moura DEF 76, 16 Fernandes DEF 76, 17 Varela MID 80, 18 Hwang MID 76, 21 Samu FWD 80, 22 Sainz FWD 76",
+  spo: "12 Virgínia GK 72, 13 Debast DEF 78, 14 Zalazar MID 82, 15 Gonçalves MID 82, 16 Bragança MID 77, 17 Santos MID 75, 18 Ioannidis FWD 76",
+  aja: "12 Paes GK 71, 13 Henrique DEF 77, 14 Blind DEF 75, 16 Regeer MID 73, 17 Leonardo FWD 78, 19 Dolberg FWD 77, 20 Carrizo FWD 74",
+  psv: "12 Olij GK 75, 13 Schouten DEF 80, 14 Yarek DEF 77, 15 Flamingo DEF 76, 16 Wanner MID 76, 19 Pepi FWD 78, 22 Pléa FWD 77",
+  cel: "12 Doohan GK 61, 14 Johnston DEF 78, 15 Trusty DEF 74, 16 Hatate MID 74, 17 Ox-Chamberlain MID 73, 18 Jota FWD 76, 19 Hassan FWD 73",
+  hil: "12 Al Owais GK 69, 13 Lajami DEF 69, 14 Al Dawsari MID 80, 15 Mandash MID 70, 16 Benzema FWD 82, 17 Meïté FWD 72",
+  nas: "13 Al Aqidi GK 71, 14 Al Ghannam DEF 71, 15 Yahya DEF 70, 16 Al Sharari DEF 65, 18 Coman MID 83, 19 Al Hassan MID 65, 21 Al Hamdan FWD 66",
+  mia: "12 Barraza GK 64, 13 Reguilón DEF 72, 14 Mura DEF 71, 15 Allen DEF 68, 18 Falcón DEF 68, 20 Allende MID 71, 21 Ayala MID 68",
+  sam: "12 Bayazıt GK 69, 13 Borevković DEF 70, 14 Makoumbou MID 72, 15 Kayan MID 68, 16 Mouandilmadji FWD 71, 19 Kaya FWD 68, 20 Tavşan FWD 68",
+  kas: "25 Yanar GK, 5 Jessen DEF, 14 Mouanga DEF, 16 Baldursson MID, 19 Rafferty MID, 11 Diarra MID, 50 Yalçın FWD",
+  goz: "25 Gugeshashvili GK, 13 Yıldırım DEF, 3 Godói DEF, 6 Matos MID, 18 Anjorin MID, 39 Janderson FWD, 22 Armstrong FWD",
+  koc: "23 Piri GK, 4 Zoukrou DEF, 21 Haïdara DEF, 14 Show MID, 75 Bingöl MID, 7 Agyei FWD, 26 Altunbaş FWD",
+  kon: "1 Ertaş GK, 4 Demirbağ DEF, 15 Awaziem DEF, 2 Oğuz DEF, 66 Tóth MID, 94 Destan FWD, 19 Colley FWD",
+  riz: "30 Görgen GK, 21 Bakayoko DEF, 5 Sanuç DEF, 99 Bulut MID, 6 Diakité MID, 29 Borrelli FWD, 79 Doicaru FWD",
+  ala: "23 Bayram GK, 4 Özyurt DEF, 58 Maestro MID, 10 Hagi MID, 22 Fernandes MID, 88 Özdemir MID, 19 Cédric FWD",
+  ibf: "98 Dilmen GK, 27 Ba DEF, 42 Şahiner DEF, 21 Operi DEF, 20 Güneş MID, 91 Yıldırım FWD, 11 Fayzullaev FWD",
+  eyp: "31 Moldovan GK, 5 El Yamiq DEF, 21 Giordano DEF, 28 İlter MID, 70 Demir MID, 11 Pintor FWD",
+  ata: "57 Sportiello GK, 16 Bellanova DEF, 47 Bernasconi DEF, 70 Gaetano MID, 11 Rowe MID, 19 Kessié MID, 9 Scamacca FWD",
+  gfk: "35 Dadakdeniz GK, 23 Çalhanoğlu DEF, 5 Sarıkaya DEF, 21 Sylla DEF, 7 Bacuna MID, 61 Özçiçek MID, 9 Stewart FWD",
+  amd: "71 Bozan GK, 12 Sor MID, 13 Lutin MID, 14 Khalil MID, 6 Üstündağ MID, 17 Gül MID, 45 Diagne FWD",
+  cor: "12 Erentürk GK, 13 Saatçı DEF, 15 Şengül DEF, 16 Fredy MID, 14 Özdemir MID, 17 Karlsbakk MID, 18 Mahmic MID",
+  erz: "31 Orbanić GK, 3 Kırtay DEF, 23 Bayrak DEF, 25 Kara DEF, 36 Ebosele DEF, 8 Akgün MID, 12 Kerk FWD",
+  ned: "12 Roefs GK 81, 13 Timber DEF 84, 14 De Ligt DEF 82, 15 De Vrij DEF 82, 16 Frimpong DEF 81, 17 Veerman MID 82, 18 Simons MID 81",
+  usa: "12 Turner GK, 13 Carter-Vickers DEF 78, 14 Cardoso MID 80, 15 Weah MID 78, 16 Pepi FWD 78, 17 Zendejas FWD 78",
+  sen: "12 Mendy GK 81, 13 Koulibaly DEF 82, 14 Ndiaye MID 82, 15 Diarra MID 77, 16 Ciss MID 77, 17 Diao MID 76, 18 Dia FWD 78",
+  sui: "12 Sommer GK 84, 13 Schär DEF 81, 14 Manzambi MID 80, 15 Sow MID 76, 16 Vargas FWD 78, 17 Okafor FWD 77",
+  aut: "12 Pentz GK 72, 13 Baidoo DEF 78, 14 Friedl DEF 77, 15 Sabitzer MID 81, 16 Chukwuemeka MID 78, 17 Wimmer MID 77, 18 Grillitsch MID 77",
+  swe: "12 Törnqvist GK 73, 13 Hien DEF 79, 14 Svensson DEF 79, 15 Starfelt DEF 78, 16 Kulusevski MID 81, 17 Larsson MID 77, 18 Elanga FWD 79",
+  den: "12 Rønnow GK 78, 13 Christensen DEF 79, 14 Froholdt MID 82, 15 Jensen MID 80, 16 Stage MID 79, 17 Nørgaard MID 79, 18 Dreyer FWD 79",
+  pol: "12 Grabara GK 81, 13 Frankowski DEF 76, 14 Kędziora DEF 74, 15 Walukiewicz DEF 74, 16 Moder MID 74, 17 Pietuszewski MID 74, 18 Milik FWD 76",
+  sco: "12 Kelly GK, 13 Tierney DEF 77, 14 Christie MID 78, 15 McGregor MID 77, 16 Holsgrove MID 75, 17 Adams FWD 77, 18 Shankland FWD 77",
+  uru: "12 Cardozo GK 74, 13 Giménez DEF 82, 14 R. Araújo DEF 80, 15 Zalazar MID 82, 16 Torreira MID 81, 17 Arambarri MID 80, 18 Nández MID 78",
+  col: "12 Montero GK 76, 13 Ríos MID 78, 14 Hernández FWD 79, 15 Zapata FWD 79, 16 Durán FWD 78, 17 Villa FWD 77, 18 Martínez FWD 77",
+  mex: "12 Acevedo GK 74, 13 Pineda MID 78, 14 Ruiz MID 77, 15 Fidalgo MID 77, 16 Álvarez MID 77, 17 Giménez FWD 78, 18 Vega FWD 77",
+  ecu: "12 Valle GK 73, 13 Estupiñán DEF 78, 14 Mercado MID 74, 15 Páez MID 74, 16 Sornoza MID 73",
+  civ: "12 Lafont GK 74, 13 Ndicka DEF 83, 14 Amad MID 79, 15 Boga MID 78, 16 Amani MID 78, 17 Guessand FWD 78",
+  alg: "12 Zidane GK 68, 13 Zorgane MID 79, 14 Aouar MID 78, 15 Benrahma MID 77, 16 Kebbal MID 77, 17 Amoura FWD 79, 18 Hadj Moussa FWD 77",
+  nga: "12 Okoye GK 76, 13 Onyedika MID 78, 14 Tella MID 78, 15 Chukwueze MID 78, 16 Ejuke MID 76, 17 Simon MID 76, 18 Onuachu FWD 77",
+  kor: "12 Lee Chang-geun GK 74, 13 Castrop MID 75, 14 L. Dong-gyeong MID 75, 15 Park Jin-seob MID 73, 16 Kim Jin-gyu MID 73, 17 Kim Dae-won MID 73, 18 Yang Hyun-jun FWD 73",
+  can: "12 Borjan GK 77, 13 Davies DEF 82, 14 Bombito DEF 74, 15 Koné MID 75, 16 Osorio MID 73, 17 Ahmed MID 72, 18 Larin FWD 75",
+  nor: "12 Tangvik GK 71, 13 Tripić MID 78, 14 Sørloth FWD 83, 15 Schjelderup FWD 80, 16 King FWD 78, 17 Strand Larsen FWD 77"
+};
+/* bench:end */
+/* Every side's bench. An invented club gets invented names; a real one the men named above, each rated a little below the weakest
+   starter in his line, since only the eleven's own ratings were looked up. A side with no entry simply has nobody to bring on. */
+var BENCH_ROLES = ['GK', 'DEF', 'DEF', 'MID', 'MID', 'FWD', 'FWD'];
+ALL.forEach(function (t, i) {
+  var rng = root.Sim.makeRng(7001 + i * 53), have = {}, form = root.Sim.FORMATIONS[t.formation] || [], low = {};
+  t.players.forEach(function (p, k) { have[p.name] = 1; var role = form[k] ? form[k][0] : 'MID', o = p.r ? p.r.ovr : 0; if (o && (!low[role] || o < low[role])) low[role] = o; });
+  if (t.group === 'club') {
+    t.bench = [];
+    while (t.bench.length < 7) { var n = A[Math.floor(rng() * A.length)] + B[Math.floor(rng() * B.length)]; if (have[n]) continue; have[n] = 1; t.bench.push({ name: n, num: 12 + t.bench.length, pos: BENCH_ROLES[t.bench.length], look: Math.floor(rng() * 20) }); }
+    return;
+  }
+  t.bench = (BENCH[t.id] || '').split(', ').filter(Boolean).map(function (e) {
+    var w = e.split(' '), own = /^\d+$/.test(w[w.length - 1]) ? +w.pop() : 0, pos = w.pop(), num = +w.shift(), base = low[pos] || low.MID || 72;      // his own rating if it was looked up, else a guess from the eleven
+    return { name: tidy(w.join(' ')), num: num, pos: pos, look: Math.floor(rng() * 20), r: own ? { ovr: own } : { ovr: Math.max(56, base - (pos === 'GK' ? 4 : 1)), est: true } };
+  });
+});
 ALL.forEach(function (t, i) { t.index = i; });
 
 /* Leagues, for picking a team the way a football game does: first the league, then the team. A country's clubs go under its
@@ -444,7 +549,7 @@ function kitsFor(home, away) {
   return out;
 }
 
-var api = { TEAMS: ALL, LEAGUES: LEAGUES, inLeague: inLeague, overall: overallOf, stars: stars, kitsFor: kitsFor, withNames: withNames, parseNames: parseNames, asOf: AS_OF };
+var api = { BENCH: BENCH, TEAMS: ALL, LEAGUES: LEAGUES, inLeague: inLeague, overall: overallOf, stars: stars, kitsFor: kitsFor, withNames: withNames, parseNames: parseNames, asOf: AS_OF };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.Teams = api;
 })(typeof window !== 'undefined' ? window : globalThis);

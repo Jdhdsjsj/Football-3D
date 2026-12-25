@@ -11,6 +11,7 @@ Tarayıcıda oynanan, 11'e 11 arcade futbol oyunu. Kurulum yok: linki aç, oyna.
 - Her takımın bu oyun için çizilmiş kendi arması vardır: bir şekil, takım renklerinde bir desen. İçlerinde yazı yoktur ve hiçbiri gerçek bir kulüp armasından alınmamıştır.
 - Gerçek 3D grafikler (WebGL 2): iki katlı tribünler, ışık direkleri, dört yönlü gölgeler, sallanan bayraklar ve pankartlar; gol sevincinde yakın çekim, tekrarlar saha kenarından. Duraklatma menüsünde ve takım ekranında **Graphics → 3D / Classic** ile eski 2D görünüme dönülür. WebGL 2 olmayan ya da 3D'yi akıcı çalıştıramayan cihazlarda oyun kendiliğinden Classic'e geçer.
 - Sahada bir hakem ve iki yan hakem var: oyunu takip eder, faulde vuruşun yönünü gösterir, kayarak yapılan faulde sarı kart çıkarır, ofsaytta yan hakem bayrak kaldırır. Maçın gidişine karışmazlar; tekrarlar onları da gösterir.
+- Maç kuralları: kayarak yapılan faulde sarı, ikinci sarıda ya da gole giden oyuncuyu düşürünce kırmızı kart ve eksik oyuncuyla devam; avantaj; sakatlık; duraklatma menüsünden beş oyuncu değişikliği (93 takımın yedek kulübesi var); kupada berabere biten maçta uzatmalar, sonra penaltılar. Maç sonunda maçın adamı seçilir. Dördüncü zorluk seviyesi: Legend.
 - 3D görünümde formalar ayrıntılı: yaka, kol ve çorap bantları, sırtta isim ve numara, göğüste takımın bu oyundaki arması ve oyunun uydurma sponsorlarından biri. Renkler ve desenler takımın kendi renkleridir; resmi forma tasarımları, marka ve sponsor logoları kullanılmaz.
 - Gol tekrarları, topun arkasından atılan penaltı ve serbest vuruşlar (halka zamanlaması, baraj, falso, uçuş çizgisi).
 - Her oyuncunun kendi puanı var: hız, şut, pas, dripling, savunma ve fizik sahada fark yaratır.
@@ -19,7 +20,7 @@ Tarayıcıda oynanan, 11'e 11 arcade futbol oyunu. Kurulum yok: linki aç, oyna.
 
 Takım ve oyuncu isimleri düz yazı olarak kullanılır; resmi arma, forma tasarımı ya da sponsor yoktur (armalar bu oyuna özgü çizimlerdir). Oyun hiçbir kulüp, federasyon ya da oyun şirketiyle bağlantılı değildir.
 
-Oyuncu puanları, EA SPORTS FC 27'nin herkese açık puan sayfalarında Aralık 2026'da görülen değerleri izler; kadro ekranında `~` ile başlayanlar orada bulunamadığı için tahmindir. Tezahüratlar kısa, bilinen taraftar sloganlarıdır; marş ve şarkı sözü ya da ezgisi kullanılmaz. Bütün sesler tarayıcıda üretilir, ses dosyası yoktur.
+Oyuncu puanları, EA SPORTS FC 27'nin herkese açık puan sayfalarında Aralık 2026'da görülen değerleri izler; kadro ekranında `~` ile başlayanlar orada bulunamadığı için tahmindir. Yedeklerin yaklaşık yarısının puanı da tahmindir (`~`); milli takım yedekleri gerçek bir aday kadro değil, o ülkenin on bir dışındaki en yüksek puanlı oyuncularıdır. Tezahüratlar kısa, bilinen taraftar sloganlarıdır; marş ve şarkı sözü ya da ezgisi kullanılmaz. Bütün sesler tarayıcıda üretilir, ses dosyası yoktur.
 
 ## Geliştirme
 

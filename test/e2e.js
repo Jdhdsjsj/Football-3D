@@ -156,6 +156,41 @@ const tests = {
       await p.done('officials ' + gfx);
     }
   },
+  /* Red cards, substitutions, extra time, advantage, man of the match and the Legend level, as the player meets them. */
+  async laws() {
+    const p = await derby(); await chip(p, '#o-diff', 'Legend'); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p);
+    check('Legend is a level you can pick, and the computer plays at it', await p.ev(() => __fc.match.teams[1 - __fc.match.human].diff === Sim.DIFF.legend && __fc.st.settings.difficulty === 'legend'));
+    const foul = slide => p.ev(slide => { const m = __fc.match; __fc.until(m => m.state === 'play', 20); const q = m.teams[1 - m.human].players[5], c = m.teams[m.human].players[8]; for (const o of m.players) if (o !== q && o !== c && o.role !== 'GK') { o.x = (o.team === m.human ? -30 : 30) * m.teams[m.human].dir; } q.x = 5; q.y = 5; c.x = 5.5; c.y = 5; m._foul(q, c, slide); __fc.advance(0.05); return q.name; }, slide);
+    await foul(true); await p.waitForTimeout(120); const name = await foul(true); await p.waitForTimeout(200);
+    check('a second booking is a red card, and the screen says who is off', (await p.txt('#banner')).startsWith('Red card') && (await p.txt('#banner')).includes(name), await p.txt('#banner'));
+    const ten = await p.ev(() => { const m = __fc.match; __fc.until(m => m.restart && m.restart.placed, 4); __fc.R.draw(m, 0, { names: 'all' }); const t = m.teams[1 - m.human]; return [t.players.length, m.players.filter(q => q.off).length, __fc.R.labels.some(l => l.p.off)]; });
+    check('his side is down to ten and he is gone from the picture', ten.join() === '10,1,false', ten);
+    // a substitution, through the pause menu
+    await p.ev(() => __fc.until(m => m.state === 'play', 20)); await p.click('#t-pause'); await p.click('#b-subs'); check('the pause menu opens the bench', (await p.ev(() => __fc.screen())) === 'subs' && (await p.ev(() => document.querySelectorAll('#sub-out .subrow').length)) === 11 && (await p.ev(() => document.querySelectorAll('#sub-in .subrow').length)) >= 5);
+    check('nothing can be confirmed until one of each is picked', await p.ev(() => document.getElementById('b-sub-ok').disabled));
+    const pair = await p.ev(() => { const rows = k => [...document.querySelectorAll('#sub-' + k + ' .subrow')], ni = rows('in').findIndex(b => !/GK/.test(b.textContent)), names = [rows('out')[9].querySelector('span').textContent, rows('in')[ni].querySelector('span').textContent]; rows('out')[9].click(); rows('in')[ni].click(); return names; });      // each click draws the lists again
+    await p.waitForTimeout(60); check('the button names the change', (await p.txt('#b-sub-ok')) === pair[1] + ' for ' + pair[0] && !(await p.ev(() => document.getElementById('b-sub-ok').disabled)), await p.txt('#b-sub-ok'));
+    await p.click('#b-sub-ok'); await p.waitForTimeout(60); check('it is promised for the next stoppage, with four changes left to name', /next time play stops/.test(await p.txt('#toast')) && /^4 changes left/.test(await p.txt('#sub-note')), [await p.txt('#toast'), await p.txt('#sub-note')]);
+    await p.click('#b-sub-back'); await p.click('#b-resume');
+    const on = await p.ev(() => { const m = __fc.match; m.startRestart('throwin', m.human, 10, 34); __fc.until(m => m.restart && m.restart.placed, 4); __fc.advance(0.05); __fc.R.draw(m, 0, { names: 'all' }); return [m.teams[m.human].players[9].name, m.teams[m.human].subsLeft, __fc.R.labels.some(l => l.p === m.teams[m.human].players[9])]; });
+    await p.waitForTimeout(150); check('at the throw-in the new man is on, and the screen says so', on[0] === pair[1] && on[1] === 4 && /^Substitution/.test(await p.txt('#toast')) && (await p.txt('#toast')).includes(pair[1]), [on, await p.txt('#toast')]);
+    // advantage
+    const adv = await p.ev(() => { const m = __fc.match; __fc.until(m => m.state === 'play', 20); const q = m.teams[1 - m.human].players[6], c = m.teams[m.human].players[8], mate = m.teams[m.human].players[10], d = m.teams[m.human].dir, b = m.ball; for (const o of m.players) if (o.role !== 'GK') o.x = (o.team === m.human ? -30 : 30) * d; c.x = 5 * d; c.y = 0; q.x = 4.4 * d; q.y = 0.2; mate.x = 10 * d; mate.y = 3; mate.state = 'run'; Object.assign(b, { owner: c, x: c.x, y: c.y, z: 0 }); m._foul(q, c, false); __fc.advance(0.05); return [m.state, m.officials[0].sign]; });
+    await p.waitForTimeout(150); check('a foul with a team-mate free is waved on', adv.join() === 'play,adv' && /^Advantage/.test(await p.txt('#banner')), [adv, await p.txt('#banner')]);
+    // a level cup tie: extra time, then penalties
+    const brk = () => p.ev(() => [__fc.screen(), document.getElementById('br-title').textContent, document.getElementById('b-br-go').textContent.trim(), __fc.match.breakKind]);
+    await p.ev(() => { const m = __fc.match; __fc.until(m => m.state === 'play', 20); m.knockout = true; m.teams[0].score = m.teams[1].score = 1; m.half = 2; m.clock = m.halfSeconds + 9; m.ball.x = 0; m.ball.y = 0; __fc.until(m => m.state === 'break', 12); }); await p.waitForFunction(() => __fc.screen() === 'break', null, { timeout: 6000 }).catch(() => {});
+    let b = await brk(); check('level after ninety minutes, a cup tie goes to extra time', b[0] === 'break' && b[1] === 'Level. Extra time' && b[2] === 'Play extra time' && b[3] === 'extra', b);
+    await p.waitForFunction(() => !document.getElementById('b-br-go').disabled); await p.click('#b-br-go'); await p.waitForTimeout(150); check('the clock shows the first half of extra time', (await p.txt('#s-half')) === 'ET1' && /^9\d:/.test(await p.txt('#s-clock')), [await p.txt('#s-half'), await p.txt('#s-clock')]);
+    await p.ev(() => { const m = __fc.match; m.half = 4; m.clock = m.etSeconds + 9; m.ball.x = 0; m.ball.owner = null; __fc.until(m => m.state === 'break', 12); }); await p.waitForFunction(() => __fc.screen() === 'break', null, { timeout: 6000 }).catch(() => {});
+    b = await brk(); check('still level after extra time, it is penalties', b[1] === 'Still level. Penalties' && b[3] === 'pens', b); await p.done('laws');
+
+    const f = await derby(); await f.click('#b-start'); await f.waitForTimeout(300); await kickOff(f); await f.ev(() => __fc.advance(2)); check('a goal goes in', (await score(f, 'me')) === 'goal');
+    await f.ev(() => { __fc.until(m => m.state !== 'goal', 12); }); if (await f.ev(() => !!__fc.replay)) { await f.keyboard.press('Space'); await f.waitForFunction(() => !__fc.replay, null, { timeout: 5000 }).catch(() => {}); }
+    await f.ev(() => { const m = __fc.match; __fc.until(m => m.state === 'play', 20); m.half = 2; m.clock = m.halfSeconds + 9; m.ball.x = 0; m.ball.owner = null; __fc.until(m => m.state === 'full', 12); }); await f.waitForFunction(() => __fc.screen() === 'break', null, { timeout: 6000 }).catch(() => {});
+    const scorer = await f.ev(() => __fc.match.goals[0].name); check('at full time the man of the match is named: here, the only scorer', (await f.vis('#br-motm')) && (await f.txt('#br-motm')).includes('Man of the match: ' + scorer) && /1 goal/.test(await f.txt('#br-motm')), await f.txt('#br-motm'));
+    await f.done('man of the match');
+  },
   async replays() {
     const p = await derby(); await p.click('#b-start'); await p.waitForTimeout(300); await kickOff(p); await p.ev(() => __fc.advance(6));
     const hidden = sel => p.ev(sel => getComputedStyle(document.querySelector(sel)).visibility === 'hidden', sel);

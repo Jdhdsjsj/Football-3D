@@ -74,7 +74,8 @@ function ik(a, c, l1, l2, pole) {
    sway: sideways; flip: turned over backwards by this angle; lift: off the ground. */
 function pose3(p) {
   var q = { lift: 0, hip: B.hip, pitch: 0, sway: 0, flip: 0, still: false, kneel: false, legs: [null, null], arms: [null, null], nod: 0 }, t = p.actT || 0, k, a, s, u, w, out;
-  if (p.sign === 'card') { q.still = true; q.arms = [null, [0.04, 0.03, 0.53]]; }      // a referee: the card straight up in his right hand
+  if (p.sign === 'card' || p.sign === 'red') { q.still = true; q.arms = [null, [0.04, 0.03, 0.53]]; }      // a referee: the card straight up in his right hand
+  else if (p.sign === 'adv') { var ax = Math.cos(p.face), ay = Math.sin(p.face), af = (p.ux || 0) * ax + (p.uy || 0) * ay, ar = (p.ux || 0) * ay - (p.uy || 0) * ax; q.arms = [[0.48 * af + 0.1 * ar, 0.48 * ar - 0.1 * af - 0.1, 0.06], [0.48 * af - 0.1 * ar, 0.48 * ar + 0.1 * af + 0.1, 0.06]]; }      // advantage: both arms out along the way play is going
   else if (p.sign === 'flag') q.arms = [null, [0.03, 0.02, 0.53]];      // an assistant: the flag straight up
   else if (p.sign === 'point') {      // an arm held out level toward (ux, uy), with whichever arm is on that side
     var fx = Math.cos(p.face), fy = Math.sin(p.face), pf = (p.ux || 0) * fx + (p.uy || 0) * fy, pr = (p.ux || 0) * fy - (p.uy || 0) * fx;
@@ -191,7 +192,7 @@ function parts(sk, p, kit, cell) {
   }
   if (p.team === 2) {      // an official: what he has in his right hand
     var h = j.handR, F = sk.F, R = sk.R, along = function (a, v, d) { return [a[0] + v[0] * d, a[1] + v[1] * d, a[2] + v[2] * d]; };
-    if (p.sign === 'card') add('card', [h[0], h[1], h[2] + 0.02], [h[0], h[1], h[2] + 0.15], 0.05, 0.05, '#ffd21f', { pattern: 10, flat: 0.12 });
+    if (p.sign === 'card' || p.sign === 'red') add('card', [h[0], h[1], h[2] + 0.02], [h[0], h[1], h[2] + 0.15], 0.05, 0.05, p.sign === 'red' ? '#e5342b' : '#ffd21f', { pattern: 10, flat: 0.12 });
     if (p.role === 'AR') {      // a flag on a short pole: up when he signals, otherwise pointing at the grass ahead of him with the cloth lying along it
       var up = p.sign === 'flag', dir = up ? [0, 0, 1] : [F[0] * 0.45, F[1] * 0.45, -0.893], c0 = along(h, dir, up ? 0.47 : 0.3);
       add('pole', h, along(h, dir, 0.6), 0.014, 0.012, '#e9edf7');

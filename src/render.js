@@ -71,6 +71,7 @@ class Renderer {
   }
   setFont(f, names) { this.font = f; if (names) this.nameFont = names; this.tags = {}; this._texBoard(); this._texBanners(); }
   cut() { this.cutNext = true; }
+  renamed() { this.tags = {}; }      // a substitute has come on: the name tags are made again
 
   /* A name painted once at the size it is needed. kind: 0 anyone, 1 the player you control, 2 a scorer celebrating. */
   _tag(p, kind) {
@@ -88,7 +89,7 @@ class Renderer {
   _names(m, o, dt) {
     var show = o.names || 'all', list = [], b = m.ball, dpr = this.dpr, ctx = this.ctx, star = m.state === 'goal' && m.party ? m.party.star : null, i, p, l, sel = o.ctrl || null, now = this.cutNow;
     if (show !== 'off') for (i = 0; i < 22; i++) {
-      p = m.players[i]; if (p.state === 'dive' || (show === 'mine' && p.team !== m.human && p !== star) || (star && p !== star && m.stateT > 0.5)) continue;
+      p = m.players[i]; if (p.off) continue; if (p.state === 'dive' || (show === 'mine' && p.team !== m.human && p !== star) || (star && p !== star && m.stateT > 0.5)) continue;
       if (m.state === 'shootout' && p !== m.so.taker && p !== m.so.gk) continue;
       if (this.bv && !this.is3d && p.y < this.cam.y + 2) continue;      // behind the camera
       var low = p.state === 'down' || p.state === 'slide', top = this.at(p.x, p.y, low ? 1.05 : 1.98 + (p.act === 'cheer' || p.act === 'pump' ? 0.5 : p.act === 'flip' ? 0.9 : 0)), u = top[2]; if (u <= 0) continue;
@@ -499,7 +500,7 @@ class Renderer {
     var ctx = this.ctx, c = this.cam, i, q, W2 = this.W * 0.5;
     var all = m.officials ? m.players.concat(m.officials) : m.players;
     for (i = 0; i < all.length; i++) {
-      var p = all[i], D = p.y - c.y; if (D < 1.5) continue;      // behind the camera
+      var p = all[i], D = p.y - c.y; if (D < 1.5 || p.off) continue;      // behind the camera, or sent off
       var u = c.f / D, X = W2 + (p.x - c.x) * u, Y = c.hz + c.z * u, K = c.z / D;
       if (X < -60 || X > this.W + 60) continue;
       var low = p.state === 'down' || p.state === 'slide' || p.state === 'dive', up = p.act === 'flip' ? 0.5 : p.act === 'pump' || p.act === 'cheer' ? 0.2 : 0, h = low ? 0.5 : 1.75, fade = 1 - up;
@@ -523,7 +524,7 @@ class Renderer {
 
   _sprites(m, o) {
     var L = this.list, i; L.length = 0;
-    for (i = 0; i < 22; i++) L.push({ y: m.players[i].y, k: 0, r: m.players[i] });
+    for (i = 0; i < 22; i++) if (!m.players[i].off) L.push({ y: m.players[i].y, k: 0, r: m.players[i] });
     for (i = 0; m.officials && i < m.officials.length; i++) L.push({ y: m.officials[i].y, k: 0, r: m.officials[i] });      // the referee and his assistants
     L.push({ y: m.ball.y - 0.02, k: 1, r: m.ball });
     for (var e = -1; e <= 1; e += 2) {
@@ -727,7 +728,7 @@ class Renderer {
   /* What an official has in his hand: the referee a card while he shows one, an assistant his flag, up to signal and down otherwise. */
   _held(p, x, y, u) {
     var ctx = this.ctx, out = 'rgba(8,12,26,0.9)';
-    if (p.sign === 'card') { var w = Math.max(3, 0.13 * u), h = Math.max(4, 0.19 * u); ctx.fillStyle = out; ctx.fillRect(x - w / 2 - 1, y - h - 1, w + 2, h + 2); ctx.fillStyle = '#ffd21f'; ctx.fillRect(x - w / 2, y - h, w, h); }
+    if (p.sign === 'card' || p.sign === 'red') { var w = Math.max(3, 0.13 * u), h = Math.max(4, 0.19 * u); ctx.fillStyle = out; ctx.fillRect(x - w / 2 - 1, y - h - 1, w + 2, h + 2); ctx.fillStyle = p.sign === 'red' ? '#e5342b' : '#ffd21f'; ctx.fillRect(x - w / 2, y - h, w, h); }
     if (p.role !== 'AR') return;
     var up = p.sign === 'flag', L = 0.6 * u, tx = x + (up ? 0 : 0.2 * u), ty = y + (up ? -L : L * 0.75), fw = Math.max(4, 0.3 * u), fh = Math.max(3, 0.24 * u);
     ctx.strokeStyle = '#e9edf7'; ctx.lineWidth = Math.max(1, 0.03 * u); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke();
@@ -737,7 +738,8 @@ class Renderer {
 
   _pose(p) {
     var t = p.actT, k, a, fx = Math.cos(p.face), side = fx >= 0 ? 1 : -1;
-    if (p.sign === 'card' || p.sign === 'flag') return { still: p.sign === 'card', arms: [null, [0.1, 0.56]] };      // an official: card or flag straight up
+    if (p.sign === 'card' || p.sign === 'red' || p.sign === 'flag') return { still: p.sign !== 'flag', arms: [null, [0.1, 0.56]] };      // an official: card or flag straight up
+    if (p.sign === 'adv') return { arms: [[0.42 * ((p.ux || 0) >= 0 ? 1 : -1), 0.16], [0.5 * ((p.ux || 0) >= 0 ? 1 : -1), 0.12]] };      // advantage: both arms swept forward
     if (p.sign === 'point') return { arms: (p.ux || 0) >= 0 ? [null, [0.56, 0.1]] : [[-0.56, 0.1], null] };      // an arm held out the way the free kick goes
     if (p.act === 'knees') { a = 0.03 * Math.sin(t * 20); return { hip: 0.5, lean: -0.12 * side * Math.abs(fx), knees: true, still: true, legs: [[-0.34, 0.05], [-0.34, 0.05]], arms: [[-0.5, 0.34 + a], [0.5, 0.34 - a]], head: 0.02 }; }
     if (p.act === 'pump') { k = Math.abs(Math.sin(t * 5.6)); return { lift: 0.42 * k, still: true, legs: [[-0.12 * k, 0.12 * k], [0.16 * k, 0.24 * k, 0, 0.14 * k]], arms: side > 0 ? [[-0.24, -0.3], [0.1, 0.56]] : [[-0.1, 0.56], [0.24, -0.3]] }; }
@@ -964,7 +966,7 @@ class Renderer {
     this._shadows(mv);
     this._goalBehind(g, 0);
     var L = this.list, line = this._turn(gx, 0)[1]; L.length = 0;
-    for (i = 0; i < 22; i++) if (P[i].y > c.y + 1.5) L.push({ y: P[i].y, k: 0, r: P[i] });
+    for (i = 0; i < 22; i++) if (P[i].y > c.y + 1.5 && !P[i].off) L.push({ y: P[i].y, k: 0, r: P[i] });
     for (i = 0; i < mv.officials.length; i++) if (mv.officials[i].y > c.y + 1.5) L.push({ y: mv.officials[i].y, k: 0, r: mv.officials[i] });
     L.push({ y: ball.y - 0.02, k: 1, r: ball }); L.push({ y: line + 0.05, k: 2, r: null });
     L.sort(function (a, b2) { return b2.y - a.y; });
@@ -1027,7 +1029,7 @@ class Renderer {
     ctx.strokeRect(x0, y0 + (h - bh) / 2, bw, bh); ctx.strokeRect(x0 + w - bw, y0 + (h - bh) / 2, bw, bh);
     var mx = function (x) { return x0 + (x + HX) / (2 * HX) * w; }, my = function (y) { return y0 + (HY - y) / (2 * HY) * h; };
     for (var i = 0; i < 22; i++) {
-      var p = m.players[i], kit = this.kits[p.team], col = p.role === 'GK' ? kit.gk : kit.shirt;
+      var p = m.players[i], kit = this.kits[p.team], col = p.role === 'GK' ? kit.gk : kit.shirt; if (p.off) continue;
       var r = (p === o.ctrl ? 4.2 : 3) * dpr;
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(mx(p.x), my(p.y), r, 0, 6.2832); ctx.fill();
       ctx.strokeStyle = p === o.ctrl ? '#ffbe3b' : (lum(col) < 0.35 ? 'rgba(255,255,255,0.75)' : 'rgba(8,12,26,0.8)');

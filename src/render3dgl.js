@@ -327,6 +327,7 @@ class Renderer3D extends Base {
   }
   setMatch(m, words) { super.setMatch(m, words); this.fresh = true; this.shotKind = ''; this.close = 0; this.star = null; this.ballQ = [0, 0, 0, 1]; }
   setFont(f, names) { super.setFont(f, names); this.fresh = true; }
+  renamed() { super.renamed(); this.fresh = true; }      // a substitute: his name and number go on the shirt
 
   /* Where things are on the screen, for everything drawn in 2D on top. */
   at(x, y, z) { return this.vp ? G.project(this.vp, this.W, this.H, x, y, z) : [-1e5, -1e5, 0]; }
@@ -382,7 +383,8 @@ class Renderer3D extends Base {
     var b = m.ball, X = [1, 0, 0], i, k, e, s, P = m.players;
     this.icount = 0; this.grow = FIG;
     for (i = 0; i < P.length; i++) {
-      var p = P[i], sk = G.skeleton(p, p.role === 'GK' && b.owner === p && b.held), L = G.parts(sk, p, this.kits[p.team], p.team * 11 + p.idx);
+      var p = P[i]; if (p.off) continue;      // sent off
+      var sk = G.skeleton(p, p.role === 'GK' && b.owner === p && b.held), L = G.parts(sk, p, this.kits[p.team], p.team * 11 + p.idx);
       this.growX = p.x; this.growY = p.y;      // each figure is enlarged about the spot he stands on
       for (k = 0; k < L.length; k++) { var q = L[k]; this._inst(q.a, q.b, q.r0, q.r1, q.ref, q.flat, q.col, q.pattern, q.col2, q.pattern === 6 ? q.split : q.num); }
     }

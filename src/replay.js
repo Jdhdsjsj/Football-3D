@@ -17,7 +17,7 @@ Recorder.prototype = {
     var m = this.m, b = m.ball, ps = [], i, p;
     for (i = 0; i < 22; i++) {
       p = m.players[i];
-      ps.push({ x: p.x, y: p.y, vx: p.vx, vy: p.vy, face: p.face, anim: p.anim, state: p.state, stateT: p.stateT, act: p.act, actT: p.actT, kickT: p.kickT, diveDir: p.diveDir,
+      ps.push({ off: !!p.off, x: p.x, y: p.y, vx: p.vx, vy: p.vy, face: p.face, anim: p.anim, state: p.state, stateT: p.stateT, act: p.act, actT: p.actT, kickT: p.kickT, diveDir: p.diveDir,
         skill: p.skill ? { type: p.skill.type, t: p.skill.t, dur: p.skill.dur, side: p.skill.side } : null });
     }
     var os = (m.officials || []).map(function (o) { return { x: o.x, y: o.y, vx: o.vx, vy: o.vy, face: o.face, anim: o.anim, sign: o.sign, signT: o.signT, ux: o.ux, uy: o.uy }; });
@@ -59,7 +59,7 @@ Clip.prototype = {
       pa = a.p[j]; pb = b.p[j]; q = v.players[j];
       var jump = Math.abs(pb.x - pa.x) + Math.abs(pb.y - pa.y) > 3, kk = jump ? 0 : k;      // players are moved for a restart: do not slide them across the pitch
       q.x = pa.x + (pb.x - pa.x) * kk; q.y = pa.y + (pb.y - pa.y) * kk; q.vx = pa.vx; q.vy = pa.vy; q.face = turn(pa.face, pb.face, kk); q.anim = pa.anim + (pb.anim - pa.anim) * kk;
-      q.state = pa.state; q.stateT = pa.stateT; q.act = pa.act; q.actT = pa.actT; q.kickT = pa.kickT; q.diveDir = pa.diveDir; q.skill = pa.skill;
+      q.state = pa.state; q.stateT = pa.stateT; q.act = pa.act; q.actT = pa.actT; q.kickT = pa.kickT; q.diveDir = pa.diveDir; q.skill = pa.skill; q.off = pa.off;
     }
     for (j = 0; j < v.officials.length && a.o && a.o[j]; j++) {      // the referee and his assistants, the same way
       pa = a.o[j]; pb = (b.o && b.o[j]) || pa; q = v.officials[j]; var oj = Math.abs(pb.x - pa.x) + Math.abs(pb.y - pa.y) > 3 ? 0 : k;
